@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07080a">
+<meta name="description" content="3人で、それぞれのスマホで遊ぶ、暗い協力ゲーム。">
+<meta property="og:title" content="三途">
+<meta property="og:description" content="3人で、それぞれのスマホで遊ぶ、暗い協力ゲーム。">
+<title>三途</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2307080a'/%3E%3Cpath d='M9 8q6 8 0 12q-6-4 0-12' fill='%23a9cbd9'/%3E%3Cpath d='M23 8q6 8 0 12q-6-4 0-12' fill='%23e0523a'/%3E%3Cpath d='M16 14q6 8 0 12q-6-4 0-12' fill='%23e0b84a'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/zen.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+
+<main id="home" class="screen" hidden>
+  <header><h1>三途</h1><p>3人で、それぞれのスマホから。</p></header>
+  <form id="enter" autocomplete="off">
+    <label>なまえ<input id="name" maxlength="8" placeholder="8文字まで" enterkeyhint="done"></label>
+    <label id="codeRow" hidden>あいことば<input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4桁の数字"></label>
+    <button class="main" id="go" type="submit">部屋をつくる</button>
+    <button class="sub" id="toggle" type="button">あいことばで入る</button>
+    <p class="err" id="err" role="alert"></p>
+  </form>
+</main>
+
+<main id="lobby" class="screen" hidden>
+  <header class="code"><span>あいことば</span><strong id="roomCode"></strong><button class="sub" id="invite" type="button">仲間を呼ぶ</button></header>
+  <ul id="seats"></ul>
+  <div id="games" role="radiogroup" aria-label="ゲーム"></div>
+  <footer><button class="main" id="start" type="button"></button><button class="sub" id="leave" type="button">部屋を出る</button></footer>
+</main>
+
+<main id="play" hidden>
+  <canvas id="view"></canvas>
+  <div class="hud"><b id="role"></b><span id="danger"></span><span id="meter"></span></div>
+  <div id="ready" class="veil" hidden></div>
+  <div id="names" hidden></div>
+  <section id="result" hidden>
+    <p id="why"></p><strong id="score"></strong><p id="best"></p>
+    <button class="main" data-act="again" type="button">もう一度 登る</button>
+    <div class="row"><button class="sub" data-act="save" type="button">画像を残す</button><button class="sub" data-act="lobby" type="button">部屋に戻る</button></div>
+  </section>
+  <div id="pads"></div>
+</main>
+
+<main id="kk" class="full" hidden>
+  <header><div><h2 id="kkQ"></h2><p id="kkA" aria-live="polite"></p></div><div id="candle" aria-hidden="true"><i></i></div></header>
+  <canvas id="kkView"></canvas>
+  <p id="kkHint"></p>
+  <div id="kkReady" class="veil even" hidden></div>
+  <section id="kkResult" class="sheet" hidden>
+    <p id="kkEnd"></p><div id="kkBars"></div><p id="kkGhost"></p>
+    <button class="main" data-act="again" type="button">もう一度 呼ぶ</button>
+    <div class="row"><button class="sub" data-act="save" type="button">画像を残す</button><button class="sub" data-act="lobby" type="button">部屋に戻る</button></div>
+  </section>
+</main>
+
+<main id="tg" class="full" hidden>
+  <div id="tgWork">
+    <header><p>3人は、同じものを見た。</p><h2 id="tgName"></h2></header>
+    <div id="tgDraw">
+      <div class="ask"><div><b id="tgPart"></b><span id="tgClue"></span></div><strong id="tgTime"></strong></div>
+      <canvas id="tgPad"></canvas>
+      <div class="tools"><div id="tgInks"></div><div id="tgPens"></div></div>
+      <button class="main" id="tgDone" type="button">思い出した</button>
+    </div>
+    <p id="tgIdle" hidden>あとの部分を待っています</p>
+    <ul id="tgWho"></ul>
+  </div>
+  <div id="tgStage" hidden>
+    <canvas id="tgView"></canvas>
+    <section id="tgResult" class="sheet" hidden>
+      <h2 id="tgBeast"></h2><ul id="tgSaid"></ul>
+      <button class="main" data-act="again" type="button">つぎの化け物を見る</button>
+      <div class="row"><button class="sub" data-act="save" type="button">画像を残す</button><button class="sub" data-act="lobby" type="button">部屋に戻る</button></div>
+    </section>
+  </div>
+</main>
+<div id="wait" class="veil even" hidden><p id="waitText"></p><button class="sub" id="quit" type="button">待たずに部屋へ戻る</button></div>
+<div id="grain" aria-hidden="true"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
