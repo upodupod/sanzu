@@ -1,5 +1,5 @@
 // 音はすべてその場で合成する（音声ファイルなし）
-let ac, out, noise, drone, beatAt = 0;
+let ac, out, noise, drone;
 export function wake() {
   if (!ac) {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -18,19 +18,21 @@ function hiss(freq, dur, vol, q = 1) {
   s.buffer = noise; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
   s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + dur);
 }
-export const jump = () => { tone(150, 320, 0.16, 0.16, "triangle"); hiss(900, 0.12, 0.08); };
-export const land = () => { tone(110, 50, 0.13, 0.3); hiss(300, 0.08, 0.15); };
 export const tick = () => tone(520, 500, 0.07, 0.12, "triangle");
-export const warn = () => { tone(70, 190, 0.7, 0.2, "sawtooth"); hiss(500, 0.6, 0.14, 4); };
-export const die = () => { tone(190, 32, 1.1, 0.6, "sawtooth"); hiss(700, 0.6, 0.5, 0.6); tone(60, 30, 1.6, 0.7); };
-export const toll = () => { tone(392, 388, 1.9, 0.16); tone(1047, 1040, 0.9, 0.05); hiss(2400, 0.05, 0.05); };
-export const live = () => [262, 330, 392, 523].forEach((f, i) => tone(f, f, 1.7, 0.13, "sine", i * 0.17));
-// 追手が近いほど鼓動が速い
-export function heart(near) {
-  if (!ac || near <= 0 || ac.currentTime < beatAt) return;
-  tone(64, 38, 0.17, 0.3 + near * 0.6); tone(56, 34, 0.17, 0.2 + near * 0.45, "sine", 0.17);
-  beatAt = ac.currentTime + 1.15 - near * 0.7;
-}
+export const go = () => tone(780, 760, 0.35, 0.16, "triangle");
+export const grab = (n = 1) => { tone(240 + n * 6, 520 + n * 12, 0.18, 0.14, "triangle"); hiss(1600, 0.1, 0.05); };
+export const die = () => { tone(190, 32, 0.9, 0.5, "sawtooth"); hiss(700, 0.5, 0.45, 0.6); tone(60, 30, 1.2, 0.6); };
+export const slay = () => { hiss(2200, 0.12, 0.3, 2); tone(330, 660, 0.22, 0.16, "square"); tone(90, 50, 0.3, 0.4); };
+export const item = () => { tone(620, 940, 0.12, 0.13, "triangle"); tone(940, 1240, 0.16, 0.1, "triangle", 0.08); };
+export const put = () => tone(180, 130, 0.09, 0.22, "triangle");
+export const boom = () => { hiss(260, 0.5, 0.7, 0.5); tone(120, 34, 0.45, 0.55); };
+export const thud = () => { tone(100, 45, 0.14, 0.35); hiss(240, 0.09, 0.2); };
+export const card = () => hiss(3200, 0.07, 0.16, 1.2);
+export const call = () => { tone(110, 82, 0.8, 0.35, "sawtooth"); tone(116, 87, 0.8, 0.25, "sawtooth"); thud(); };
+export const sip = () => { tone(420, 300, 0.12, 0.12); tone(380, 260, 0.12, 0.12, "sine", 0.22); };
+export const beat = () => { tone(64, 38, 0.17, 0.6); tone(56, 34, 0.17, 0.42, "sine", 0.19); };
+export const toll = () => { tone(392, 388, 1.9, 0.16); tone(1047, 1040, 0.9, 0.05); };
+export const live = () => [262, 330, 392, 523].forEach((f, i) => tone(f, f, 1.5, 0.13, "sine", i * 0.13));
 export function hum(on) {
   if (!ac) return;
   if (!on) { if (drone) { drone.g.gain.setTargetAtTime(0, ac.currentTime, 0.3); const d = drone; setTimeout(() => d.o.forEach((x) => x.stop()), 1500); drone = null; } return; }

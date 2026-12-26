@@ -1,30 +1,30 @@
-import { title, grain, C } from "./art.js";
+import { title, grain, spirit, C, SOUL } from "./art.js";
 import * as snd from "./sound.js";
-import { mukuro } from "./mukuro.js";
-import { kokkuri } from "./kokkuri.js";
-import { tsugihagi } from "./tsugihagi.js";
+import { kage } from "./kage.js";
+import { oni } from "./oni.js";
+import { doku } from "./doku.js";
 
 const $ = (id) => document.getElementById(id);
 const store = (s, k, v) => { try { return v === undefined ? s.getItem(k) : s.setItem(k, v); } catch { return null; } };
 const GAMES = [
-  { id: "mukuro", el: "play", name: "むくろ", mood: "叫ぶ", desc: "3人で1体の骸を動かし、井戸を登る。見えるものは、3人ともちがう。" },
-  { id: "kokkuri", el: "kk", name: "こっくりさん", mood: "黙る", desc: "3人の指で1枚の硬貨を動かし、答えを綴る。動かしたのは、だれ？" },
-  { id: "tsugihagi", el: "tg", name: "ツギハギ", mood: "描く", desc: "3人が見た化け物を、頭・胴・足に分けて描く。縫い合わせると、動き出す。" },
+  { id: "kage", el: "play", name: "影踏み", mood: "奪う", desc: "線で囲んで、土地を奪い合う。囲む途中の線を踏まれたら死に、土地もすべて奪われる。100秒勝負。" },
+  { id: "oni", el: "play", name: "鬼火", mood: "焼く", desc: "火の玉で棺をこわし、お札で強くなって相手を焼く。自分の火でも死ぬ。2本先取。" },
+  { id: "doku", el: "doku", name: "毒杯", mood: "騙す", desc: "札を伏せて出し、嘘をつく。見抜かれたら6つの杯から1つ飲む。ひとつは毒。最後に生きていた人の勝ち。" },
 ];
 const DROP = "M22 6Q42 34 22 52Q2 34 22 6";
 
-let ws, code = null, room = { players: [], you: 0, phase: "lobby" }, tries = 0, pick = "mukuro", screen = "", lock;
+let ws, code = null, room = { players: [], you: 0, phase: "lobby" }, tries = 0, pick = "kage", screen = "", lock;
 const id = store(sessionStorage, "sanzu-id") || Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
 store(sessionStorage, "sanzu-id", id);
 const send = (o) => ws?.readyState === 1 && ws.send(JSON.stringify(o));
-const io = { send, room: () => room }, mods = { mukuro: mukuro(io), kokkuri: kokkuri(io), tsugihagi: tsugihagi(io) };
+const io = { send, room: () => room }, mods = { kage: kage(io), oni: oni(io), doku: doku(io) };
 let now = null; // 遊んでいるゲーム
 const inGame = () => screen && screen !== "home" && screen !== "lobby";
 
 function show(s) {
   if (screen === s) return; const from = screen; screen = s;
-  for (const k of ["home", "lobby", "play", "kk", "tg"]) $(k).hidden = k !== s;
-  const g = inGame(); $("bg").hidden = g; if (!g) { mods[now]?.stop(); now = null; if (from !== "home" && from !== "lobby") requestAnimationFrame(draw); }
+  for (const k of ["home", "lobby", "play", "doku"]) $(k).hidden = k !== s;
+  const g = inGame(); $("bg").hidden = g; if (!g) $("result").hidden = true; if (!g) { mods[now]?.stop(); now = null; if (from !== "home" && from !== "lobby") requestAnimationFrame(draw); }
   if (g) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); else { lock?.release?.(); lock = null; }
 }
 
@@ -74,35 +74,51 @@ function home(msg) { code = null; const s = ws; ws = null; s?.close(); history.r
 function veil(s, noQuit) { $("wait").hidden = !s; $("waitText").textContent = s; $("quit").hidden = !!noQuit; }
 
 function on(m) {
-  if (m.t === "room") { room = m; render(); }
-  else if (m.t === "begin") { const q = GAMES.find((x) => x.id === m.game); if (now !== m.game) mods[now]?.stop(); now = pick = m.game; show(q.el); mods[now].begin(m); }
+  if (m.t === "room") { const was = room.paused; room = m; render(); if (was && !m.paused) mods[now]?.resume(); }
+  else if (m.t === "begin") { const q = GAMES.find((x) => x.id === m.game); if (now !== m.game) mods[now]?.stop(); now = pick = m.game; $("result").hidden = true; show(q.el); mods[now].begin(m); }
   else if (m.t === "s") mods[now]?.snap(m);
-  else if (m.t === "state") mods[now]?.state(m);
-  else if (m.t === "over") mods[now]?.over(m);
+  else if (m.t === "over" && now) { mods[now].over(m); result(m); }
 }
 function render() {
   const gone = room.players.filter((p) => !p.on).map((p) => p.name);
-  veil(room.phase === "play" && room.game !== "tsugihagi" && gone.length ? `${gone.join("と")}を待っています` : "");
-  if (room.phase !== "lobby") return;
+  veil(room.paused && gone.length ? `${gone.join("と")}の接続が切れました\n戻るのを待っています` : "");
+  if (room.phase !== "lobby" && room.you < room.seats) return;
+  if (inGame() && room.players.length < 2) snd.thud();
   show("lobby"); $("roomCode").textContent = code;
   const n = room.players.length;
   $("seats").replaceChildren(...["L", "J", "R"].map((k, i) => {
-    const li = document.createElement("li"), p = room.players[i]; li.style.setProperty("--c", C[k]); li.className = p ? "on" : "";
-    li.innerHTML = `<svg viewBox="0 0 44 60" aria-hidden="true"><path d="${DROP}"/></svg>`; li.append(p ? p.name + (i === room.you && n > 1 ? "（自分）" : "") : "空席"); return li;
+    const li = document.createElement("li"), p = room.players[i]; li.style.setProperty("--c", C[k]); li.className = p ? (i === room.you && n > 1 ? "on me" : "on") : "";
+    li.innerHTML = `<svg viewBox="0 0 44 60" aria-hidden="true"><path d="${DROP}"/></svg>`; li.append(p ? p.name : "空席"); if (p?.wins) li.append(Object.assign(document.createElement("small"), { textContent: `${p.wins}勝` })); return li;
   }));
   $("games").replaceChildren(...GAMES.map((q) => {
     const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", q.id === pick);
     for (const [t, s] of [["b", q.name], ["em", q.mood], ["small", q.desc]]) b.append(Object.assign(document.createElement(t), { textContent: s }));
     b.onclick = () => { pick = q.id; render(); }; return b;
   }));
-  $("start").textContent = n === 3 ? "はじめる" : n === 2 ? "2人ではじめる" : "ひとりで練習する";
+  $("start").disabled = n < 2; $("start").textContent = n === 3 ? "はじめる" : n === 2 ? "2人ではじめる" : "あと1人で始められます";
 }
 $("start").onclick = () => { snd.wake(); send({ t: "start", game: pick }); };
 $("quit").onclick = () => send({ t: "lobby" });
-document.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => {
-  snd.wake(); const a = b.dataset.act;
-  if (a === "save") mods[now].image().then(({ canvas, name }) => canvas.toBlob((f) => share(f, name), "image/png")); else send({ t: a === "again" ? "start" : "lobby", game: now });
-}));
+let end = null;
+function result(m) {
+  const names = room.players.map((p) => p.name), you = room.you; end = { ...m, names }; $("result").hidden = false; $("result").style.setProperty("--c", SOUL[m.win]);
+  const c = $("crown").getContext("2d"); c.clearRect(0, 0, 300, 300); spirit(c, 150, 160, 220, SOUL[m.win], 0);
+  $("won").textContent = m.win === you ? "あなたの勝ち" : `${names[m.win]}の勝ち`; if (m.win === you) snd.live();
+  $("places").replaceChildren(...m.rank.map(({ i, v, sub }) => { const li = document.createElement("li"); li.style.setProperty("--c", SOUL[i]); if (i === you) li.className = "me"; for (const [t, s] of [["span", names[i]], ["b", v], ["small", [sub, room.players[i]?.wins ? `通算${room.players[i].wins}勝` : ""].filter(Boolean).join("　")]]) li.append(Object.assign(document.createElement(t), { textContent: s })); return li; }));
+}
+$("again").onclick = () => { snd.wake(); send({ t: "start", game: now }); if (room.players.filter((p) => p.on).length < 2) send({ t: "lobby" }); };
+$("back").onclick = () => send({ t: "lobby" });
+$("save").onclick = () => { const q = GAMES.find((x) => x.id === end.game); card(q).toBlob((f) => share(f, `${q.name}.png`), "image/png"); };
+// 結果を1枚の絵にする
+function card(q) {
+  const W = 1080, H = 1350, c = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = c.getContext("2d"), map = q.id === "kage", fit = (s, x, y, max, px, col, al = "left") => { g.textAlign = al; g.fillStyle = col; do g.font = `${px--}px Zen,serif`; while (g.measureText(s).width > max); g.fillText(s, x, y); };
+  g.save(); g.scale(3, 3); title(g, H / 3, 4, 0); g.restore(); g.fillStyle = "rgba(7,8,10,.62)"; g.fillRect(0, 0, W, H);
+  fit(q.name, 72, 138, 500, 84, "#e6dfd0"); fit("三途", W - 72, 132, 300, 48, "#a39d90", "right");
+  const S = SOUL[end.win]; if (map) { spirit(g, 250, 385, 300, S, 0); mods.kage.paint(g, 500, 200, 508); fit(end.names[end.win], 250, 625, 380, 72, S, "center"); fit("の勝ち", 250, 700, 380, 50, "#e6dfd0", "center"); }
+  else { spirit(g, W / 2, 415, 440, S, 0); fit(`${end.names[end.win]}の勝ち`, W / 2, 750, 920, 104, S, "center"); }
+  end.rank.forEach(({ i, v, sub }, n) => { const y = 830 + n * 146; g.fillStyle = "rgba(20,22,26,.94)"; g.beginPath(); g.roundRect(72, y, W - 144, 128, 30); g.fill(); spirit(g, 150, y + 66, 88, SOUL[i], 0); fit(end.names[i], 218, y + (sub ? 62 : 82), 470, 50, "#e6dfd0"); if (sub) fit(sub, 218, y + 104, 520, 30, "#a39d90"); fit(v, W - 112, y + 86, 260, 64, SOUL[i], "right"); });
+  return c;
+}
 async function share(blob, name) {
   const file = new File([blob], name, { type: "image/png" });
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === "AbortError") return; } }
@@ -117,5 +133,5 @@ $("invite").onclick = async () => {
 };
 addEventListener("pointerdown", () => snd.wake(), { passive: true });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && inGame()) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); });
-if (/^(localhost|127\.)/.test(location.hostname)) { window.__mods = mods; window.__game = mods.mukuro; }
+if (/^(localhost|127\.)/.test(location.hostname)) { window.__mods = mods; }
 mode(); show("home");
