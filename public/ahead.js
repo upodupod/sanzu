@@ -14,6 +14,7 @@ export class Ahead {
     const now = performance.now(); if (!this.p) return;
     if (!this.sent.has(q)) this.sent.set(q, now - (qk * 1000) / fps - 40);
     const T = this.sent.get(q) + (qk * 1000) / fps; let b = null; for (let i = this.h.length - 1; i >= 0; i--) { b = this.h[i]; if (b[0] <= T) break; }
+    const late = Math.max(0, Math.min(0.3, (now - T) / 1000)); this.late = this.late === undefined ? late : this.late * 0.9 + late * 0.1; // 通信の遅れ
     if (!b) return; const ex = x - b[1], ey = y - b[2];
     if (Math.hypot(ex, ey) > far) { this.p.x = x; this.p.y = y; this.h = []; return; }
     const k = 0.16; this.p.x += ex * k; this.p.y += ey * k; for (const s of this.h) { s[1] += ex * k; s[2] += ey * k; }

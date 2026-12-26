@@ -5,8 +5,8 @@ import { Oni } from "../src/oni.js";
 import { Doku } from "../src/doku.js";
 import { walk } from "../public/shared.js";
 import * as bots from "../src/brains.js";
-import { Kodoku } from "../src/kodoku.js";
-import { Fight, PARTS } from "../public/jar.js";
+import { Tama } from "../src/tama.js";
+import { CARDS, COMBO, Field, stats, combos, ring } from "../public/tama-core.js";
 function play(G, seed, max, n = 3) { const g = Object.assign(new G({ seats: Array.from({ length: n }, () => ({ cpu: true })), seed }), bots[G.id]), dt = 1 / G.fps; let t = 0; const ev = {}; while (!g.over && t < max) { g.drive(dt); g.tick(dt); t += dt; for (let i = 0; i < n; i++) { const f = g.frame(i); if (i === 0) for (const e of f?.e || []) ev[e[0]] = (ev[e[0]] || 0) + 1; } } return { g, t, ev }; }
 const tally = (rs) => [0, 1, 2].map((i) => rs.filter((r) => r.g.over?.win === i).length).join("/");
 const avg = (rs, f) => Math.round((rs.reduce((a, r) => a + (f(r) || 0), 0) / rs.length) * 10) / 10;
@@ -47,19 +47,12 @@ test("毒杯: 決着がつき、手札と毒の位置が漏れない", (t) => {
   g.input(i, { t: "lay", c: [0, 0, 1] }); assert.equal(g.p[i].hand.length, 3); const v = JSON.stringify(g.view(o)); assert.ok(!v.includes("cards") && !v.includes('"lie"') && !v.includes("poison"));
 });
 test("2人でも、4つとも決着がつく", (t) => {
-  for (const [G, max] of [[Kage, 110], [Oni, 900], [Doku, 3000], [Kodoku, 1200]]) { const rs = Array.from({ length: 12 }, (_, s) => play(G, s + 50, max, 2)); assert.ok(rs.every((r) => r.g.over && r.g.over.rank.length === 2)); t.diagnostic(`${G.id} 勝ち${tally(rs)} ${avg(rs, (r) => r.t)}秒`); }
+  for (const [G, max] of [[Kage, 110], [Oni, 900], [Doku, 3000], [Tama, 1200]]) { const rs = Array.from({ length: 12 }, (_, s) => play(G, s + 50, max, 2)); assert.ok(rs.every((r) => r.g.over && r.g.over.rank.length === 2)); t.diagnostic(`${G.id} 勝ち${tally(rs)} ${avg(rs, (r) => r.t)}秒`); }
 });
 test("途中でいなくなった人は抜け、戻れば続けられる。放置しても止まらない", () => {
   const k = new Kage({ seats: [{}, {}, {}], seed: 5 }); k.tick(1 / 30); k.seats[1].away = true; k.tick(1 / 30); assert.equal(k.p[1].alive, false); assert.ok(k.count()[2] > 0); k.seats[1].away = false; for (let n = 0; n < 40; n++) k.tick(1 / 30); assert.equal(k.p[1].alive, true);
   const o = new Oni({ seats: [{}, {}, {}], seed: 5 }); o.seats[0].away = o.seats[2].away = true; for (let n = 0; n < 30 * 30 && !o.over; n++) o.tick(1 / 30); assert.equal(o.over?.win, 1);
   const d = new Doku({ seats: [{}, {}, {}], seed: 5 }); for (let n = 0; n < 10 * 3600 && !d.over; n++) d.tick(0.1); assert.ok(d.over);
-});
-const J = (...ids) => ids.map((q) => (q ? { id: q.split(":")[0], lv: +(q.split(":")[1] || 1) } : null));
-const fight = (a, b, ha = "mukade", hb = "mukade") => new Fight([{ head: ha, parts: a, max: 200 }, { head: hb, parts: b, max: 200 }]).run();
-test("蠱毒: CPU同士で6夜を終え、偏らない", (t) => {
-  const rs = Array.from({ length: 60 }, (_, s) => play(Kodoku, s + 1, 1200));
-  t.diagnostic(`勝ち${tally(rs)} 時間${avg(rs, (r) => r.t)}秒 1位${avg(rs, (r) => parseInt(r.g.over.rank[0].v))}点 3位${avg(rs, (r) => parseInt(r.g.over.rank[2].v))}点`);
-  assert.ok(rs.every((r) => r.g.over && r.g.night === 6)); for (const r of rs) for (const p of r.g.p) { const ids = p.parts.filter(Boolean).map((q) => q.id); assert.equal(new Set(ids).size, ids.length); assert.ok(ids.length >= 4); }
 });
 test("CPUだけが残ったら、見ている人を待たせずに決着する", () => {
   const seats = () => [{}, { cpu: true }, { cpu: true }], run = (g, brain, max) => { Object.assign(g, brain); let t = 0; for (; !g.over && t < max; t += 1 / g.constructor.fps) { g.drive(1 / g.constructor.fps); g.tick(1 / g.constructor.fps); } return t; };
@@ -68,18 +61,24 @@ test("CPUだけが残ったら、見ている人を待たせずに決着する",
     const d = new Doku({ seats: seats(), seed: s }); d.p[0].alive = false; d.order.unshift(0); d.turn = 1; assert.ok(run(d, bots.doku, 400) < 200 && d.over, "毒杯");
   }
 });
-test("蠱毒: 組み合わせと並び順で強さが変わる", () => {
-  const foe = J("ago:2", "kara:2"), dealt = (p, h = "dango") => { const f = fight(p, foe, h); return f.f[0].dealt / f.t; };
-  assert.ok(dealt(J("ago", "shin", "ha")) > dealt(J("ago", null, "ha", "shin")), "神経は両隣を速くする");
-  assert.ok(dealt(J("ha", "dokuga", "ago")) > dealt(J("ha", "ago")) * 1.25, "毒牙は隣の連ね歯と噛み合う");
-  assert.ok(dealt(J("hari", "utsushi")) > dealt(J("utsushi", "hari")) * 1.4, "写し身は頭側の隣をまねる");
-  assert.ok(dealt(J("kega", "kuda", "nie")) > dealt(J("kega", null, "nie")) * 1.3, "血の管は生贄と噛み合う");
-  assert.equal(JSON.stringify(fight(J("ha", "dokuga"), foe).order), JSON.stringify(fight(J("ha", "dokuga"), foe).order));
+test("魂撃ち: 自動対戦で5人先取まで決着し、偏らない", (t) => {
+  const rs = Array.from({ length: 40 }, (_, s) => play(Tama, s + 1, 1200));
+  t.diagnostic(`勝ち${tally(rs)} 時間${avg(rs, (r) => r.t)}秒 戦${avg(rs, (r) => r.g.n)} 最大の札${Math.max(...rs.flatMap((r) => r.g.c.map((c) => Object.values(c).reduce((a, b) => a + b, 0))))}`);
+  assert.ok(rs.every((r) => r.g.over && r.g.sc[r.g.over.win] >= 5)); assert.ok(avg(rs, (r) => r.g.n) >= 4);
 });
-test("蠱毒: 強い連鎖でも必ず終わる。どの部位も働く", () => {
-  const ids = Object.keys(PARTS); let long = 0; for (let k = 0; k < 400; k++) { const pick = (s) => Array.from({ length: 7 }, (_, n) => ({ id: ids[(k * 7 + n * (s + 3) * 5 + s) % ids.length], lv: 3 })); const f = new Fight([0, 1, 2].map((s) => ({ head: ["hiru", "mamushi", "kumo"][s], parts: pick(s), max: 600 }))).run(); assert.ok(f.done && f.t < 40, `${f.t}`); assert.equal(f.order.length, 3); assert.ok(f.f.every((x) => Number.isFinite(x.hp))); long = Math.max(long, f.t); }
+test("魂撃ち: どの力も見た目どおりに効き、全部のせでも止まらない", () => {
+  let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, all = Object.fromEntries(Object.keys(CARDS).map((k) => [k, CARDS[k].max])); assert.equal(combos(all).length, Object.keys(COMBO).length);
+  // 動かない相手を撃ち、10秒で与えた傷をくらべる
+  const dmg = (c, foe = {}) => { const f = new Field({ cards: [c, foe], spots: [[2, 6], [8, 6]], rnd, hearts: false }); f.p[1].cd = 1e9; let d = 0; for (let n = 0; n < 300; n++) { f.p[1].hp = f.p[0].hp = 1e5; f.t = Math.min(f.t, 15); f.step(1 / 30); for (const e of f.ev) if (e[0] === "hit" && e[1] === 1) d += e[2]; f.ev = []; } return d; };
+  const base = dmg({}); for (const k of ["haya", "dai", "doku", "tomo", "baku", "soda"]) assert.ok(dmg({ [k]: 1 }) > base * 1.1, `${k} ${dmg({ [k]: 1 })} / ${base}`);
+  assert.ok(dmg({ haya: 3, doku: 3 }) > dmg({ haya: 3 }) * 1.3 && dmg({ hane: 1, baku: 1 }) > base);
+  const wall = (c) => { const f = new Field({ cards: [c, {}], graves: [[5, 5], [5, 6], [5, 7]], spots: [[3, 6.5], [8, 6.5]], rnd, hearts: false }); f.p[1].cd = 1e9; f.p[1].hp = 1e5; for (let n = 0; n < 200; n++) f.step(1 / 30); return 1e5 - f.p[1].hp; }; assert.equal(wall({}), 0); assert.ok(wall({ nuke: 1 }) > 0);
+  const f = new Field({ cards: [all, all, all], spots: [[2, 2], [9, 2], [5, 11]], rnd }); const t0 = performance.now(); for (let n = 0; n < 60 * 30 && f.p.filter((p) => p.alive).length > 1; n++) { for (const p of f.p) { if (n % 9 === 0) p.a = rnd() * 6.28; if (n % 40 === 0) f.rush(p.i); p.hp = f.t < 15 ? 1000 : p.hp; } f.step(1 / 30); assert.ok(f.b.length <= 210 && f.p.every((p) => Number.isFinite(p.x + p.y + p.hp))); f.ev = []; }
+  assert.ok(f.p.filter((p) => p.alive).length <= 1, "霧で必ず終わる"); assert.ok(performance.now() - t0 < 4000);
 });
-test("蠱毒: 不正な操作は通らず、他人の候補は見えない", () => {
-  const g = new Kodoku({ seats: [{}, {}, {}], seed: 4 }); while (g.ph !== "draft") { g.t = 0; g.tick(0.1); } const p = g.p[0], had = p.parts.filter(Boolean).length; for (const m of [{ t: "take", n: 9 }, { t: "take", n: 0, s: 99 }, { t: "take", n: 1, s: "x" }, { t: "take", n: 2 }, { t: "take", n: 3 }, { t: "move", a: -1, b: 2 }, { t: "eat", s: 50 }, { t: "roll" }]) g.input(0, m);
-  assert.ok(p.parts.filter(Boolean).length <= had + 2 && p.parts.length <= 7); assert.ok(!JSON.stringify(g.view(1)).includes(JSON.stringify(p.offer))); assert.ok(p.bonus > -20);
+test("魂撃ち: 突進は弾をすり抜け、墓にめりこまない。不正な操作は通らない", () => {
+  const f = new Field({ cards: [{}, {}], graves: [[4, 5], [6, 5]], spots: [[5.5, 9], [5.5, 2]], hearts: false }); let s = 3; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647, p = f.p[0]; f.p[1].cd = p.cd = 1e9;
+  for (let n = 0; n < 9000; n++) { f.t = 1; if (n % 7 === 0) p.a = rnd() * 6.28; if (n % 50 === 0) f.rush(0); f.step(1 / 30); f.p[1].hp = 100; for (const [x, y] of [[4, 5], [6, 5]]) assert.ok(Math.hypot(p.x - Math.max(x, Math.min(x + 1, p.x)), p.y - Math.max(y, Math.min(y + 1, p.y))) > 0.36, `${p.x},${p.y}`); }
+  const q = new Field({ cards: [{}, {}], spots: [[2, 6], [8, 6]], hearts: false }); q.p[0].cd = q.p[1].cd = 1e9; q.p[1].a = Math.PI; q.shoot(q.p[0], 7.2, 6, 0, 1); q.rush(1); q.step(1 / 30); q.step(1 / 30); q.step(1 / 30); assert.equal(q.p[1].hp, 105);
+  const g = new Tama({ seats: [{}, {}, {}], seed: 4 }); for (const m of [{ t: "mv", a: "x" }, { t: "mv", a: 1e999 }, { t: "pick", n: 0 }, { t: "dash" }]) g.input(0, m); assert.equal(g.f.p[0].a, null); assert.deepEqual(g.c[0], {}); g.ph = "pick"; g.u[0].picks = 1; g.u[0].offer = ["hane", "baku", "doku"]; g.input(0, { t: "pick", n: 9 }); assert.deepEqual(g.c[0], {}); g.input(0, { t: "pick", n: 1 }); g.input(0, { t: "pick", n: 1 }); assert.deepEqual(g.c[0], { baku: 1 }); assert.ok(!JSON.stringify(g.frame(1)).includes('"hane"'));
 });

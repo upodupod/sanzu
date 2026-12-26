@@ -7,8 +7,9 @@ const PIC = [
   '<g transform="rotate(45 20 20)"><rect x="16" y="7" width="8" height="26"/><circle cx="15.5" cy="6.5" r="5"/><circle cx="24.5" cy="6.5" r="5"/><circle cx="15.5" cy="33.5" r="5"/><circle cx="24.5" cy="33.5" r="5"/></g>',
   '<path d="M4 2L14 11H26L36 2L35 21L20 39L5 21z"/><path d="M10 19L17 23L11 24zM30 19L23 23L29 24z" fill="#efe8d9"/><path d="M18 33h4l-2 3z" fill="#efe8d9"/>',
 ];
-const pic = (s) => `<svg viewBox="0 0 40 40" aria-hidden="true">${PIC[s]}</svg>`, face = (s) => `<span class="card s${s}">${pic(s)}<em>${SUIT[s]}</em></span>`, back = '<span class="card back"></span>';
-const cup = (st) => `<svg viewBox="0 0 40 34" class="cup ${st}" aria-hidden="true"><path class="b" d="M3 9Q4 25 15 27V31H25V27Q36 25 37 9z"/><ellipse class="r" cx="20" cy="9" rx="17" ry="5.5"/><ellipse class="l" cx="20" cy="9.6" rx="13.6" ry="3.7"/>${st === "dead" ? '<path class="k" d="M14 14a6 6 0 0 1 12 0q0 3-2 4v3h-8v-3q-2-1-2-4z"/>' : ""}</svg>`;
+const pic = (s) => `<svg viewBox="0 0 40 40" aria-hidden="true">${PIC[s]}</svg>`;
+export const face = (s) => `<span class="card s${s}">${pic(s)}<em>${SUIT[s]}</em></span>`, back = '<span class="card back"></span>';
+export const cup = (st) => `<svg viewBox="0 0 40 34" class="cup ${st}" aria-hidden="true"><path class="b" d="M3 9Q4 25 15 27V31H25V27Q36 25 37 9z"/><ellipse class="r" cx="20" cy="9" rx="17" ry="5.5"/><ellipse class="l" cx="20" cy="9.6" rx="13.6" ry="3.7"/>${st === "dead" ? '<path class="k" d="M14 14a6 6 0 0 1 12 0q0 3-2 4v3h-8v-3q-2-1-2-4z"/>' : ""}</svg>`;
 const souls = []; const soul = (i) => (souls[i] ||= (() => { const c = Object.assign(document.createElement("canvas"), { width: 168, height: 168 }); spirit(c.getContext("2d"), 84, 88, 124, SOUL[i], 0); return c.toDataURL(); })());
 const h = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; };
 

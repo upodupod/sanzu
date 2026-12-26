@@ -2,10 +2,10 @@ import { DurableObject } from "cloudflare:workers";
 import { Kage } from "./kage.js";
 import { Oni } from "./oni.js";
 import { Doku } from "./doku.js";
-import { Kodoku } from "./kodoku.js";
+import { Tama } from "./tama.js";
 import * as brains from "./brains.js";
 
-const MAX = 3, GAMES = { kodoku: Kodoku, kage: Kage, oni: Oni, doku: Doku }, CPU = ["亡者・壱", "亡者・弐"];
+const MAX = 3, GAMES = { tama: Tama, kage: Kage, oni: Oni, doku: Doku }, CPU = ["亡者・壱", "亡者・弐"];
 const json = (o) => Response.json(o, { headers: { "cache-control": "no-store" } });
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
@@ -14,8 +14,8 @@ export class Room extends DurableObject {
   constructor(ctx, env) { super(ctx, env); this.reset(); }
   reset() {
     this.stop(); this.players = []; // {id, name, ws, wins}
-    this.phase = "lobby"; // lobby | ready | play | over
-    this.game = null; this.seats = []; this.cast = []; // cast: 勝負に出ている人（人のあとにCPU）
+    this.phase = "lobby"; // lobby | teach | ready | play | over
+    this.game = null; this.next = undefined; this.seats = []; this.cast = []; // cast: 勝負に出ている人（人のあとにCPU）
     this.cpus = [];
   }
   async fetch(req) {
@@ -27,7 +27,7 @@ export class Room extends DurableObject {
       if (i < 0) return;
       Object.assign(this.players[i], { ws: null, gone: Date.now() });
       if (this.phase === "lobby") this.players.splice(i, 1);
-      if (this.players.some((q) => q.ws)) return this.sync();
+      if (this.players.some((q) => q.ws)) { this.sync(); return this.taught(); }
       // 全員いなくなっても、電波が切れただけかもしれないので少し待つ
       clearTimeout(this.empty); this.empty = setTimeout(() => this.players.some((q) => q.ws) || this.reset(), this.phase === "lobby" ? 0 : 20000);
     };
@@ -44,7 +44,7 @@ export class Room extends DurableObject {
   // players: 部屋にいる人とCPU。cast と seat: いまの勝負での席
   sync() {
     const face = (p) => ({ name: p.name, on: p.cpu || !!p.ws, wins: p.wins, cpu: !!p.cpu }), players = [...this.players, ...this.cpus].map(face), cast = this.cast.map(face);
-    this.players.forEach((p, i) => this.send(p, { t: "room", players, you: i, cast, seat: this.cast.indexOf(p), phase: this.phase, game: this.game?.constructor.id, paused: !!this.paused }));
+    this.players.forEach((p, i) => this.send(p, { t: "room", players, you: i, cast, seat: this.cast.indexOf(p), phase: this.phase, game: this.next, paused: !!this.paused }));
   }
   // 勝負に出ている人それぞれに送る
   deal(f) { this.cast.forEach((p, i) => { const o = !p.cpu && f(i); if (o) this.send(p, o); }); }
@@ -55,6 +55,7 @@ export class Room extends DurableObject {
     if (i < 0) return;
     if (m.t === "start" && (this.phase === "lobby" || this.phase === "over")) return this.begin(m.game);
     if (m.t === "lobby" && (this.phase === "over" || this.players.some((q) => !q.ws))) return this.lobby();
+    if (m.t === "ok" && this.phase === "teach") { (this.players[i].seen ||= {})[this.next] = 1; return this.taught(); }
     if (m.t === "cpu" && (this.phase === "lobby" || this.phase === "over")) { // 空いた席にCPUを入れる・外す
       if (m.on && this.players.length + this.cpus.length < MAX) this.cpus.push({ cpu: true, name: CPU.find((n) => !this.cpus.some((c) => c.name === n)), wins: 0 }); else if (!m.on) this.cpus.splice((m.n | 0) - this.players.length, 1);
       return this.sync();
@@ -62,7 +63,7 @@ export class Room extends DurableObject {
     const seat = this.cast.indexOf(this.players[i]);
     if (this.phase === "play" && seat >= 0) this.game.input(seat, m);
   }
-  lobby() { this.stop(); this.phase = "lobby"; this.game = null; this.seats = []; this.cast = []; this.paused = false; this.players = this.players.filter((q) => q.ws); this.sync(); }
+  lobby() { this.stop(); this.phase = "lobby"; this.game = null; this.next = undefined; this.seats = []; this.cast = []; this.paused = false; this.players = this.players.filter((q) => q.ws); this.sync(); }
   hello(ws, m) {
     if (this.players.some((q) => q.ws === ws)) return;
     const id = String(m.id || "");
@@ -70,13 +71,14 @@ export class Room extends DurableObject {
     const name = [...String(m.name || "").replace(/\s+/g, " ").trim()].slice(0, 8).join("") || "ななし";
     let p = this.players.find((q) => q.id === id);
     if (p) { const old = p.ws; p.ws = null; try { old?.close(4001, "replaced"); } catch {} }
-    else if ((p = this.players.find((q) => !q.ws))) Object.assign(p, { id, wins: 0 }); // 抜けた人の席に入る
+    else if ((p = this.players.find((q) => !q.ws))) Object.assign(p, { id, wins: 0, seen: {} }); // 抜けた人の席に入る
     else if (this.players.length >= MAX) { ws.send('{"t":"full"}'); return ws.close(4000, "full"); }
-    else if (this.phase === "ready" || this.phase === "play") { ws.send('{"t":"busy"}'); return ws.close(4002, "busy"); }
+    else if (this.phase === "teach" || this.phase === "ready" || this.phase === "play") { ws.send('{"t":"busy"}'); return ws.close(4002, "busy"); }
     else { this.players.push((p = { id, wins: 0 })); if (this.players.length + this.cpus.length > MAX) this.cpus.pop(); } // 人が来たらCPUが席をゆずる
     p.name = name; p.ws = ws;
     this.sync();
     const i = this.cast.indexOf(p);
+    if (this.phase === "teach" && i >= 0) return this.send(p, { t: "teach", game: this.next });
     if (!this.game || i < 0) return; // 勝負のあとに来た人は、次の勝負から
     this.send(p, this.intro(i, 0));
     if (this.phase === "over") this.send(p, this.result());
@@ -89,6 +91,13 @@ export class Room extends DurableObject {
     if (!Game || here.length + this.cpus.length < 2) return;
     this.stop(); this.players = here; this.paused = false;
     this.cast = [...here, ...this.cpus]; this.seats = this.cast.map((p) => ({ away: false, cpu: !!p.cpu }));
+    this.next = id; this.game = null; this.phase = "teach"; this.sync(); this.deal(() => ({ t: "teach", game: id }));
+    this.timer = setTimeout(() => this.launch(), 45000); this.taught();
+  }
+  // 初めてのゲームは、全員が遊び方を見終わってから始まる
+  taught() { if (this.phase === "teach" && this.players.some((q) => q.ws) && this.cast.every((p) => p.cpu || !p.ws || p.seen?.[this.next])) this.launch(); }
+  launch() {
+    clearTimeout(this.timer); const id = this.next, Game = GAMES[id];
     this.game = Object.assign(new Game({ seats: this.seats, seed: seed() }), brains[id]);
     this.phase = "ready"; this.sync(); this.deal((i) => this.intro(i, this.game.wait));
     this.timer = setTimeout(() => { this.phase = "play"; this.sync(); this.run(Game.fps); }, this.game.wait * 1000);

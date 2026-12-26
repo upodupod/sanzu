@@ -1,6 +1,6 @@
 // CPUの考え方。席の cpu が付いた人だけを動かす（テストでは全員をこれで戦わせる）
 import { KAGE, ONI, PACE } from "../public/shared.js";
-import { PARTS, tagsOf } from "../public/jar.js";
+import { COMBO, R, ring, shut, sees } from "../public/tama-core.js";
 const { N } = KAGE, A = N * N, { W, H, FUSE, SUDDEN } = ONI, DIRS = [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0]], at = (x, y) => y * W + x, inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 
 export const kage = {
@@ -92,25 +92,34 @@ export const doku = {
     this.bt -= dt; if (this.bt <= 0) this.think(this.p[s]);
   },
 };
-// 持っている系統に寄せて部位を選び、隣が大事な部位は真ん中に置く
-export const kodoku = {
-  worth(p, id, lv = 1) {
-    const d = PARTS[id], own = p.parts.filter((q) => q && q.id !== id), T = tagsOf(own), gives = own.map((q) => PARTS[q.id].give || "").join("") + (p.head === "dango" ? "殻" : "");
-    let x = 3 + (d.rare ? 1.2 : 0) + (d.src ? 1 : 0) + lv * 2.2; for (const t of d.tags) if (t !== "芯") { const n = T[t] || 0; x += n * 1.1 + (n === 2 || n === 4 ? 1.6 : 0); }
-    if (d.need && ![...d.need].every((t) => gives.includes(t))) x -= 5; if (own.length > 1 && !own.some((q) => PARTS[q.id].src) && !d.src) x -= 3; return x;
-  },
-  place(p) { const a = p.parts, n = a.length, put = (x, y) => { if (x !== y) this.input(p.i, { t: "move", a: x, b: y }); }; const k = a.findIndex((q) => q && PARTS[q.id].adj); if (k >= 0) put(k, 2); if (p.head === "mukade") { const f = a.findIndex((q) => q && PARTS[q.id].cd && !PARTS[q.id].adj); if (f > 0) put(f, 0); } if (a.some((q) => !q) && n) { const m = a.map((q, i) => (q ? i : -1)).filter((i) => i >= 0); m.forEach((from, to) => from !== to && put(from, to)); } },
-  choose(p, list, lv) { // いちばん良い部位と、置き換える場所
-    let b = null, bs = -99; list.forEach((id, n) => { if (!id) return; const same = p.parts.find((q) => q?.id === id); if (same?.lv >= 3) return; const x = this.worth(p, id, same ? same.lv + 1.6 : lv) + this.r() * 5; if (x > bs) { bs = x; b = { t: "take", n, same }; } });
-    if (b && !b.same && !p.parts.includes(null)) { let w = 99; p.parts.forEach((q, s) => { const x = this.worth(p, q.id, q.lv); if (x < w) { w = x; b.s = s; } }); if (w > bs - 0.5) return null; } return b;
+// 横に動いて弾をかわし、間合いを保つ。角度を12個ためして、いちばん良いほうへ動く
+export const tama = {
+  think(p, b) {
+    const f = this.f, foes = f.foes(p.i); if (!foes.length) return (p.a = null);
+    let T = null, bd = 1e9; for (const o of foes) { const d = Math.hypot(o.x - p.x, o.y - p.y) + o.hp * 0.02; if (d < bd) { bd = d; T = o; } }
+    const d = Math.hypot(T.x - p.x, T.y - p.y), to = Math.atan2(T.y - p.y, T.x - p.x), open = sees(f, p, T), want = p.s.wa ? 1.5 : 3.6, fog = ring(f.t + 1.2), cx = f.W / 2, cy = f.H / 2;
+    if ((b.flip -= 1) <= 0) { b.side = this.r() < 0.5 ? 1 : -1; b.flip = 3 + this.r() * 9; }
+    const near = f.b.filter((q) => q.by !== p.i && Math.hypot(q.x - p.x, q.y - p.y) < 4);
+    // その場所にいたら、すぐ当たりそうな弾の数
+    const risk = (x, y) => near.reduce((n, q) => { const rx = x - q.x, ry = y - q.y, v = q.vx * q.vx + q.vy * q.vy, t = Math.max(0, Math.min(0.7, (rx * q.vx + ry * q.vy) / v)), m = Math.hypot(rx - q.vx * t, ry - q.vy * t); return n + (m < R + q.r * q.g + 0.12 ? 1.3 - t : 0); }, 0);
+    let best = null, bs = -1e9;
+    for (let k = 0; k <= 12; k++) {
+      const a = k === 12 ? null : (k / 12) * Math.PI * 2, x = p.x + (a === null ? 0 : Math.cos(a) * 0.9), y = p.y + (a === null ? 0 : Math.sin(a) * 0.9); let s = this.r() * 0.5;
+      if (a !== null) { s += 0.6 * Math.cos(a - to - (b.side * Math.PI) / 2) + (open ? Math.max(-1, Math.min(1, (d - want) * 0.6)) : 1.1) * Math.cos(a - to); if (x < R || y < R || x > f.W - R || y > f.H - R || shut(f, x, y)) s -= 2.5; } else s -= 0.4;
+      if (Math.hypot(x - cx, y - cy) > fog - 0.6) s -= 3 + Math.hypot(x - cx, y - cy) - fog; s -= risk(x, y) * b.wary; if (f.clouds.some((c) => c.by !== p.i && Math.hypot(c.x - x, c.y - y) < c.r + 0.3)) s -= 1.5;
+      if (f.heart && p.hp < p.max - 20) s += (Math.hypot(f.heart.x - p.x, f.heart.y - p.y) - Math.hypot(f.heart.x - x, f.heart.y - y)) * 1.6; if (s > bs) { bs = s; best = a; }
+    }
+    p.a = best; if (p.rest > 0) return;
+    if (near.some((q) => { const l = Math.hypot(q.x - p.x, q.y - p.y); return l < 1.5 && risk(p.x, p.y) > 0.9; }) && this.r() < b.nerve) f.rush(p.i);
+    else if (d < 2.6 && open && T.dash <= 0 && (T.hp < 26 ? this.r() < 0.35 : this.r() < 0.04)) { p.a = to; f.rush(p.i); } else if (p.s.maki + p.s.kage > 0 && d < 5 && this.r() < 0.06) f.rush(p.i);
   },
   drive(dt) {
-    for (const p of this.p) {
-      if (!this.seats[p.i].cpu) continue; const k = `${this.ph}${this.night}${this.ph === "snatch" ? this.queue[0] : ""}`, turn = this.ph !== "snatch" || this.queue[0] === p.i;
-      if (p.bk !== k) { p.bk = k; p.bw = 1.2 + this.r() * 1.6; } p.bw -= dt; if (p.bw > 0 || !turn) continue; p.bw = 0.7 + this.r() * 0.9;
-      if (this.ph === "head" && !p.head) this.input(p.i, { t: "head", id: p.heads[Math.floor(this.r() * 3)] });
-      else if (this.ph === "snatch") { const b = this.choose(p, this.pool, 2); if (b) this.input(p.i, b); else this.t = Math.min(this.t, 0.1); }
-      else if (this.ph === "draft" && !p.ready) { const b = p.picks > 0 && this.choose(p, p.offer, 1); if (b) this.input(p.i, b); else if (p.picks > 0 && p.free > 0) this.input(p.i, { t: "roll" }); else { this.place(p); this.input(p.i, { t: "ready" }); } }
-    }
+    this.f.p.forEach((p) => {
+      if (!this.seats[p.i].cpu) return; const u = this.u[p.i], b = (u.b ||= { w: 0, flip: 0, side: 1, wary: CPU.wary, nerve: CPU.nerve, wait: 0 });
+      if (this.ph === "pick" && u.picks > 0) { if (b.n !== this.n * 9 + u.picks) { b.n = this.n * 9 + u.picks; b.wait = 0.8 + this.r() * 1.8; } if ((b.wait -= dt) <= 0) { const c = this.c[p.i], w = u.offer.map((k) => this.r() * 1.6 + (c[k] ? 0.25 : 0) + (Object.values(COMBO).some((q) => q.need.includes(k) && !c[k] && q.need.some((o) => o !== k && c[o])) ? 0.5 : 0)); this.input(p.i, { t: "pick", n: w.indexOf(Math.max(...w)) }); } }
+      if (this.ph !== "fight" || !p.alive) return; if ((b.w -= dt) <= 0) { b.w = CPU.slow + this.r() * 0.2; this.think(p, b); }
+    });
   },
 };
+// 強さ。反応の間隔(秒)、弾を避けたがる度合い、突進でよける確率
+export const CPU = { slow: 0.3, wary: 0.45, nerve: 0.05 };

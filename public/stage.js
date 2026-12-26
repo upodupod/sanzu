@@ -1,4 +1,4 @@
-// 影踏みと鬼火で共通の、画面・指の操作・点数の表示
+// 影踏み・鬼火・魂撃ちで共通の、画面・指の操作・点数の表示
 import { SOUL } from "./art.js";
 const $ = (id) => document.getElementById(id), R = 44, KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
 let cur = null, finger = null, ox = 0, oy = 0, last = 0, seen = "", held = [];
@@ -13,14 +13,14 @@ function loop(now) {
   const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); cur.draw(g, w, h, now, dt);
 }
 // 上の点数。rows: [名前, 表示, 0〜1の棒, 生きているか]
-export function board(rows, you, clock, hot, R = "rank", C = "clock") {
-  const k = JSON.stringify([rows, you, clock, hot, R]); if (k === seen) return; seen = k;
+export function board(rows, you, clock, hot) {
+  const k = JSON.stringify([rows, you, clock, hot]); if (k === seen) return; seen = k;
   const best = Math.max(...rows.map((r) => r[2]));
-  $(R).replaceChildren(...rows.map(([n, v, w, on], i) => {
+  $("rank").replaceChildren(...rows.map(([n, v, w, on], i) => {
     const li = document.createElement("li"); li.style.setProperty("--c", SOUL[i]); li.style.setProperty("--w", w); li.className = [i === you && "me", w === best && w > 0 && "top", !on && "out"].filter(Boolean).join(" ");
     li.append(Object.assign(document.createElement("span"), { textContent: n }), Object.assign(document.createElement("b"), { textContent: v }), document.createElement("i")); return li;
   }));
-  $(C).textContent = clock; $(C).className = hot ? "hot" : "";
+  $("clock").textContent = clock; $("clock").className = hot ? "hot" : "";
 }
 // 中央の大きな文字
 export function say(big, small = "", col = "") {
@@ -41,7 +41,8 @@ addEventListener("pointermove", (e) => {
   place(dx, dy); cur.stick(dx, dy);
 });
 for (const t of ["pointerup", "pointercancel"]) addEventListener(t, (e) => { if (e.pointerId === finger) { finger = null; st.hidden = true; cur?.stick(null); } });
+$("bomb").addEventListener("pointerdown", (e) => { e.preventDefault(); cur?.act?.(); });
 // パソコンで遊ぶとき
 addEventListener("keydown", (e) => { if (!cur || e.repeat) return; if (KEYS[e.key]) { held = [e.key, ...held.filter((k) => k !== e.key)]; keys(); e.preventDefault(); } else if (e.key === " ") { cur.act?.(); e.preventDefault(); } });
 addEventListener("keyup", (e) => { if (cur && held.includes(e.key)) { held = held.filter((k) => k !== e.key); keys(); } });
-function keys() { if (!held.length) return cur.stick(null); const v = cur.id === "kage" ? held.reduce((a, k) => [a[0] + KEYS[k][0], a[1] + KEYS[k][1]], [0, 0]) : KEYS[held[0]]; if (v[0] || v[1]) cur.stick(v[0] * R, v[1] * R); }
+function keys() { if (!held.length) return cur.stick(null); const v = cur.id !== "oni" ? held.reduce((a, k) => [a[0] + KEYS[k][0], a[1] + KEYS[k][1]], [0, 0]) : KEYS[held[0]]; if (v[0] || v[1]) cur.stick(v[0] * R, v[1] * R); }

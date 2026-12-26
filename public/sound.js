@@ -33,6 +33,9 @@ export const sip = () => { tone(420, 300, 0.12, 0.12); tone(380, 260, 0.12, 0.12
 export const beat = () => { tone(64, 38, 0.17, 0.6); tone(56, 34, 0.17, 0.42, "sine", 0.19); };
 export const toll = () => { tone(392, 388, 1.9, 0.16); tone(1047, 1040, 0.9, 0.05); };
 export const live = () => [262, 330, 392, 523].forEach((f, i) => tone(f, f, 1.5, 0.13, "sine", i * 0.13));
+export const pew = () => tone(900, 380, 0.07, 0.05, "triangle");
+export const hurt = () => { tone(210, 90, 0.13, 0.3, "square"); hiss(900, 0.08, 0.2); };
+export const dash = () => { hiss(1300, 0.2, 0.22, 0.7); tone(200, 520, 0.14, 0.1, "triangle"); };
 export function hum(on) {
   if (!ac) return;
   if (!on) { if (drone) { drone.g.gain.setTargetAtTime(0, ac.currentTime, 0.3); const d = drone; setTimeout(() => d.o.forEach((x) => x.stop()), 1500); drone = null; } return; }
