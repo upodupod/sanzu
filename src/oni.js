@@ -58,6 +58,8 @@ export class Oni {
     }
     for (const [c, f] of this.fire) { f.t -= dt; if (f.t <= 0) this.fire.delete(c); }
     for (let b; (b = this.bombs.find((q) => q.t <= 0)); ) this.blow(b);
+    // CPUだけが残ったら、見ている人を待たせないよう、すぐに崩しはじめる
+    if (this.won === null && this.seats.some((s) => !s.cpu && !s.away) && this.p.every((p) => !p.alive || this.seats[p.i].cpu)) this.t = Math.max(this.t, SUDDEN);
     if (this.won === null && this.t > SUDDEN) while (this.fell < SPIRAL.length && this.t > SUDDEN + this.fell * 0.24) {
       const c = SPIRAL[this.fell++]; if (this.grid[c] === 1) continue;
       this.grid[c] = 1; this.items.delete(c); this.bombs = this.bombs.filter((b) => at(Math.round(b.x), Math.round(b.y)) !== c); this.ver++; this.ev.push(["fall", c]);

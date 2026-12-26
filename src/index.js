@@ -2,8 +2,10 @@ import { DurableObject } from "cloudflare:workers";
 import { Kage } from "./kage.js";
 import { Oni } from "./oni.js";
 import { Doku } from "./doku.js";
+import { Kodoku } from "./kodoku.js";
+import * as brains from "./brains.js";
 
-const MAX = 3, GAMES = { kage: Kage, oni: Oni, doku: Doku };
+const MAX = 3, GAMES = { kodoku: Kodoku, kage: Kage, oni: Oni, doku: Doku }, CPU = ["亡者・壱", "亡者・弐"];
 const json = (o) => Response.json(o, { headers: { "cache-control": "no-store" } });
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
@@ -13,7 +15,8 @@ export class Room extends DurableObject {
   reset() {
     this.stop(); this.players = []; // {id, name, ws, wins}
     this.phase = "lobby"; // lobby | ready | play | over
-    this.game = null; this.seats = [];
+    this.game = null; this.seats = []; this.cast = []; // cast: 勝負に出ている人（人のあとにCPU）
+    this.cpus = [];
   }
   async fetch(req) {
     if (req.headers.get("upgrade") !== "websocket") return json({ used: this.players.length > 0 });
@@ -38,11 +41,13 @@ export class Room extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
   send(p, o) { try { p.ws?.send(JSON.stringify(o)); } catch {} }
-  each(f) { this.players.forEach((p, i) => { const o = f(i); if (o) this.send(p, o); }); }
+  // players: 部屋にいる人とCPU。cast と seat: いまの勝負での席
   sync() {
-    const players = this.players.map((p) => ({ name: p.name, on: !!p.ws, wins: p.wins }));
-    this.each((i) => ({ t: "room", players, you: i, phase: this.phase, game: this.game?.constructor.id, seats: this.seats.length, paused: !!this.paused }));
+    const face = (p) => ({ name: p.name, on: p.cpu || !!p.ws, wins: p.wins, cpu: !!p.cpu }), players = [...this.players, ...this.cpus].map(face), cast = this.cast.map(face);
+    this.players.forEach((p, i) => this.send(p, { t: "room", players, you: i, cast, seat: this.cast.indexOf(p), phase: this.phase, game: this.game?.constructor.id, paused: !!this.paused }));
   }
+  // 勝負に出ている人それぞれに送る
+  deal(f) { this.cast.forEach((p, i) => { const o = !p.cpu && f(i); if (o) this.send(p, o); }); }
   on(ws, m) {
     if (m.t === "ping") return void ws.send('{"t":"pong"}');
     if (m.t === "hello") return this.hello(ws, m);
@@ -50,9 +55,14 @@ export class Room extends DurableObject {
     if (i < 0) return;
     if (m.t === "start" && (this.phase === "lobby" || this.phase === "over")) return this.begin(m.game);
     if (m.t === "lobby" && (this.phase === "over" || this.players.some((q) => !q.ws))) return this.lobby();
-    if (this.phase === "play") this.game.input(i, m);
+    if (m.t === "cpu" && (this.phase === "lobby" || this.phase === "over")) { // 空いた席にCPUを入れる・外す
+      if (m.on && this.players.length + this.cpus.length < MAX) this.cpus.push({ cpu: true, name: CPU.find((n) => !this.cpus.some((c) => c.name === n)), wins: 0 }); else if (!m.on) this.cpus.splice((m.n | 0) - this.players.length, 1);
+      return this.sync();
+    }
+    const seat = this.cast.indexOf(this.players[i]);
+    if (this.phase === "play" && seat >= 0) this.game.input(seat, m);
   }
-  lobby() { this.stop(); this.phase = "lobby"; this.game = null; this.seats = []; this.paused = false; this.players = this.players.filter((q) => q.ws); this.sync(); }
+  lobby() { this.stop(); this.phase = "lobby"; this.game = null; this.seats = []; this.cast = []; this.paused = false; this.players = this.players.filter((q) => q.ws); this.sync(); }
   hello(ws, m) {
     if (this.players.some((q) => q.ws === ws)) return;
     const id = String(m.id || "");
@@ -63,11 +73,11 @@ export class Room extends DurableObject {
     else if ((p = this.players.find((q) => !q.ws))) Object.assign(p, { id, wins: 0 }); // 抜けた人の席に入る
     else if (this.players.length >= MAX) { ws.send('{"t":"full"}'); return ws.close(4000, "full"); }
     else if (this.phase === "ready" || this.phase === "play") { ws.send('{"t":"busy"}'); return ws.close(4002, "busy"); }
-    else this.players.push((p = { id, wins: 0 }));
+    else { this.players.push((p = { id, wins: 0 })); if (this.players.length + this.cpus.length > MAX) this.cpus.pop(); } // 人が来たらCPUが席をゆずる
     p.name = name; p.ws = ws;
     this.sync();
-    const i = this.players.indexOf(p);
-    if (!this.game || i >= this.seats.length) return; // 勝負のあとに来た人は、次の勝負から
+    const i = this.cast.indexOf(p);
+    if (!this.game || i < 0) return; // 勝負のあとに来た人は、次の勝負から
     this.send(p, this.intro(i, 0));
     if (this.phase === "over") this.send(p, this.result());
   }
@@ -76,11 +86,11 @@ export class Room extends DurableObject {
   begin(id) {
     const Game = Object.hasOwn(GAMES, id) ? GAMES[id] : null;
     const here = this.players.filter((q) => q.ws);
-    if (!Game || here.length < 2) return;
+    if (!Game || here.length + this.cpus.length < 2) return;
     this.stop(); this.players = here; this.paused = false;
-    this.seats = here.map(() => ({ away: false }));
-    this.game = new Game({ seats: this.seats, seed: seed() });
-    this.phase = "ready"; this.sync(); this.each((i) => this.intro(i, this.game.wait));
+    this.cast = [...here, ...this.cpus]; this.seats = this.cast.map((p) => ({ away: false, cpu: !!p.cpu }));
+    this.game = Object.assign(new Game({ seats: this.seats, seed: seed() }), brains[id]);
+    this.phase = "ready"; this.sync(); this.deal((i) => this.intro(i, this.game.wait));
     this.timer = setTimeout(() => { this.phase = "play"; this.sync(); this.run(Game.fps); }, this.game.wait * 1000);
   }
   run(fps) {
@@ -88,24 +98,24 @@ export class Room extends DurableObject {
     this.loop = setInterval(() => {
       const now = Date.now(), gone = this.players.filter((p) => !p.ws);
       // 接続が切れた人を少し待つ。戻らなければ、その人ぬきで続ける（相手がいなくなれば部屋に戻る）
-      const alone = this.players.length - gone.length < 2, limit = alone ? 20000 : 8000, wait = gone.some((p) => now - p.gone < limit);
+      const alone = gone.length === this.players.length || this.cast.length - gone.length < 2, limit = alone ? 20000 : 8000, wait = gone.some((p) => now - p.gone < limit);
       if (wait !== !!this.paused) { this.paused = wait; this.sync(); }
       if (wait) return void (last = now);
       if (alone) return this.lobby();
-      this.players.forEach((p, i) => (this.seats[i].away = !p.ws));
+      this.cast.forEach((p, i) => (this.seats[i].away = !p.cpu && !p.ws));
       acc = Math.min(0.25, acc + (now - last) / 1000); last = now;
       while (acc >= 1 / fps) {
-        this.game.tick(1 / fps); acc -= 1 / fps;
-        const f = this.players.map((_, i) => this.game.frame(i));
-        this.each((i) => f[i] && { ...f[i], t: "s" });
+        this.game.drive(1 / fps); this.game.tick(1 / fps); acc -= 1 / fps;
+        const f = this.cast.map((_, i) => this.game.frame(i));
+        this.deal((i) => f[i] && { ...f[i], t: "s" });
         if (this.game.over) return this.finish();
       }
     }, 1000 / fps);
   }
   finish() {
     this.stop(); this.phase = "over";
-    const w = this.players[this.game.over.win]; if (w) w.wins++;
-    this.sync(); this.each(() => this.result());
+    this.cast[this.game.over.win].wins++;
+    this.sync(); this.deal(() => this.result());
   }
   stop() { clearTimeout(this.timer); clearInterval(this.loop); }
 }

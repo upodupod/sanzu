@@ -1,5 +1,6 @@
-// テスト専用: 自動で戦わせて、勝負が最後まで決着するか、偏らないかを確かめる
+// CPUの考え方。席の cpu が付いた人だけを動かす（テストでは全員をこれで戦わせる）
 import { KAGE, ONI, PACE } from "../public/shared.js";
+import { PARTS, tagsOf } from "../public/jar.js";
 const { N } = KAGE, A = N * N, { W, H, FUSE, SUDDEN } = ONI, DIRS = [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0]], at = (x, y) => y * W + x, inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 
 export const kage = {
@@ -34,7 +35,7 @@ export const kage = {
     if (Math.hypot(b.plan[0][0] - p.x, b.plan[0][1] - p.y) < 1.8) { b.plan.shift(); if (!b.plan.length) return; }
     to(...b.plan[0]);
   },
-  drive(dt) { for (const p of this.p) if (p.alive) { p.brain ||= {}; this.think(p, dt); } },
+  drive(dt) { for (const p of this.p) if (this.seats[p.i].cpu && p.alive) { p.brain ||= {}; this.think(p, dt); } },
 };
 export const oni = {
   // 何秒後に燃えるか（燃えないマスは Infinity）
@@ -69,7 +70,7 @@ export const oni = {
     b.goal = best; const step = best === null ? 0 : R.first[best], n = best === null ? here : at((here % W) + DIRS[step][0], ((here / W) | 0) + DIRS[step][1]);
     p.d = D[n] < Infinity ? 0 : step;
   },
-  drive(dt) { if (this.t > 0) for (const p of this.p) if (p.alive) { p.brain ||= { wait: 0 }; this.think(p, dt); } },
+  drive(dt) { if (this.t > 0) for (const p of this.p) if (this.seats[p.i].cpu && p.alive) { p.brain ||= { wait: 0 }; this.think(p, dt); } },
 };
 export const doku = {
   // 手札から計算し、ときどき勘で動く
@@ -85,5 +86,31 @@ export const doku = {
     const pick = (a, n) => a.sort(() => this.r() - 0.5).slice(0, n);
     if (good.length && (this.r() < 0.72 || !bad.length)) this.lay(pick(good, this.r() < 0.35 ? 2 : 1)); else this.lay(pick(bad, this.r() < 0.28 && bad.length > 1 ? 2 : 1));
   },
-  drive(dt) { if (this.ph !== "play" && this.ph !== "drink") return; if (this.bv !== this.v) { this.bv = this.v; this.bt = 1.3 + this.r() * 2.4; } this.bt -= dt; if (this.bt <= 0) this.think(this.p[this.ph === "play" ? this.turn : this.loser]); },
+  drive(dt) {
+    if (this.ph !== "play" && this.ph !== "drink") return; const s = this.ph === "play" ? this.turn : this.loser; if (!this.seats[s].cpu) return;
+    if (this.bv !== this.v) { this.bv = this.v; this.bt = this.seats.some((s) => !s.cpu) && this.p.every((p) => !p.alive || this.seats[p.i].cpu) ? 0.6 : 1.3 + this.r() * 2.4; if (this.r() < 0.12) this.input(s, { t: "say", n: Math.floor(this.r() * 4) }); if (this.bv !== this.v) this.bv = this.v; }
+    this.bt -= dt; if (this.bt <= 0) this.think(this.p[s]);
+  },
+};
+// 持っている系統に寄せて部位を選び、隣が大事な部位は真ん中に置く
+export const kodoku = {
+  worth(p, id, lv = 1) {
+    const d = PARTS[id], own = p.parts.filter((q) => q && q.id !== id), T = tagsOf(own), gives = own.map((q) => PARTS[q.id].give || "").join("") + (p.head === "dango" ? "殻" : "");
+    let x = 3 + (d.rare ? 1.2 : 0) + (d.src ? 1 : 0) + lv * 2.2; for (const t of d.tags) if (t !== "芯") { const n = T[t] || 0; x += n * 1.1 + (n === 2 || n === 4 ? 1.6 : 0); }
+    if (d.need && ![...d.need].every((t) => gives.includes(t))) x -= 5; if (own.length > 1 && !own.some((q) => PARTS[q.id].src) && !d.src) x -= 3; return x;
+  },
+  place(p) { const a = p.parts, n = a.length, put = (x, y) => { if (x !== y) this.input(p.i, { t: "move", a: x, b: y }); }; const k = a.findIndex((q) => q && PARTS[q.id].adj); if (k >= 0) put(k, 2); if (p.head === "mukade") { const f = a.findIndex((q) => q && PARTS[q.id].cd && !PARTS[q.id].adj); if (f > 0) put(f, 0); } if (a.some((q) => !q) && n) { const m = a.map((q, i) => (q ? i : -1)).filter((i) => i >= 0); m.forEach((from, to) => from !== to && put(from, to)); } },
+  choose(p, list, lv) { // いちばん良い部位と、置き換える場所
+    let b = null, bs = -99; list.forEach((id, n) => { if (!id) return; const same = p.parts.find((q) => q?.id === id); if (same?.lv >= 3) return; const x = this.worth(p, id, same ? same.lv + 1.6 : lv) + this.r() * 5; if (x > bs) { bs = x; b = { t: "take", n, same }; } });
+    if (b && !b.same && !p.parts.includes(null)) { let w = 99; p.parts.forEach((q, s) => { const x = this.worth(p, q.id, q.lv); if (x < w) { w = x; b.s = s; } }); if (w > bs - 0.5) return null; } return b;
+  },
+  drive(dt) {
+    for (const p of this.p) {
+      if (!this.seats[p.i].cpu) continue; const k = `${this.ph}${this.night}${this.ph === "snatch" ? this.queue[0] : ""}`, turn = this.ph !== "snatch" || this.queue[0] === p.i;
+      if (p.bk !== k) { p.bk = k; p.bw = 1.2 + this.r() * 1.6; } p.bw -= dt; if (p.bw > 0 || !turn) continue; p.bw = 0.7 + this.r() * 0.9;
+      if (this.ph === "head" && !p.head) this.input(p.i, { t: "head", id: p.heads[Math.floor(this.r() * 3)] });
+      else if (this.ph === "snatch") { const b = this.choose(p, this.pool, 2); if (b) this.input(p.i, b); else this.t = Math.min(this.t, 0.1); }
+      else if (this.ph === "draft" && !p.ready) { const b = p.picks > 0 && this.choose(p, p.offer, 1); if (b) this.input(p.i, b); else if (p.picks > 0 && p.free > 0) this.input(p.i, { t: "roll" }); else { this.place(p); this.input(p.i, { t: "ready" }); } }
+    }
+  },
 };

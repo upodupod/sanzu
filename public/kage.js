@@ -56,7 +56,7 @@ export function kage(io) {
   function paint(g) { const im = g.createImageData(N, N), c = SOUL.map((s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16))); for (let i = 0; i < A; i++) { const v = own[i] ? c[own[i] - 1] : [20, 23, 29]; im.data.set([...v, 255], i * 4); } g.putImageData(im, 0, 0); }
   return {
     begin(m) {
-      own = new Uint8Array(A); map ||= Object.assign(document.createElement("canvas"), { width: N, height: N }); const r = io.room(); me = r.you; names = r.players.slice(0, r.seats).map((p) => p.name);
+      own = new Uint8Array(A); map ||= Object.assign(document.createElement("canvas"), { width: N, height: N }); const r = io.room(); me = r.seat; names = r.cast.map((p) => p.name);
       trails = names.map((_, i) => (m.paths[i] || []).map((c) => [(c % N) + 0.5, ((c / N) | 0) + 0.5])); runs(m.own); share = []; left = SEC; orbs = []; last = null; held = sent = null; sentAt = q = 0; flash = []; dead = false; over = false; beat = 0; fx = new Sparks(); ahead.clear(); smooth.clear();
       let sx = 0, sy = 0, n = 0; own.forEach((v, c) => { if (v === me + 1) { sx += c % N; sy += (c / N) | 0; n++; } }); cam = n ? { x: sx / n + 0.5, y: sy / n + 0.5 } : { x: N / 2, y: N / 2 };
       const cnt = [0, 0, 0]; own.forEach((v) => v && cnt[v - 1]++); share = cnt.map((v) => Math.round((v / A) * 1000) / 10);

@@ -56,7 +56,7 @@ export function doku(io) {
   $("liar").onclick = () => { io.send({ t: "call" }); $("liar").disabled = true; };
   $("says").replaceChildren(...SAY.map((s, n) => { const b = h("button", "", s); b.type = "button"; b.onclick = () => io.send({ t: "say", n }); return b; }));
   return {
-    begin(d) { const r = io.room(); me = r.you; names = r.players.slice(0, r.seats).map((p) => p.name); m = d; sel = new Set(); handKey = ""; phase = ""; Object.values(talk).forEach((t) => clearTimeout(t.id)); talk = {}; draw(); snd.hum(true); },
+    begin(d) { const r = io.room(); me = r.seat; names = r.cast.map((p) => p.name); m = d; sel = new Set(); handKey = ""; phase = ""; Object.values(talk).forEach((t) => clearTimeout(t.id)); talk = {}; draw(); snd.hum(true); },
     snap(d) { m = d; for (const e of d.e || []) hear(e); draw(); },
     resume() {},
     over() { snd.toll(); snd.hum(false); $("act").hidden = true; },

@@ -13,14 +13,14 @@ function loop(now) {
   const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); cur.draw(g, w, h, now, dt);
 }
 // 上の点数。rows: [名前, 表示, 0〜1の棒, 生きているか]
-export function board(rows, you, clock, hot) {
-  const k = JSON.stringify([rows, you, clock, hot]); if (k === seen) return; seen = k;
+export function board(rows, you, clock, hot, R = "rank", C = "clock") {
+  const k = JSON.stringify([rows, you, clock, hot, R]); if (k === seen) return; seen = k;
   const best = Math.max(...rows.map((r) => r[2]));
-  $("rank").replaceChildren(...rows.map(([n, v, w, on], i) => {
+  $(R).replaceChildren(...rows.map(([n, v, w, on], i) => {
     const li = document.createElement("li"); li.style.setProperty("--c", SOUL[i]); li.style.setProperty("--w", w); li.className = [i === you && "me", w === best && w > 0 && "top", !on && "out"].filter(Boolean).join(" ");
     li.append(Object.assign(document.createElement("span"), { textContent: n }), Object.assign(document.createElement("b"), { textContent: v }), document.createElement("i")); return li;
   }));
-  $("clock").textContent = clock; $("clock").className = hot ? "hot" : "";
+  $(C).textContent = clock; $(C).className = hot ? "hot" : "";
 }
 // 中央の大きな文字
 export function say(big, small = "", col = "") {

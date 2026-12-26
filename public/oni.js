@@ -55,7 +55,7 @@ export function oni(io) {
   $("bomb").addEventListener("pointerdown", (e) => { e.preventDefault(); put(); });
   return {
     begin(m) {
-      const r = io.room(); me = r.you; names = r.players.slice(0, r.seats).map((p) => p.name); setField(m); last = null; bombs = []; fire = []; dir = q = 0; fx = new Sparks(); t = -2.6; won = null; ghosts = []; over = false; fell = new Map(); beat = seenRound = 0; ahead.clear(); smooth.clear(); $("bomb").style.setProperty("--c", SOUL[me]);
+      const r = io.room(); me = r.seat; names = r.cast.map((p) => p.name); setField(m); last = null; bombs = []; fire = []; dir = q = 0; fx = new Sparks(); t = -2.6; won = null; ghosts = []; over = false; fell = new Map(); beat = seenRound = 0; ahead.clear(); smooth.clear(); $("bomb").style.setProperty("--c", SOUL[me]);
       start({ id: "oni", draw, stick, act: put }); hud(); snd.hum(true);
     },
     snap(m) {
