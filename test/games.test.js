@@ -82,3 +82,12 @@ test("魂撃ち: 突進は弾をすり抜け、墓にめりこまない。不正
   const q = new Field({ cards: [{}, {}], spots: [[2, 6], [8, 6]], hearts: false }); q.p[0].cd = q.p[1].cd = 1e9; q.p[1].a = Math.PI; q.shoot(q.p[0], 7.2, 6, 0, 1); q.rush(1); q.step(1 / 30); q.step(1 / 30); q.step(1 / 30); assert.equal(q.p[1].hp, 105);
   const g = new Tama({ seats: [{}, {}, {}], seed: 4 }); for (const m of [{ t: "mv", a: "x" }, { t: "mv", a: 1e999 }, { t: "pick", n: 0 }, { t: "dash" }]) g.input(0, m); assert.equal(g.f.p[0].a, null); assert.deepEqual(g.c[0], {}); g.ph = "pick"; g.u[0].picks = 1; g.u[0].offer = ["hane", "baku", "doku"]; g.input(0, { t: "pick", n: 9 }); assert.deepEqual(g.c[0], {}); g.input(0, { t: "pick", n: 1 }); g.input(0, { t: "pick", n: 1 }); assert.deepEqual(g.c[0], { baku: 1 }); assert.ok(!JSON.stringify(g.frame(1)).includes('"hane"'));
 });
+test("魂撃ち: 決めた人数で終わり、倒せなかった人だけ2つ取れる", () => {
+  for (const goal of [1, 3, 15]) for (const n of [2, 3]) {
+    const g = Object.assign(new Tama({ seats: Array.from({ length: n }, () => ({ cpu: true })), seed: goal * 31 + n, goal }), bots.tama); let ph = "", seen = 0;
+    for (let k = 0; k < 30 * 1500 && !g.over; k++) { g.drive(1 / 30); g.tick(1 / 30); if (g.ph === "pick" && ph !== "pick") { seen++; g.u.forEach((u, i) => { if (u.offer.length) assert.equal(u.picks, g.f.kills[i] ? 1 : 2); }); assert.ok(g.sc.every((s) => s < goal)); } ph = g.ph; }
+    assert.ok(g.over, `${goal}人 ${n}席`); assert.ok(g.sc[g.over.win] >= goal); if (goal === 1) assert.equal(seen, g.n - 1); assert.equal(g.round().goal, goal);
+  }
+  // 力を取り尽くしても止まらない
+  const g = new Tama({ seats: [{}, {}], seed: 9 }); g.c = g.c.map(() => Object.fromEntries(Object.keys(CARDS).map((k) => [k, CARDS[k].max]))); delete g.c[0].mi; g.ph = "end"; g.t = 0; g.tick(1 / 30); assert.equal(g.ph, "pick"); assert.equal(g.u[1].picks, 0); g.input(0, { t: "pick", n: 0 }); assert.equal(g.u[0].picks, 0); assert.equal(g.c[0].mi, 1); for (let k = 0; k < 40; k++) g.tick(1 / 30); assert.notEqual(g.ph, "pick");
+});

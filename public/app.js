@@ -9,7 +9,7 @@ import * as how from "./howto.js";
 const $ = (id) => document.getElementById(id);
 const store = (s, k, v) => { try { return v === undefined ? s.getItem(k) : s.setItem(k, v); } catch { return null; } };
 const GAMES = [
-  { id: "tama", el: "play", name: "魂撃ち", mood: "撃つ", desc: "動いて撃ち合い、1戦ごとに強くなる。先に5人たおした人の勝ち。" },
+  { id: "tama", el: "play", name: "魂撃ち", mood: "撃つ", desc: "動いて撃ち合い、1戦ごとに強くなる。" },
   { id: "kage", el: "play", name: "影踏み", mood: "奪う", desc: "線で囲んで、土地を奪い合う。100秒で広かった人の勝ち。" },
   { id: "oni", el: "play", name: "鬼火", mood: "焼く", desc: "火の玉を置いて、相手を焼く。先に2本とった人の勝ち。" },
   { id: "doku", el: "doku", name: "毒杯", mood: "騙す", desc: "札で嘘をつき、見抜き合う。負けたら毒かもしれない杯を飲む。" },
@@ -99,13 +99,14 @@ function render() {
     const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", q.id === pick);
     for (const [t, s] of [["b", q.name], ["em", q.mood]]) b.append(Object.assign(document.createElement(t), { textContent: s }));
     b.onclick = () => { pick = q.id; render(); }; return b;
-  })); $("about").textContent = GAMES.find((q) => q.id === pick).desc;
+  })); $("about").textContent = GAMES.find((q) => q.id === pick).desc; $("goal").hidden = pick !== "tama"; $("goalN").textContent = `${room.goal}人`; $("less").disabled = room.goal <= 1; $("more").disabled = room.goal >= 15;
   $("start").disabled = n < 2; $("start").textContent = n === 3 ? "はじめる" : n === 2 ? "2人ではじめる" : "友達を呼ぶか、CPUを入れる";
 }
+for (const [k, d] of [["less", -1], ["more", 1]]) $(k).onclick = () => { snd.wake(); snd.tick(); send({ t: "goal", d }); };
 $("start").onclick = () => { snd.wake(); send({ t: "start", game: pick }); };
 // 遊び方。mode は go:読んだら始める wait:ほかの人を待つ look:見るだけ
 let looking = "";
-function teach(id, mode) { looking = mode; const q = GAMES.find((x) => x.id === id); $("howName").textContent = q.name; how.open(id, $("how")); $("howOk").disabled = mode === "wait"; $("howOk").textContent = mode === "wait" ? "ほかの人を待っています" : mode === "go" ? "わかった" : "とじる"; $("howOk").onclick = () => { snd.wake(); snd.item(); if (mode === "look") return shutHow(true); store(localStorage, `sanzu-how-${id}`, "1"); teach(id, "wait"); send({ t: "ok" }); }; }
+function teach(id, mode) { looking = mode; const q = GAMES.find((x) => x.id === id); $("howName").textContent = q.name; how.open(id, $("how"), room.goal); $("howOk").disabled = mode === "wait"; $("howOk").textContent = mode === "wait" ? "ほかの人を待っています" : mode === "go" ? "わかった" : "とじる"; $("howOk").onclick = () => { snd.wake(); snd.item(); if (mode === "look") return shutHow(true); store(localStorage, `sanzu-how-${id}`, "1"); teach(id, "wait"); send({ t: "ok" }); }; }
 function shutHow(all) { if (looking === "look" && !all) return; looking = ""; how.close(); $("how").hidden = true; }
 $("howTo").onclick = () => teach(pick, "look");
 $("quit").onclick = () => send({ t: "lobby" });

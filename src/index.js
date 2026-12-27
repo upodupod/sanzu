@@ -16,7 +16,7 @@ export class Room extends DurableObject {
     this.stop(); this.players = []; // {id, name, ws, wins}
     this.phase = "lobby"; // lobby | teach | ready | play | over
     this.game = null; this.next = undefined; this.seats = []; this.cast = []; // cast: 勝負に出ている人（人のあとにCPU）
-    this.cpus = [];
+    this.cpus = []; this.goal = 5; // goal: 魂撃ちで何人たおせば勝ちか
   }
   async fetch(req) {
     if (req.headers.get("upgrade") !== "websocket") return json({ used: this.players.length > 0 });
@@ -44,7 +44,7 @@ export class Room extends DurableObject {
   // players: 部屋にいる人とCPU。cast と seat: いまの勝負での席
   sync() {
     const face = (p) => ({ name: p.name, on: p.cpu || !!p.ws, wins: p.wins, cpu: !!p.cpu }), players = [...this.players, ...this.cpus].map(face), cast = this.cast.map(face);
-    this.players.forEach((p, i) => this.send(p, { t: "room", players, you: i, cast, seat: this.cast.indexOf(p), phase: this.phase, game: this.next, paused: !!this.paused }));
+    this.players.forEach((p, i) => this.send(p, { t: "room", players, you: i, cast, seat: this.cast.indexOf(p), phase: this.phase, game: this.next, goal: this.goal, paused: !!this.paused }));
   }
   // 勝負に出ている人それぞれに送る
   deal(f) { this.cast.forEach((p, i) => { const o = !p.cpu && f(i); if (o) this.send(p, o); }); }
@@ -60,6 +60,7 @@ export class Room extends DurableObject {
       if (m.on && this.players.length + this.cpus.length < MAX) this.cpus.push({ cpu: true, name: CPU.find((n) => !this.cpus.some((c) => c.name === n)), wins: 0 }); else if (!m.on) this.cpus.splice((m.n | 0) - this.players.length, 1);
       return this.sync();
     }
+    if (m.t === "goal" && this.phase === "lobby") { this.goal = Math.max(1, Math.min(15, this.goal + (m.d > 0 ? 1 : -1))); return this.sync(); }
     const seat = this.cast.indexOf(this.players[i]);
     if (this.phase === "play" && seat >= 0) this.game.input(seat, m);
   }
@@ -98,7 +99,7 @@ export class Room extends DurableObject {
   taught() { if (this.phase === "teach" && this.players.some((q) => q.ws) && this.cast.every((p) => p.cpu || !p.ws || p.seen?.[this.next])) this.launch(); }
   launch() {
     clearTimeout(this.timer); const id = this.next, Game = GAMES[id];
-    this.game = Object.assign(new Game({ seats: this.seats, seed: seed() }), brains[id]);
+    this.game = Object.assign(new Game({ seats: this.seats, seed: seed(), goal: this.goal }), brains[id]);
     this.phase = "ready"; this.sync(); this.deal((i) => this.intro(i, this.game.wait));
     this.timer = setTimeout(() => { this.phase = "play"; this.sync(); this.run(Game.fps); }, this.game.wait * 1000);
   }

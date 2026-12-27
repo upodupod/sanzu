@@ -1,5 +1,5 @@
 import { SOUL, spirit, flame, Sparks } from "./art.js";
-import { W, H, GOAL, FOG, DASH, CARDS, COMBO, combos, stats, orbs, pals, ring, fly, stride, Field } from "./tama-core.js";
+import { W, H, FOG, DASH, CARDS, COMBO, combos, stats, orbs, pals, ring, fly, stride, Field } from "./tama-core.js";
 import { Ahead, Smooth } from "./ahead.js";
 import { start, stop, board, say } from "./stage.js";
 import * as snd from "./sound.js";
@@ -55,7 +55,7 @@ export class Demo {
 const halo = (g, L, dt) => L.filter((q) => { q[3] -= dt; if (q[3] <= 0) return false; const k = q[3] / 0.25; g.globalAlpha = k * 0.75; g.fillStyle = "#ff9b3d"; disc(g, q[0], q[1], q[2] * (1.05 - k * 0.45)); g.fillStyle = "#fff2c4"; disc(g, q[0], q[1], q[2] * (0.62 - k * 0.2)); g.globalAlpha = 1; return true; });
 
 export function tama(io) {
-  let me, names, r, world, last, st, q, ang, fx, rings, bul, clouds, fakes, heart, t, z, over, flash, ready, beat, demos, key, seen, lastSnd = {}, left, off, first;
+  let me, names, r, world, last, st, q, ang, fx, rings, bul, clouds, fakes, heart, t, z, over, flash, ready, beat, demos, key, seen, lastSnd = {}, left, off;
   const ahead = new Ahead((p, dt) => r?.ph === "fight" && stride(p, dt, world)), smooth = new Smooth(30, 70);
   const play = (k, gap, ...a) => { const n = performance.now(); if (n - (lastSnd[k] || 0) > gap) { lastSnd[k] = n; snd[k](...a); } };
   function stick(dx, dy) { let a = null; if (dx !== null) { if (Math.hypot(dx, dy) < 9) return; a = (Math.round((Math.atan2(dy, dx) / 6.28319) * 40) / 40) * 6.28319; } if (a === ang) return; ang = a; if (ahead.p) ahead.p.a = a; ahead.mark(++q); io.send({ t: "mv", a, q }); }
@@ -67,7 +67,7 @@ export function tama(io) {
     if (k === "dash" && a !== me) play("dash", 80); if (k === "ram") { const [x, y] = where(b); fx.burst(x, y, "#fff", 16, 6, 0.12); snd.thud(); fx.shake = Math.max(fx.shake, 0.6); }
     if (k === "heart") { const [x, y] = where(a); fx.word(x, y - 1.1, "回復", "#ff9a9a", 0.7); if (a === me) snd.item(); } if (k === "take" && a === me) { fx.word(where(a)[0], where(a)[1] - 1.1, "奪った", "#ffe08a", 0.7); play("grab", 90); }
     if (k === "live") { const [x, y] = where(a); fx.burst(x, y, "#fff", 40, 7, 0.16); fx.word(x, y - 1.2, "生き返った", SOUL[a], 0.85); snd.live(); fx.shake = 0.8; }
-    if (k === "die") { if (a === me) first = last.filter((p) => !p[5]).length < 2; fx.burst(c, d, SOUL[a], 46, 7, 0.22); fx.burst(c, d, "#efe8d9", 20, 5, 0.13); fx.shake = 1; fx.word(Math.max(2.8, Math.min(W - 2.8, c)), Math.max(1, d - 0.4), b < 0 ? "霧にのまれた" : `${names[b]}が倒した`, b < 0 ? "#cdb4ff" : SOUL[b], 0.72); a === me ? snd.die() : snd.slay(); navigator.vibrate?.(a === me ? 220 : b === me ? 90 : 30); }
+    if (k === "die") { fx.burst(c, d, SOUL[a], 46, 7, 0.22); fx.burst(c, d, "#efe8d9", 20, 5, 0.13); fx.shake = 1; fx.word(Math.max(2.8, Math.min(W - 2.8, c)), Math.max(1, d - 0.4), b < 0 ? "霧にのまれた" : `${names[b]}が倒した`, b < 0 ? "#cdb4ff" : SOUL[b], 0.72); a === me ? snd.die() : snd.slay(); navigator.vibrate?.(a === me ? 220 : b === me ? 90 : 30); }
   }
   function draw(g, w, h, now, dt) {
     if (r.ph === "pick") { for (const [cv, d] of demos) d.draw(cv, now); return; } const time = now / 1000, S = Math.min((w - 8) / (W + 0.3), (h - 6) / (H + 0.7)), sh = fx.shake * fx.shake * 0.3, P = smooth.at(now), e = Math.exp(-dt * 11);
@@ -80,10 +80,10 @@ export function tama(io) {
     fx.draw(g, dt * Math.max(0.35, z)); if (ahead.p && last?.[me][4] < 30) { g.restore(); g.save(); const v = g.createRadialGradient(w / 2, h / 2, h * 0.3, w / 2, h / 2, h * 0.7); v.addColorStop(0, "rgba(200,30,20,0)"); v.addColorStop(1, `rgba(200,30,20,${0.35 + Math.sin(time * 7) * 0.12})`); g.fillStyle = v; g.fillRect(0, 0, w, h); }
     g.restore(); $("bomb").style.setProperty("--k", Math.max(0, Math.min(1, (ready - now) / (st[me].rest * 1000)))); hud();
   }
-  const hud = () => { const l = Math.ceil(FOG - t), p = r.ph; board(names.map((_, i) => [names[i], `${r.sc[i]}/${GOAL}`, r.sc[i] / GOAL, last && p === "fight" ? !!last[i][5] : true]), me, p === "pick" ? left : p === "fight" ? (l > 0 ? l : "霧") : "", p === "pick" ? left <= 5 : p === "fight" && l <= 5); };
+  const hud = () => { const l = Math.ceil(FOG - t), p = r.ph; board(names.map((_, i) => [names[i], `${r.sc[i]}/${r.goal}`, Math.min(1, r.sc[i] / r.goal), last && p === "fight" ? !!last[i][5] : true]), me, p === "pick" ? left : p === "fight" ? (l > 0 ? l : "霧") : "", p === "pick" ? left <= 5 : p === "fight" && l <= 5); };
   // カードを選ぶ画面
   function choose(m) {
-    const k = JSON.stringify([r.n, m.offer, m.picks]), box = $("tmPick"); left = Math.max(0, Math.ceil(m.l)); hud(); if (left <= 5 && left !== beat && m.picks) { beat = left; snd.tick(); } if (k === key) return; key = k; demos = []; const c = r.c[me], list = el("div", "list"), title = el("h2", "", m.picks ? (m.two ? (m.picks === 2 ? "先に倒されたので2つ取れる" : "あと1つ取る") : "1つ取って強くなる") : "いまのあなた"); box.style.setProperty("--c", SOUL[me]);
+    const k = JSON.stringify([r.n, m.offer, m.picks]), box = $("tmPick"); left = Math.max(0, Math.ceil(m.l)); hud(); if (left <= 5 && left !== beat && m.picks) { beat = left; snd.tick(); } if (k === key) return; key = k; demos = []; const c = r.c[me], list = el("div", "list"), title = el("h2", "", m.picks ? (m.two ? (m.picks === 2 ? "倒せなかったので2つ取れる" : "あと1つ取る") : "1つ取って強くなる") : "いまのあなた"); box.style.setProperty("--c", SOUL[me]);
     for (const [n, id] of m.offer.entries()) {
       const b = el("button"), cv = el("canvas"), tx = el("span"), f = fresh(c, id); b.type = "button"; tx.append(el("b", "", CARDS[id].name)); if (c[id]) tx.append(el("small", "", `${c[id] + 1}つ目でもっと強く`)); if (f) { const u = el("u", "", `合体「${COMBO[f].name}」`); tx.append(u, el("small", "", COMBO[f].text)); b.className = "gold"; } b.append(cv, tx); demos.push([cv, new Demo(c, id, SOUL[me])]);
       b.onclick = () => { if (b.disabled) return; list.querySelectorAll("button").forEach((x) => (x.disabled = x !== b)); b.classList.add("got"); b.onclick = null; f ? snd.live() : snd.item(); navigator.vibrate?.(20); setTimeout(() => io.send({ t: "pick", n }), 180); }; list.append(b);
@@ -101,9 +101,9 @@ export function tama(io) {
       if (m.r) round(m.r); z = m.z; last = m.p; clouds = m.c || []; fakes = m.d || []; heart = m.h; if (r.ph === "pick") { if (m.offer) choose(m); return; } smooth.push(m.k, m.p); if (Math.abs(t - m.s) > 0.12) t = m.s; for (const e of m.e || []) hear(e);
       const p = m.p[me]; if (!p[5]) ahead.reset(null); else { if (!ahead.p) ahead.reset({ x: p[0], y: p[1], a: ang, dash: 0 }); ahead.p.v = st[me].spd; ahead.p.slow = p[8]; ahead.fix(p[0], p[1], m.q, m.qk, 30, 1.7); }
       if (m.b) { const on = new Set(), lead = Math.min(0.2, ahead.p ? ahead.late || 0 : 0) * z; for (let i = 0; i < m.b.length; i += 7) { const [id, x, y, vx, vy, R, by] = m.b.slice(i, i + 7), b = { x: x / 50, y: y / 50, vx: vx / 10, vy: vy / 10, r: R / 50, by: by & 3, bo: by & 4 ? 1 : 0, nuke: st[by & 3].nuke, ex: 0, ey: 0 }, o = bul.get(id); on.add(id); if (lead && fly(b, lead, world) === 2) b.stuck = 1; const s = o ? [o.x + o.ex, o.y + o.ey] : where(b.by); if (Math.hypot(s[0] - b.x, s[1] - b.y) < 2.6) { b.ex = s[0] - b.x; b.ey = s[1] - b.y; } bul.set(id, b); } for (const id of bul.keys()) if (!on.has(id)) bul.delete(id); }
-      if (r.ph === "ready") { const n = Math.ceil(m.l); if (n !== beat) { beat = n; snd.tick(); } if (r.n === 1) say("", `先に${GOAL}人たおした人の勝ち`); else words(); }
-      else if (r.ph === "end" && !over) { const w = r.won, done = r.sc.some((n) => n >= GOAL); say(done ? "決着" : w < 0 ? "相打ち" : w === me ? "生き残った" : `${names[w]}が残った`, "", w < 0 ? "" : SOUL[w]); }
-      else if (r.ph === "fight") { if (t > FOG && t < FOG + 1.8) say("", "霧が迫ってくる。真ん中へ"); else if (!p[5]) say("", first ? "やられた。次は2つ取れる" : "やられた"); else say(""); }
+      if (r.ph === "ready") { const n = Math.ceil(m.l); if (n !== beat) { beat = n; snd.tick(); } if (r.n === 1) say("", `先に${r.goal}人たおした人の勝ち`); else words(); }
+      else if (r.ph === "end" && !over) { const w = r.won, done = r.sc.some((n) => n >= r.goal); say(done ? "決着" : w < 0 ? "相打ち" : w === me ? "生き残った" : `${names[w]}が残った`, "", w < 0 ? "" : SOUL[w]); }
+      else if (r.ph === "fight") { if (t > FOG && t < FOG + 1.8) say("", "霧が迫ってくる。真ん中へ"); else if (!p[5]) say("", r.k[me] ? "やられた" : "やられた。次は2つ取れる"); else say(""); }
     },
     resume() { ahead.sent.clear(); smooth.clear(); },
     over() { over = true; say(""); snd.toll(); snd.hum(false); },
