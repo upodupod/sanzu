@@ -10,12 +10,12 @@ export class Ahead {
     while (this.acc >= 1 / 60) { this.step(this.p, 1 / 60); this.acc -= 1 / 60; this.h.push([now - this.acc * 1000, this.p.x, this.p.y]); } if (this.h.length > 70) this.h.splice(0, this.h.length - 70);
   }
   // 「入力 q から qk コマ後」に自分がどこにいたかを思い出して比べる
-  fix(x, y, q, qk, fps, far) {
+  fix(x, y, q, qk, fps, far, loop = 0) { // loop: 川の端から反対側へ出る距離
     const now = performance.now(); if (!this.p) return;
     if (!this.sent.has(q)) this.sent.set(q, now - (qk * 1000) / fps - 40);
     const T = this.sent.get(q) + (qk * 1000) / fps; let b = null; for (let i = this.h.length - 1; i >= 0; i--) { b = this.h[i]; if (b[0] <= T) break; }
     const late = Math.max(0, Math.min(0.3, (now - T) / 1000)); this.late = this.late === undefined ? late : this.late * 0.9 + late * 0.1; // 通信の遅れ
-    if (!b) return; const ex = x - b[1], ey = y - b[2];
+    if (!b) return; let ex = x - b[1]; const ey = y - b[2]; if (loop && Math.abs(ex) > loop / 2) ex -= Math.sign(ex) * loop;
     if (Math.hypot(ex, ey) > far) { this.p.x = x; this.p.y = y; this.h = []; return; }
     const k = 0.16; this.p.x += ex * k; this.p.y += ey * k; for (const s of this.h) { s[1] += ex * k; s[2] += ey * k; }
   }

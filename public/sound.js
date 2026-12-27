@@ -43,3 +43,6 @@ export function hum(on) {
   const g = ac.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(0.09, ac.currentTime, 1.5); g.connect(out);
   drone = { g, o: [49, 49.6, 73.8].map((f) => { const o = ac.createOscillator(); o.type = "triangle"; o.frequency.value = f; o.connect(g); o.start(); return o; }) };
 }
+export const slash = () => { hiss(2600, 0.09, 0.13, 1.4); tone(700, 240, 0.08, 0.05, "triangle"); };
+export const lob = () => tone(260, 520, 0.16, 0.07, "triangle");
+export const horn = () => { tone(180, 240, 0.3, 0.14, "sawtooth"); tone(270, 360, 0.3, 0.08, "triangle"); };

@@ -2,7 +2,7 @@
 import { ONI, walk, PACE } from "../public/shared.js";
 import { rng, r2 } from "./rng.js";
 const { W, H, WIN, FUSE, SUDDEN } = ONI, DIRS = [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0]];
-const TRIO = [[0, 0], [W - 1, 0], [(W - 1) / 2 | 0, H - 1]], DUO = [[0, 0], [W - 1, H - 1]];
+const TRIO = [[0, 0], [W - 1, 0], [(W - 1) / 2 | 0, H - 1]], DUO = [[0, 0], [W - 1, H - 1]], QUAD = [[0, 0], [W - 1, 0], [W - 1, H - 1], [0, H - 1]];
 const at = (x, y) => y * W + x, inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
 // 外側から渦を巻く順番
 const SPIRAL = (() => { const o = [], s = new Set(); let x = 0, y = 0, d = 2; while (o.length < W * H) { o.push(at(x, y)); s.add(at(x, y)); let [i, j] = DIRS[d]; if (!inside(x + i, y + j) || s.has(at(x + i, y + j))) { d = (d % 4) + 1; [i, j] = DIRS[d]; } x += i; y += j; } return o; })();
@@ -12,7 +12,7 @@ export class Oni {
   wait = 0.1; over = null;
   constructor({ seats, seed }) { this.seats = seats; this.r = rng(seed); this.wins = seats.map(() => 0); this.spiral = SPIRAL; this.round = 0; this.k = 0; this.ev = []; this.setup(); }
   setup() {
-    const STARTS = this.seats.length === 2 ? DUO : TRIO;
+    const STARTS = [DUO, TRIO, QUAD][this.seats.length - 2];
     this.round++; this.t = -2.6; this.end = 0; this.fell = 0; this.bombs = []; this.fire = new Map(); this.items = new Map(); this.grid = new Uint8Array(W * H); this.won = null;
     const clear = new Set(STARTS.flatMap(([x, y]) => [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].map(([i, j]) => `${x + i},${y + j}`)));
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) this.grid[at(x, y)] = x % 2 && y % 2 ? 1 : !clear.has(`${x},${y}`) && this.r() < 0.68 ? 2 : 0;

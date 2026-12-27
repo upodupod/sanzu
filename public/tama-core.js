@@ -1,32 +1,53 @@
 // 魂撃ちの中身。サーバーの本番、スマホの先読み、カードの見本は、すべてこの同じ計算で動く
-export const W = 11, H = 13, GOAL = 5, FOG = 20, R = 0.4, DASH = 0.2, RUSH = 15, ORB = 1.25;
-// 名前がそのまま説明になるようにする。max は重ねられる枚数
+export const GOAL = 5, R = 0.4, ORB = 1.25, SIZES = [{ name: "小", w: 11, h: 13 }, { name: "中", w: 15, h: 18 }, { name: "大", w: 19, h: 23 }];
+export const STAGES = { haka: { name: "墓地", text: "墓に隠れられる" }, kawa: { name: "三途の川", text: "流れに乗ると、反対側へ出る" }, goku: { name: "地獄", text: "床から火柱がふき出す" } };
+// クラス。act はボタンの名前、dash は [秒, 速さ]
+export const CLASS = {
+  gun: { name: "鉄砲", text: "離れて撃つ", act: "突進", note: "弾をすり抜けて体当たり", hp: 108, spd: 4.5, rest: 2.1, want: 3.8, dash: [0.2, 15] },
+  kama: { name: "大鎌", text: "近づいて斬る", act: "斬込", note: "遠くまで一気に斬りこむ", hp: 120, spd: 4.9, rest: 2.6, want: 1.1, dash: [0.23, 18] },
+  bomb: { name: "爆弾", text: "壁ごしに攻撃", act: "爆風", note: "まわりを弾ごと吹き飛ばす", hp: 132, spd: 4.4, rest: 3.2, want: 4.4 },
+  rei: { name: "お供", text: "お供が戦う", act: "突撃", note: "お供が一斉に突っこむ", hp: 104, spd: 4.5, rest: 4, want: 4.4 },
+};
+// 名前がそのまま説明になるようにする。max は重ねられる枚数、cls が無いものは全クラス共通
+const of = (cls, o) => Object.fromEntries(Object.entries(o).map(([k, [name, max]]) => [k, { name, max, cls }]));
 export const CARDS = {
-  futa: { name: "弾が増える", max: 3 }, haya: { name: "連射が速い", max: 3 }, dai: { name: "弾が大きい", max: 3 }, hane: { name: "弾がはね返る", max: 3 },
-  oi: { name: "弾が追いかける", max: 3 }, ware: { name: "弾が割れる", max: 2 }, baku: { name: "弾が爆発する", max: 3 }, soda: { name: "弾が飛ぶほど育つ", max: 2 },
-  nuke: { name: "弾が墓をすり抜ける", max: 1 }, doku: { name: "弾に毒がつく", max: 3 }, koori: { name: "弾が凍らせる", max: 2 }, chi: { name: "当てると回復", max: 3 },
-  niku: { name: "体力が増える", max: 3 }, ashi: { name: "足が速い", max: 3 }, wa: { name: "火の玉が回る", max: 3 }, tomo: { name: "お供も撃つ", max: 2 },
-  maki: { name: "突進で弾をまく", max: 2 }, kage: { name: "突進で分身", max: 2 }, kaeshi: { name: "突進で弾を奪う", max: 1 }, mi: { name: "一度だけ生き返る", max: 1 },
+  ...of(undefined, { haya: ["攻撃が速い", 3], dai: ["攻撃が大きい", 3], niku: ["体力が増える", 3], ashi: ["足が速い", 3], tame: ["必殺が早くたまる", 2], chi: ["当てると回復", 3], doku: ["攻撃に毒がつく", 3], koori: ["攻撃で凍らせる", 2], wa: ["火の玉が回る", 3], tate: ["盾が1回ふせぐ", 2], mi: ["一度だけ生き返る", 1] }),
+  ...of("gun", { futa: ["弾が増える", 3], hane: ["弾がはね返る", 3], oi: ["弾が追いかける", 3], ware: ["弾が割れる", 2], nuke: ["弾が壁をすり抜ける", 1], maki: ["突進で弾をまく", 2], kaeshi: ["突進で弾を奪う", 1] }),
+  ...of("kama", { nami: ["斬ると刃が飛ぶ", 3], mawa: ["まわりを全部斬る", 1], hajiki: ["弾を斬って返す", 1], nibai: ["続けてもう一度斬る", 2], ikari: ["傷つくほど強い", 2], hiki: ["斬ると引き寄せる", 1], tobi: ["斬込が続けて使える", 2] }),
+  ...of("bomb", { kazu: ["爆弾が増える", 3], moe: ["火が床に残る", 3], ko: ["小さい爆弾が散る", 2], nido: ["2回爆発する", 1], hop: ["爆弾がはねて進む", 2], jirai: ["歩くと地雷を置く", 2], fuku: ["爆風が大きい", 2] }),
+  ...of("rei", { fue: ["お供が増える", 3], uchi: ["お供が弾を撃つ", 2], sude: ["お供が倒れると爆発", 2], hashi: ["お供が速い", 2], modo: ["お供がすぐ戻る", 2], mamo: ["お供が多いほど固い", 1], bai: ["突撃の数が2倍", 1] }),
 };
 // 2枚そろうと起きる合体技
 export const COMBO = {
-  hanabi: { need: ["hane", "baku"], name: "花火", text: "はね返るたびに爆発" }, kiri: { need: ["doku", "baku"], name: "毒の霧", text: "爆発のあとに毒が残る" },
-  hyou: { need: ["koori", "ware"], name: "氷のつぶて", text: "倍の数に割れる" }, nage: { need: ["wa", "oi"], name: "火の輪投げ", text: "回る火が飛んでいく" },
-  kui: { need: ["dai", "nuke"], name: "弾喰い", text: "相手の弾を消しながら飛ぶ" }, musha: { need: ["kage", "tomo"], name: "影武者", text: "分身も撃つ" },
-  arashi: { need: ["futa", "haya"], name: "弾の嵐", text: "ときどき全方向に撃つ" }, chika: { need: ["chi", "maki"], name: "血祭り", text: "突進の弾が2倍" },
+  hanabi: { need: ["hane", "ware"], name: "花火", text: "はね返るたびに割れる" }, nage: { need: ["oi", "wa"], name: "火の輪投げ", text: "回る火が飛んでいく" }, arashi: { need: ["futa", "haya"], name: "弾の嵐", text: "ときどき全方向に撃つ" },
+  tatsu: { need: ["mawa", "nami"], name: "竜巻", text: "刃が8方向に飛ぶ" }, oni: { need: ["ikari", "chi"], name: "吸血鬼", text: "弱っていると回復が3倍" }, hyou: { need: ["hiki", "koori"], name: "氷の鎖", text: "引き寄せた相手が動けない" },
+  umi: { need: ["moe", "dai"], name: "火の海", text: "床の火が大きく長く残る" }, kiri: { need: ["ko", "doku"], name: "毒の霧", text: "爆発のあとに毒が残る" }, hara: { need: ["jirai", "tame"], name: "地雷原", text: "地雷を3つずつ置く" },
+  hyakki: { need: ["fue", "modo"], name: "百鬼夜行", text: "お供がもう3体増える" }, michi: { need: ["sude", "bai"], name: "道連れ", text: "突撃したお供が必ず爆発" }, onibi: { need: ["hashi", "wa"], name: "鬼火の群れ", text: "お供が燃えて、強くなる" },
 };
 export const combos = (c) => Object.keys(COMBO).filter((k) => COMBO[k].need.every((q) => c[q]));
-export function stats(c) {
-  const n = (k) => c[k] || 0, on = {}; for (const k of combos(c)) on[k] = 1;
-  return { ...on, hp: 105 + 35 * n("niku"), spd: 4.5 * (1 + 0.13 * n("ashi")), rest: 2.1 * 0.75 ** n("ashi"), shots: 1 + n("futa"), cd: 0.82 * 0.76 ** n("haya"), dmg: 14 * 1.33 ** n("dai") * 0.72 ** n("futa"), size: 0.17 * 1.42 ** n("dai"), v: 7.4 * 0.93 ** n("dai"),
-    bounce: 2 * n("hane"), home: n("oi") ? 0.6 + 0.5 * n("oi") : 0, split: n("ware") ? 3 + n("ware") : 0, blast: n("baku") ? 0.75 + 0.35 * n("baku") : 0, grow: 0.95 * n("soda"), nuke: n("nuke"), doku: n("doku"), koori: n("koori"), chi: n("chi"), wa: n("wa") ? 1 + n("wa") : 0, tomo: n("tomo"), maki: n("maki") ? (6 + 4 * n("maki")) * (on.chika ? 2 : 1) : 0, kage: n("kage"), kaeshi: n("kaeshi"), mi: n("mi"),
-    wild: n("hane") || n("oi") || n("nuke") || n("baku") || n("ware") };
+export const pool = (cls) => Object.keys(CARDS).filter((k) => !CARDS[k].cls || CARDS[k].cls === cls);
+export function stats(cls, c) {
+  const n = (k) => c[k] || 0, on = {}, K = CLASS[cls], fast = 0.79 ** n("haya"), dai = n("dai"); for (const k of combos(c)) on[k] = 1;
+  const s = { ...on, cls, hp: K.hp + 35 * n("niku"), spd: K.spd * (1 + 0.15 * n("ashi")), rest: K.rest * 0.62 ** n("tame") * 0.9 ** n("ashi"), ch: 1 + n("tobi"), chi: n("chi"), doku: n("doku"), koori: n("koori"), wa: n("wa") ? 1 + n("wa") : 0, tate: n("tate"), mi: n("mi"), shots: 0, bounce: 0, home: 0, split: 0, nuke: 0, size: 0.17, v: 7.4, dmg: 0, men: 0 };
+  if (cls === "gun") Object.assign(s, { shots: 1 + n("futa"), cd: 0.72 * fast, dmg: 21 * (n("nuke") ? 1.12 : 1) * 1.3 ** dai * 0.72 ** n("futa"), size: 0.17 * 1.42 ** dai, v: 7.4 * 0.95 ** dai, bounce: 2 * n("hane"), home: n("oi") ? 0.7 + 0.55 * n("oi") : 0, split: n("ware") ? 3 + n("ware") : 0, nuke: n("nuke"), maki: n("maki") ? 6 + 4 * n("maki") : 0, kaeshi: n("kaeshi"), rest: s.rest * (n("kaeshi") ? 0.75 : 1), wild: n("hane") || n("oi") || n("nuke") || n("ware") });
+  if (cls === "kama") Object.assign(s, { cd: 0.78 * fast, dmg: 12.4 * (n("hiki") ? 1.1 : 1) * 1.18 ** dai, reach: 1.65 * 1.17 ** dai, size: 0.3 * 1.15 ** dai, v: 8.5, nami: n("nami"), mawa: n("mawa"), hajiki: n("hajiki"), nibai: n("nibai"), ikari: n("ikari"), hiki: n("hiki") });
+  if (cls === "bomb") Object.assign(s, { cd: 1.2 * fast, dmg: 28.5 * 1.12 ** dai, blast: 1.3 * 1.17 ** dai, kazu: 1 + n("kazu"), moe: n("moe"), ko: n("ko") ? 2 + n("ko") : 0, nido: n("nido"), hop: n("hop"), jirai: n("jirai"), fuku: n("fuku") });
+  if (cls === "rei") Object.assign(s, { cd: 9, men: 2 + n("fue") + (on.hyakki ? 3 : 0), mdmg: 6 * 0.86 ** n("fue") * 1.25 ** dai * (on.onibi ? 2 : 1) * (on.hyakki ? 0.8 : 1), mhp: 20 * 1.4 ** dai, msize: 1.15 ** dai, mcd: 0.62 * fast * 0.85 ** n("hashi"), mv: 5.1 * (1 + 0.28 * n("hashi") + 0.08 * n("haya")), back: 3 * 0.64 ** n("modo") * fast ** 0.6, uchi: n("uchi"), sude: n("sude"), mamo: n("mamo"), bai: n("bai") });
+  return s;
 }
-// 回る火とお供の位置は、時間だけで決まる
+// 回る火の位置は、時間だけで決まる
 export const orbs = (p, t, n) => Array.from({ length: n }, (_, k) => { const a = t * 3.4 + (k * Math.PI * 2) / n + p.i; return [p.x + Math.cos(a) * ORB, p.y + Math.sin(a) * ORB]; });
-export const pals = (p, t, n) => Array.from({ length: n }, (_, k) => { const a = t * 1.1 + k * Math.PI + p.i; return [p.x + Math.cos(a) * 0.95, p.y - 0.15 + Math.sin(a) * 0.6]; });
-export const ring = (t) => (t < FOG ? 99 : Math.max(t > FOG + 18 ? 0 : 1.3, 8.6 - (t - FOG) * 0.62)); // 霧の内側の半径
-
+// 霧が出る時刻と、内側の半径
+export const fogAt = (w) => (w.W <= 11 ? 20 : w.W <= 15 ? 24 : 28);
+export const ring = (t, w) => { const F = fogAt(w), A = Math.hypot(w.W, w.H) / 2; return t < F ? 99 : Math.max(t > F + 18 ? 0 : 1.3, A + 0.1 - ((t - F) * A) / 13.8); };
+// 地獄の火柱。時刻だけで決まるので、スマホ側でも同じ場所に描ける。[x, y, 半径, 進み] 進みは0〜1が予告、1以上で噴き出す
+const EVERY = 3.2, WARN = 1.25;
+export function vents(w, t) {
+  if (!w.hell) return []; const n = Math.floor((t - 1.2) / EVERY), u = t - 1.2 - n * EVERY; if (n < 0 || u > WARN + 0.5) return [];
+  if (w.vn !== n) { w.vn = n; let s = ((w.hell * 7919 + n * 104729) % 2147483646) + 1; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; r(); r(); w.vl = Array.from({ length: Math.round((w.W * w.H) / 55) + Math.min(3, n >> 1) }, () => [1 + r() * (w.W - 2), 1 + r() * (w.H - 2), 0.95 + r() * 0.35]); }
+  return w.vl.map(([x, y, q]) => [x, y, q, u / WARN]);
+}
+const inRiver = (w, y) => w.river && y > w.river[0] && y < w.river[1], turn = (a) => Math.atan2(Math.sin(a), Math.cos(a)), far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const stone = (w, x, y) => w.g.has(Math.floor(y) * w.W + Math.floor(x));
 export const shut = (w, x, y, nuke) => x < 0.08 || y < 0.08 || x > w.W - 0.08 || y > w.H - 0.08 || (!nuke && stone(w, x, y));
 // 弾を進める。0:そのまま 1:はね返った 2:壁に当たって消える
@@ -38,84 +59,144 @@ export function fly(b, dt, w) {
   }
   return hit;
 }
-// 人を進める。墓には滑るように沿う
+// 人を進める。壁には滑るように沿う。川では流され、端まで行くと反対側に出る。slow は 1:遅い 2:動けない
 export function stride(p, dt, w) {
-  let v = 0, a = p.a; if (p.dash > 0) { p.dash -= dt; v = RUSH; a = p.da; } else if (a !== null) v = p.v * (p.slow ? 0.5 : 1);
-  const vx = (v ? Math.cos(a) * v : 0) + (p.kx || 0), vy = (v ? Math.sin(a) * v : 0) + (p.ky || 0), n = Math.max(1, Math.ceil((Math.hypot(vx, vy) * dt) / 0.2));
+  let v = 0, a = p.a; if (p.dash > 0) { p.dash -= dt; v = p.dv; a = p.da; } else if (a !== null) v = p.v * (p.slow === 2 ? 0 : p.slow ? 0.5 : 1);
+  const vx = (v ? Math.cos(a) * v : 0) + (p.kx || 0) + (inRiver(w, p.y) && !(p.dash > 0) ? w.river[2] : 0), vy = (v ? Math.sin(a) * v : 0) + (p.ky || 0), n = Math.max(1, Math.ceil((Math.hypot(vx, vy) * dt) / 0.2));
   for (let k = 0; k < n; k++) {
     p.x += (vx * dt) / n; p.y += (vy * dt) / n;
     for (let j = Math.floor(p.y - R); j <= p.y + R; j++) for (let i = Math.floor(p.x - R); i <= p.x + R; i++) {
-      if (!w.g.has(j * w.W + i) || i < 0 || i >= w.W) continue; const qx = Math.max(i, Math.min(i + 1, p.x)), qy = Math.max(j, Math.min(j + 1, p.y)), dx = p.x - qx, dy = p.y - qy, d = Math.hypot(dx, dy);
+      if (i < 0 || i >= w.W || !w.g.has(j * w.W + i)) continue; const qx = Math.max(i, Math.min(i + 1, p.x)), qy = Math.max(j, Math.min(j + 1, p.y)), dx = p.x - qx, dy = p.y - qy, d = Math.hypot(dx, dy);
       if (d >= R) continue; if (d > 1e-6) { p.x = qx + (dx / d) * R; p.y = qy + (dy / d) * R; } else { const s = [[p.x - i, -1, 0], [i + 1 - p.x, 1, 0], [p.y - j, 0, -1], [j + 1 - p.y, 0, 1]].sort((q, r) => q[0] - r[0])[0]; p.x += s[1] * (s[0] + R); p.y += s[2] * (s[0] + R); }
     }
+    if (inRiver(w, p.y)) { const L = w.W - 2 * R; if (p.x > w.W - R) p.x -= L; else if (p.x < R) p.x += L; }
     p.x = Math.max(R, Math.min(w.W - R, p.x)); p.y = Math.max(R, Math.min(w.H - R, p.y));
   }
   if (p.kx || p.ky) { const f = Math.max(0, 1 - dt * 9); p.kx *= f; p.ky *= f; if (Math.hypot(p.kx, p.ky) < 0.3) p.kx = p.ky = 0; }
 }
-export function sees(w, a, b) { const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(d / 0.25); for (let k = 1; k < n; k++) if (stone(w, a.x + ((b.x - a.x) * k) / n, a.y + ((b.y - a.y) * k) / n)) return false; return true; }
+export function sees(w, a, b) { const d = far(a, b), n = Math.ceil(d / 0.25); for (let k = 1; k < n; k++) if (stone(w, a.x + ((b.x - a.x) * k) / n, a.y + ((b.y - a.y) * k) / n)) return false; return true; }
 
+// 傷の種類 kind 0:攻撃 1:毒 2:爆発 3:体当たり 4:霧 5:火柱
 export class Field {
-  constructor({ w = W, h = H, graves = [], cards, spots, rnd = Math.random, hearts = true, tough = 1 }) {
-    Object.assign(this, { W: w, H: h, g: new Set(graves.map(([x, y]) => y * w + x)), r: rnd, hearts, t: 0, k: 0, ev: [], b: [], clouds: [], fakes: [], heart: null, nh: 7, id: 0, kills: cards.map(() => 0), out: [] });
-    this.p = cards.map((c, i) => { const s = stats(c), [x, y] = spots[i]; s.hp = Math.round(s.hp * tough); return { i, s, x, y, a: null, f: Math.atan2(h / 2 - y, w / 2 - x), v: s.spd, max: s.hp, hp: s.hp, alive: true, dash: 0, rest: 0, cd: 0.5 + rnd() * 0.3, po: 0, pt: 0, pby: -1, cold: 0, inv: 0, mi: s.mi, by: -1, at: -9, vx: 0, vy: 0, n: 0, nage: 1, ft: 0, hot: {} }; });
+  constructor({ w = 11, h = 13, graves = [], river = null, hell = 0, who, spots, rnd = Math.random, hearts = true, tough = 1, king = -1 }) {
+    Object.assign(this, { W: w, H: h, g: new Set(graves.map(([x, y]) => y * w + x)), river, hell, r: rnd, hearts, king, t: 0, k: 0, ev: [], b: [], lobs: [], mines: [], pools: [], men: [], late: [], heart: null, nh: 6, id: 0, kills: who.map(() => 0), pts: who.map(() => 0), out: [] });
+    this.p = who.map(({ cls, cards }, i) => { const s = stats(cls, cards), [x, y] = spots[i]; s.hp = Math.round(s.hp * tough); return { i, s, x, y, a: null, f: Math.atan2(h / 2 - y, w / 2 - x), v: s.spd, max: s.hp, hp: s.hp, alive: true, dash: 0, dv: CLASS[cls].dash?.[1] || 0, rest: 0, ch: s.ch, cd: 0.5 + rnd() * 0.3, po: 0, pt: 0, pby: -1, cold: 0, ice: 0, inv: 0, mi: s.mi, sh: s.tate ? 1 : 0, st: 0, by: -1, at: -9, vx: 0, vy: 0, n: 0, nage: 1, ft: 0, hot: {}, born: 0, mine: 1.5, burn: -1 }; });
+    for (const f of this.p) for (let k = 0; k < f.s.men; k++) this.raise(f);
   }
   foes(i) { return this.p.filter((o) => o.i !== i && o.alive); }
-  near(i, x, y) { let b = null, bd = 1e9; for (const o of [...this.foes(i), ...this.fakes.filter((q) => q.by !== i)]) { const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; b = o; } } return b; }
-  aim(f) { let b = null, bd = 1e9; for (const o of [...this.foes(f.i), ...this.fakes.filter((q) => q.by !== f.i)]) { const d = Math.hypot(o.x - f.x, o.y - f.y) + (sees(this, f, o) ? 0 : f.s.wild ? 30 : 1e9); if (d < bd) { bd = d; b = o; } } return b; }
+  near(i, x, y) { let b = null, bd = 1e9; for (const o of this.foes(i)) { const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; b = o; } } return b; }
+  aim(f) { let b = null, bd = 1e9; for (const o of this.foes(f.i)) { const d = far(o, f) + (sees(this, f, o) ? 0 : f.s.wild ? 30 : 1e9); if (d < bd) { bd = d; b = o; } } return b; }
+  say(k, ...a) { this.ev.push([k, ...a]); }
+  // 必殺ボタン
   rush(i) {
-    const f = this.p[i]; if (!f.alive || f.rest > 0.1 || f.dash > 0) return false; f.dash = DASH; f.da = f.a ?? f.f; f.rest = f.s.rest; f.ram = new Set(); this.ev.push(["dash", i]);
-    if (f.s.kage) { this.fakes = this.fakes.filter((q) => q.by !== i || this.fakes.length < 6); this.fakes.push({ by: i, x: f.x, y: f.y, t: 1.6 + f.s.kage * 0.8, hp: 30 * f.s.kage, cd: 0.3 }); }
-    for (let k = 0; k < f.s.maki; k++) this.shoot(f, f.x, f.y, (k / f.s.maki) * Math.PI * 2 + f.da, 0.75, { life: 1 }); return true;
+    const f = this.p[i], s = f.s, K = CLASS[s.cls]; if (!f.alive || f.ch < 1 || f.dash > 0) return false; f.ch--; if (f.rest <= 0) f.rest = s.rest; this.say("dash", i); f.ram = new Set();
+    if (K.dash) { f.dash = K.dash[0]; f.da = f.a ?? f.f; for (let k = 0; k < (s.maki || 0); k++) this.shoot(f, f.x, f.y, (k / s.maki) * Math.PI * 2 + f.da, 0.75, { life: 1 }); }
+    if (s.cls === "bomb") { const q = 2.3 * (1 + 0.32 * s.fuku); f.inv = Math.max(f.inv, 0.25); for (const b of this.b) if (b.by !== i && far(b, f) < q + 0.3) { b.dead = true; this.say("pop", b.x, b.y, b.by); } this.blast(f.x, f.y, q, 22 * (1 + 0.4 * s.fuku), f, 13); }
+    if (s.cls === "rei") { let n = s.men - this.men.filter((m) => m.by === i && m.life > 50).length; while (n-- > 0) this.raise(f); if (s.bai) for (let k = 0; k < s.men; k++) this.raise(f, 3.2); for (const m of this.men) if (m.by === i) { m.rush = 1.3; m.back = 0; m.cd = 0; } }
+    return true;
   }
-  shoot(f, x, y, a, k, o = {}) { if (this.b.reduce((n, b) => n + (b.by === f.i), 0) >= 70) return; const s = f.s, b = { id: ++this.id, by: f.i, x, y, vx: Math.cos(a) * s.v, vy: Math.sin(a) * s.v, r: s.size, d: s.dmg * k, bo: s.bounce, nuke: s.nuke, life: 1.6 + 0.35 * s.bounce, age: 0, g: 1, ...o }; this.b.push(b); return b; }
-  volley(f, x, y, T, k) {
-    const s = f.s, d = Math.hypot(T.x - x, T.y - y), l = (d / s.v) * this.r() * 0.95, a = Math.atan2(T.y + (T.vy || 0) * l - y, T.x + (T.vx || 0) * l - x);
-    for (let n = 0; n < s.shots; n++) this.shoot(f, x, y, a + (n - (s.shots - 1) / 2) * 0.17, k); return a;
+  shoot(f, x, y, a, k, o = {}) { if (this.b.reduce((n, b) => n + (b.by === f.i), 0) >= 60) return; const s = f.s, b = { id: ++this.id, by: f.i, x, y, vx: Math.cos(a) * s.v, vy: Math.sin(a) * s.v, r: s.size, d: s.dmg * k, bo: s.bounce, nuke: s.nuke, life: 1.6 + 0.35 * s.bounce, kind: 0, ...o }; this.b.push(b); return b; }
+  volley(f, T, k) {
+    const s = f.s, l = (far(T, f) / s.v) * this.r() * 0.95, a = Math.atan2(T.y + T.vy * l - f.y, T.x + T.vx * l - f.x);
+    for (let n = 0; n < s.shots; n++) this.shoot(f, f.x, f.y, a + (n - (s.shots - 1) / 2) * 0.17, k); return a;
   }
+  // 大鎌のひと振り
+  cut(f, a, k) {
+    const s = f.s, q = s.reach, rage = 1 + 0.55 * s.ikari * (1 - f.hp / f.max), hit = (o) => { const d = far(o, f); return d < q + R * 0.6 && (s.mawa || d < 0.7 || Math.abs(turn(Math.atan2(o.y - f.y, o.x - f.x) - a)) < 1.25); };
+    this.say("cut", f.i, a, q, s.mawa ? 1 : 0);
+    for (const o of this.foes(f.i)) { if (o.dash > 0) continue; if (s.hiki && far(o, f) < q * 2 && far(o, f) > 0.9) { this.push(o, f, 99, -8); if (s.hyou && o.inv <= 0) o.ice = 0.8; } if (hit(o)) this.touch(o, s.dmg * k * rage, f, 0); }
+    for (const m of this.men) if (m.by !== f.i && hit(m)) this.break(m, s.dmg * k * rage, f.i);
+    for (const b of this.b) if (b.by !== f.i && !b.dead && hit(b)) { if (s.hajiki) { this.say("take", f.i); Object.assign(b, { by: f.i, vx: -b.vx * 1.2, vy: -b.vy * 1.2, life: 1.3, d: Math.max(b.d, 12), skip: undefined, bo: 0 }); } else { b.dead = true; this.say("pop", b.x, b.y, b.by); } }
+    const n = s.tatsu ? 8 : s.nami; for (let j = 0; j < n; j++) this.shoot(f, f.x, f.y, s.tatsu ? a + (j / 8) * Math.PI * 2 : a + (j - (n - 1) / 2) * 0.3, s.tatsu ? 0.62 : 0.5, { kind: 1, life: 0.62 });
+  }
+  // 爆弾を投げる。T 秒かけて (x, y) に落ちる
+  lob(f, x0, y0, x, y, k, o = {}) { if (this.lobs.length > 60) return; x = Math.max(0.3, Math.min(this.W - 0.3, x)); y = Math.max(0.3, Math.min(this.H - 0.3, y)); this.lobs.push({ by: f.i, x0, y0, x, y, t: 0, T: 0.42 + Math.hypot(x - x0, y - y0) * 0.075, r: f.s.blast, d: f.s.dmg * k, hop: f.s.hop, ...o }); }
+  land(b) {
+    const f = this.p[b.by], s = f.s; this.blast(b.x, b.y, b.r, b.d, f, 5);
+    if (s.moe && !b.kid) this.pools.push({ x: b.x, y: b.y, r: b.r * (s.umi ? 1.25 : 0.85), t: (1.3 + 0.7 * s.moe) * (s.umi ? 1.7 : 1), by: b.by, kind: 1 }); if (s.nido && !b.kid) this.late.push({ t: 0.4, x: b.x, y: b.y, r: b.r * 1.15, d: b.d * 0.6, by: b.by });
+    if (s.ko && !b.kid && !b.jump) for (let k = 0; k < s.ko; k++) { const a = (k / s.ko) * Math.PI * 2 + this.r(); this.lob(f, b.x, b.y, b.x + Math.cos(a) * 1.6, b.y + Math.sin(a) * 1.6, 0.42, { kid: 1, hop: 0, r: b.r * 0.62, T: 0.34 }); }
+    if (b.hop > 0 && !b.kid) { const d = Math.hypot(b.x - b.x0, b.y - b.y0) || 1; this.lob(f, b.x, b.y, b.x + ((b.x - b.x0) / d) * 1.9, b.y + ((b.y - b.y0) / d) * 1.9, 0.7, { hop: b.hop - 1, jump: 1, T: 0.36 }); }
+  }
+  blast(x, y, q, d, f, v) {
+    this.say("blast", x, y, q, f.i); const c = { x, y };
+    for (const o of this.foes(f.i)) if (o.dash <= 0 && far(o, c) < q + R * 0.7) { this.touch(o, d, f, 2); this.push(o, c, 99, v); }
+    for (const m of [...this.men]) if (m.by !== f.i && !m.dead && far(m, c) < q + 0.2) this.break(m, d, f.i);
+    if (f.s.kiri) { this.pools.push({ x, y, r: q * 0.95, t: 1.7, by: f.i, kind: 0 }); if (this.pools.length > 30) this.pools.shift(); }
+  }
+  // お供
+  raise(f, life = 99) { const a = this.r() * 6.28; if (this.men.length < 60) this.men.push({ id: ++this.id, by: f.i, x: f.x + Math.cos(a) * 0.8, y: f.y + Math.sin(a) * 0.8, hp: f.s.mhp, cd: 0.3, sh: 0.8 + this.r(), rush: 0, back: 0, life }); }
+  break(m, d, by) { if (m.dead) return; m.hp -= d; if (m.hp > 0) return; m.dead = true; this.say("pop", m.x, m.y, m.by); const f = this.p[m.by]; if (f.s.sude && f.alive) this.blast(m.x, m.y, 0.95 + 0.2 * f.s.sude, 9 + 5 * f.s.sude, f, 4); }
+  herd(dt) {
+    for (const f of this.p) if (f.alive && f.s.men) { const n = this.men.filter((m) => m.by === f.i && m.life > 50).length; if (n >= f.s.men) f.born = f.s.back; else if ((f.born -= dt) <= 0) { f.born = f.s.back; this.raise(f); } }
+    for (const m of this.men) {
+      const f = this.p[m.by], s = f.s; if (!f.alive || (m.life -= dt) <= 0) { m.dead = true; continue; } if (m.dead) continue; m.cd -= dt; m.back -= dt; m.rush -= dt;
+      let T = this.near(m.by, m.x, m.y); if (T && far(T, f) > (m.rush > 0 ? 14 : 7.5)) T = null;
+      let tx, ty; if (T) { tx = T.x; ty = T.y; } else { const a = this.t * 1.2 + m.id * 2.4; tx = f.x + Math.cos(a) * 1.1; ty = f.y + Math.sin(a) * 1.1; }
+      let dx = tx - m.x, dy = ty - m.y; const d = Math.hypot(dx, dy) || 1, v = s.mv * (m.rush > 0 ? 2.2 : m.back > 0 ? -0.75 : 1) * Math.min(1, d * 1.6); dx = (dx / d) * v; dy = (dy / d) * v;
+      for (const o of this.men) if (o !== m && o.by === m.by) { const q = far(o, m); if (q < 0.55 && q > 0) { dx += ((m.x - o.x) / q) * 2.2; dy += ((m.y - o.y) / q) * 2.2; } }
+      m.x = Math.max(0.2, Math.min(this.W - 0.2, m.x + dx * dt)); m.y = Math.max(0.2, Math.min(this.H - 0.2, m.y + dy * dt)); if (!T) continue;
+      if (m.cd <= 0 && T.dash <= 0 && far(m, T) < R + 0.27 * s.msize) { m.cd = s.mcd; m.back = 0.28; if (m.rush > 0 && s.michi) { m.hp = 0; this.break(m, 1, m.by); } else this.touch(T, s.mdmg * (m.rush > 0 ? 1.8 : 1), f, 0, 0.4); m.rush = 0; }
+      if (s.uchi && (m.sh -= dt) <= 0) { m.sh = 1.7; this.shoot(f, m.x, m.y, Math.atan2(T.y - m.y, T.x - m.x), 1, { d: 4.5 + 3 * s.uchi, r: 0.12, vx: (T.x - m.x) / (far(T, m) || 1) * 6.4, vy: (T.y - m.y) / (far(T, m) || 1) * 6.4 }); }
+    }
+    this.men = this.men.filter((m) => !m.dead);
+  }
+  touch(o, d, f, kind, k = 1) { if (this.hurt(o, d, f.i, kind)) this.taint(o, f.s, f.i, k); }
   hurt(o, d, by, kind) {
-    if (!o.alive || o.inv > 0) return; d = Math.max(1, Math.round(d)); o.hp -= d; const f = this.p[by];
-    if (f && by !== o.i) { o.by = by; o.at = this.t; if (f.alive && f.s.chi && kind !== 1) f.hp = Math.min(f.max, f.hp + d * 0.24 * f.s.chi); }
-    this.ev.push(["hit", o.i, d, by, kind]); if (o.hp > 0) return;
-    if (o.mi > 0) { o.mi--; o.hp = o.max * 0.45; o.inv = 1.3; o.po = 0; for (const q of this.foes(o.i)) this.push(q, o, 3, 9); this.ev.push(["live", o.i]); return; }
-    o.alive = false; o.hp = 0; const k = this.t - o.at < 6 ? o.by : -1; if (k >= 0) this.kills[k]++; this.out.push(o.i); this.ev.push(["die", o.i, k, Math.round(o.x * 100) / 100, Math.round(o.y * 100) / 100]);
+    if (!o.alive || o.inv > 0) return false; const f = this.p[by];
+    if (o.sh > 0 && kind !== 1 && kind !== 4) { o.sh = 0; o.st = 7.5 - 2.5 * o.s.tate; this.say("guard", o.i); return false; }
+    if (o.s.mamo && kind !== 4) d *= 1 - Math.min(0.42, 0.07 * this.men.reduce((n, m) => n + (m.by === o.i && !m.dead), 0)); d = Math.max(1, Math.round(d)); o.hp -= d;
+    if (f && by !== o.i) { o.by = by; o.at = this.t; if (f.alive && f.s.chi && kind !== 1) f.hp = Math.min(f.max, f.hp + d * 0.22 * f.s.chi * (f.s.oni && f.hp < f.max * 0.45 ? 3 : 1)); }
+    this.say("hit", o.i, d, by, kind); if (o.hp > 0) return true;
+    if (o.mi > 0) { o.mi--; o.hp = o.max * 0.33; o.inv = 1.2; o.po = 0; for (const q of this.foes(o.i)) this.push(q, o, 3, 9); this.say("live", o.i); return false; }
+    o.alive = false; o.hp = 0; const k = this.t - o.at < 6 ? o.by : -1; if (k >= 0) { this.kills[k]++; this.pts[k] += o.i === this.king ? 2 : 1; } this.out.push(o.i); this.say("die", o.i, k, o.x, o.y, kind); return true;
   }
-  push(o, from, far, v) { const dx = o.x - from.x, dy = o.y - from.y, d = Math.hypot(dx, dy) || 1; if (d < far) { o.kx = (dx / d) * v; o.ky = (dy / d) * v; } }
+  push(o, from, max, v) { const dx = o.x - from.x, dy = o.y - from.y, d = Math.hypot(dx, dy) || 1; if (d < max) { o.kx = (dx / d) * v; o.ky = (dy / d) * v; } }
   taint(o, s, by, k = 1) { if (o.inv > 0) return; if (s.doku) { o.po = Math.min(12, o.po + s.doku * 1.5 * k); o.pby = by; } if (s.koori) o.cold = Math.min(1.8, o.cold + 0.8 * s.koori * k); }
-  blast(b, k, skip) {
-    const s = this.p[b.by].s, q = s.blast * (b.kid ? 0.62 : 1) * Math.sqrt(b.g); this.ev.push(["blast", b.x, b.y, q, b.by]);
-    for (const o of this.foes(b.by)) if (o.dash <= 0 && Math.hypot(o.x - b.x, o.y - b.y) < q + R * 0.7) { this.hurt(o, b.d * b.g * (o === skip ? 0.3 : 0.7) * k, b.by, 2); if (o !== skip) this.taint(o, s, b.by, 0.6); this.push(o, b, 9, 4); }
-    if (s.kiri) { this.clouds.push({ x: b.x, y: b.y, r: q * 1.05, t: 1.6, by: b.by }); if (this.clouds.length > 24) this.clouds.shift(); }
-  }
-  pop(b, o) {
-    b.dead = true; const s = this.p[b.by].s; if (s.blast) this.blast(b, 1, o); else this.ev.push(["pop", b.x, b.y, b.by]);
-    if (s.split && !b.kid) { const n = s.split * (s.hyou ? 2 : 1), a = Math.atan2(b.vy, b.vx); for (let k = 0; k < n; k++) this.shoot(this.p[b.by], b.x, b.y, a + ((k + 0.5) / n) * Math.PI * 2, 0.55, { kid: 1, life: 0.7, r: b.r * 0.78, skip: o?.i, bo: Math.min(1, s.bounce) }); }
+  pop(b, o) { b.dead = true; this.say("pop", b.x, b.y, b.by); const s = this.p[b.by].s; if (s.split && !b.kid) this.shatter(b, s.split, o?.i); }
+  shatter(b, n, skip) { const s = this.p[b.by].s, a = Math.atan2(b.vy, b.vx); for (let k = 0; k < n; k++) this.shoot(this.p[b.by], b.x, b.y, a + ((k + 0.5) / n) * Math.PI * 2, 0.55, { kid: 1, life: 0.7, r: b.r * 0.78, skip, bo: Math.min(1, s.bounce) }); }
+  // クラスごとの、勝手に出る攻撃
+  attack(f, dt) {
+    const s = f.s; f.cd -= dt; if (f.dash > 0 || f.ice > 0) return;
+    if (f.more > 0 && (f.wait -= dt) <= 0) { f.more--; f.wait = 0.15; this.cut(f, f.aim, 0.6); } if (f.cd > 0) return;
+    if (s.cls === "gun") { const T = this.aim(f); if (!T) return void (f.cd = 0.05); f.n++; f.aim = this.volley(f, T, 1); this.say("shot", f.i); if (s.arashi && f.n % 5 === 0) for (let k = 0; k < 12; k++) this.shoot(f, f.x, f.y, (k / 12) * Math.PI * 2, 0.6); }
+    else if (s.cls === "kama") {
+      let T = null, bd = 1e9; for (const o of [...this.foes(f.i), ...this.men.filter((m) => m.by !== f.i)]) { const d = far(o, f), foe = o.alive !== undefined; if (d < (s.nami && foe ? 5.4 : s.hiki && foe ? s.reach * 1.9 : s.reach + R * 0.5) && d + (foe ? 0 : 1) < bd && (d < 1.2 || sees(this, f, o))) { bd = d + (foe ? 0 : 1); T = o; } }
+      if (!T && s.hajiki) T = this.b.find((b) => b.by !== f.i && !b.dead && far(b, f) < s.reach); if (!T) return void (f.cd = 0.03); f.aim = Math.atan2(T.y - f.y, T.x - f.x); f.more = s.nibai; f.wait = 0.15; this.cut(f, f.aim, 1);
+    } else if (s.cls === "bomb") {
+      const T = this.near(f.i, f.x, f.y); if (!T || far(T, f) > 9.5) return void (f.cd = 0.1); const l = (0.42 + far(T, f) * 0.075) * this.r() * 1.1, x = T.x + T.vx * l, y = T.y + T.vy * l; f.aim = Math.atan2(y - f.y, x - f.x); this.say("lob", f.i);
+      for (let k = 0; k < s.kazu; k++) { const a = this.r() * 6.28, q = k ? 1.3 + this.r() * 0.7 : 0; this.lob(f, f.x, f.y, x + Math.cos(a) * q, y + Math.sin(a) * q, k ? 0.62 : 1); }
+    } else return; f.cd = s.cd * (0.94 + this.r() * 0.12);
   }
   step(dt) {
-    this.t += dt; this.k++; const N = this.p.length, fog = ring(this.t);
+    this.t += dt; this.k++; const N = this.p.length, fog = ring(this.t, this), fire = vents(this, this.t).filter((q) => q[3] >= 1);
     for (let q = 0; q < N; q++) {
       const f = this.p[(q + this.k) % N], s = f.s; if (!f.alive) continue; const x0 = f.x, y0 = f.y, was = f.dash > 0; // 席の順で得をしないよう、順番を回す
-      f.cold = Math.max(0, f.cold - dt); f.slow = f.cold > 0; f.inv = Math.max(0, f.inv - dt); f.rest = Math.max(0, f.rest - dt); if (f.a !== null) f.f = f.a; stride(f, dt, this);
-      const e = Math.min(1, dt * 10); f.vx += ((was ? 0 : (f.x - x0) / dt) - f.vx) * e; f.vy += ((was ? 0 : (f.y - y0) / dt) - f.vy) * e;
-      if (was) for (const o of this.foes(f.i)) if (!f.ram.has(o.i) && o.dash <= 0 && Math.hypot(o.x - f.x, o.y - f.y) < R * 2 + 0.25) { f.ram.add(o.i); this.ev.push(["ram", f.i, o.i]); this.push(o, f, 9, 11); this.hurt(o, 18, f.i, 3); this.taint(o, s, f.i); }
+      f.cold = Math.max(0, f.cold - dt); f.ice = Math.max(0, f.ice - dt); f.slow = f.ice > 0 ? 2 : f.cold > 0 ? 1 : 0; f.inv = Math.max(0, f.inv - dt); if (f.rest > 0 && (f.rest -= dt) <= 0) { f.ch++; f.rest = f.ch < s.ch ? s.rest : 0; } if (s.tate && !f.sh && (f.st -= dt) <= 0) f.sh = 1; if (f.a !== null) f.f = f.a; stride(f, dt, this);
+      const e = Math.min(1, dt * 10), jump = Math.abs(f.x - x0) > 3; f.vx += ((was || jump ? 0 : (f.x - x0) / dt) - f.vx) * e; f.vy += ((was ? 0 : (f.y - y0) / dt) - f.vy) * e;
+      if (was) { const kama = s.cls === "kama"; for (const o of this.foes(f.i)) if (!f.ram.has(o.i) && o.dash <= 0 && far(o, f) < R * 2 + (kama ? 0.55 : 0.25)) { f.ram.add(o.i); this.say("ram", f.i, o.i); this.push(o, f, 9, kama ? 5 : 11); this.touch(o, kama ? 15 : 18, f, 3); } for (const m of this.men) if (m.by !== f.i && far(m, f) < 0.95) this.break(m, 40, f.i); }
       if (f.po > 0 && (f.pt -= dt) <= 0) { f.pt = 0.5; const d = f.po * 0.9; f.po = Math.max(0, f.po - 1); this.hurt(f, d, f.pby, 1); }
-      if (fog < 90 && Math.hypot(f.x - this.W / 2, f.y - this.H / 2) > fog && (f.ft -= dt) <= 0) { f.ft = 0.4; this.hurt(f, 6 + Math.max(0, this.t - FOG - 14) * 2, -1, 4); }
+      if (fog < 90 && Math.hypot(f.x - this.W / 2, f.y - this.H / 2) > fog && (f.ft -= dt) <= 0) { f.ft = 0.4; this.hurt(f, 6 + Math.max(0, this.t - fogAt(this) - 14) * 2, -1, 4); }
+      if (fire.length && f.burn !== this.vn && f.dash <= 0 && fire.some(([x, y, r]) => Math.hypot(f.x - x, f.y - y) < r + 0.1)) { f.burn = this.vn; this.hurt(f, 17, -1, 5); }
       if (!f.alive) continue;
-      if (s.wa) { const O = orbs(f, this.t, s.wa); for (const o of this.foes(f.i)) if (o.dash <= 0 && !(f.hot[o.i] > this.t) && O.some(([x, y]) => Math.hypot(o.x - x, o.y - y) < R + 0.26)) { f.hot[o.i] = this.t + 0.4; this.hurt(o, 9, f.i, 0); this.taint(o, s, f.i); }
-        if (s.nage && (f.nage -= dt) <= 0 && this.near(f.i, f.x, f.y)) { f.nage = 1.3; for (const [x, y] of O) if (!shut(this, x, y)) { const T = this.near(f.i, x, y); this.shoot(f, x, y, Math.atan2(T.y - y, T.x - x), 0.6); } } }
-      if ((f.cd -= dt) <= 0 && f.dash <= 0) { const T = this.aim(f); if (T) { f.cd = s.cd * (0.94 + this.r() * 0.12); f.n++; f.aim = this.volley(f, f.x, f.y, T, 1); this.ev.push(["shot", f.i]); for (const [x, y] of pals(f, this.t, s.tomo)) if (!shut(this, x, y)) this.volley(f, x, y, T, 0.45); if (s.arashi && f.n % 5 === 0) for (let k = 0; k < 12; k++) this.shoot(f, f.x, f.y, (k / 12) * Math.PI * 2, 0.6); } else f.cd = 0.05; }
+      if (s.wa) { const O = orbs(f, this.t, s.wa); for (const o of this.foes(f.i)) if (o.dash <= 0 && !(f.hot[o.i] > this.t) && O.some(([x, y]) => Math.hypot(o.x - x, o.y - y) < R + 0.26)) { f.hot[o.i] = this.t + 0.4; this.touch(o, 9, f, 0); } for (const m of this.men) if (m.by !== f.i && O.some(([x, y]) => Math.hypot(m.x - x, m.y - y) < 0.4)) this.break(m, 6, f.i);
+        if (s.nage && (f.nage -= dt) <= 0) { const T = this.near(f.i, f.x, f.y); if (T) { f.nage = 1.3; for (const [x, y] of O) if (!shut(this, x, y)) this.shoot(f, x, y, Math.atan2(T.y - y, T.x - x), 0.6); } } }
+      if (s.jirai && (f.mine -= dt) <= 0 && Math.hypot(f.vx, f.vy) > 1) { f.mine = 3.6 / s.jirai; for (let k = 0; k < (s.hara ? 3 : 1); k++) { const a = k * 2.1 + this.r(), q = s.hara ? 0.75 : 0; this.mines.push({ by: f.i, x: Math.max(0.3, Math.min(this.W - 0.3, f.x + Math.cos(a) * q)), y: Math.max(0.3, Math.min(this.H - 0.3, f.y + Math.sin(a) * q)), t: 0 }); } const L = this.mines.filter((m) => m.by === f.i); if (L.length > (s.hara ? 15 : 6)) this.mines.splice(this.mines.indexOf(L[0]), 1); }
+      this.attack(f, dt);
     }
-    this.fakes = this.fakes.filter((q) => (q.t -= dt) > 0 && q.hp > 0); for (const q of this.fakes) { const f = this.p[q.by]; if (f.s.musha && f.alive && (q.cd -= dt) <= 0) { const T = this.near(q.by, q.x, q.y); q.cd = f.s.cd; if (T) this.volley(f, q.x, q.y, T, 0.6); } }
+    this.herd(dt); if (fire.length) for (const m of this.men) if (fire.some(([x, y, r]) => Math.hypot(m.x - x, m.y - y) < r)) this.break(m, 1.5, -1);
+    for (const b of [...this.lobs]) if ((b.t += dt) >= b.T) { b.dead = true; this.land(b); } this.lobs = this.lobs.filter((b) => !b.dead);
+    for (const b of [...this.late]) if ((b.t -= dt) <= 0) { b.dead = true; this.blast(b.x, b.y, b.r, b.d, this.p[b.by], 4); } this.late = this.late.filter((b) => !b.dead);
+    for (const m of [...this.mines]) { m.t += dt; if (m.t > 16) m.dead = true; else if (m.t > 0.7 && this.foes(m.by).some((o) => o.dash <= 0 && far(o, m) < 0.8)) { m.dead = true; this.blast(m.x, m.y, 1.2, 27, this.p[m.by], 6); } } this.mines = this.mines.filter((m) => !m.dead && this.p[m.by].alive);
     for (const b of [...this.b]) {
-      if (b.dead) continue; const s = this.p[b.by].s; b.life -= dt; b.age += dt; if (s.grow) b.g = 1 + s.grow * Math.min(1.6, b.age * 1.5); const rad = b.r * b.g;
-      if (s.home) { const T = this.near(b.by, b.x, b.y); if (T && Math.hypot(T.x - b.x, T.y - b.y) < 6.5) { const a = Math.atan2(b.vy, b.vx), w = Math.atan2(T.y - b.y, T.x - b.x) - a, d = Math.atan2(Math.sin(w), Math.cos(w)), n = a + Math.max(-s.home * dt, Math.min(s.home * dt, d)) , v = Math.hypot(b.vx, b.vy); b.vx = Math.cos(n) * v; b.vy = Math.sin(n) * v; } }
-      const hit = fly(b, dt, this); if (hit === 1) { this.ev.push(["ping", b.x, b.y, b.by]); if (s.hanabi) this.blast(b, 0.6); b.skip = undefined; } if (hit === 2 || b.life <= 0) { this.pop(b); continue; }
-      if (s.kui) for (const q of this.b) if (q.by !== b.by && !q.dead && Math.hypot(q.x - b.x, q.y - b.y) < rad + q.r + 0.12) { q.dead = true; this.ev.push(["pop", q.x, q.y, q.by]); }
-      for (const o of this.p) { if (!o.alive || o.i === b.by || o.i === b.skip) continue; const d = Math.hypot(o.x - b.x, o.y - b.y); if (o.dash > 0) { if (o.s.kaeshi && d < 1.35) { b.by = o.i; b.vx *= -1.25; b.vy *= -1.25; b.life = 1.4; b.skip = undefined; this.ev.push(["take", o.i]); break; } continue; } if (o.inv > 0 || d > R * 0.92 + rad) continue; this.hurt(o, b.d * b.g, b.by, 0); this.taint(o, s, b.by); this.pop(b, o); break; }
-      if (!b.dead) for (const q of this.fakes) if (q.by !== b.by && Math.hypot(q.x - b.x, q.y - b.y) < R + rad) { q.hp -= b.d; this.pop(b); break; }
+      if (b.dead) continue; const s = this.p[b.by].s; b.life -= dt;
+      if (s.home && !b.kid) { const T = this.near(b.by, b.x, b.y); if (T && far(T, b) < 6.5) { const a = Math.atan2(b.vy, b.vx), d = turn(Math.atan2(T.y - b.y, T.x - b.x) - a), n = a + Math.max(-s.home * dt, Math.min(s.home * dt, d)), v = Math.hypot(b.vx, b.vy); b.vx = Math.cos(n) * v; b.vy = Math.sin(n) * v; } }
+      const hit = fly(b, dt, this); if (hit === 1) { this.say("ping", b.x, b.y, b.by); if (s.hanabi && !b.kid) this.shatter(b, 4); b.skip = undefined; } if (hit === 2 || b.life <= 0) { this.pop(b); continue; }
+      for (const o of this.p) { if (!o.alive || o.i === b.by || o.i === b.skip) continue; const d = far(o, b); if (o.dash > 0) { if (o.s.kaeshi && d < 1.35) { Object.assign(b, { by: o.i, vx: b.vx * -1.25, vy: b.vy * -1.25, life: 1.4, skip: undefined }); this.say("take", o.i); break; } continue; } if (o.inv > 0 || d > R * 0.92 + b.r) continue; this.touch(o, b.d, this.p[b.by], 0, b.kind || b.kid ? 0.5 : 1); if (b.kind) b.skip = o.i; else this.pop(b, o); break; }
+      if (!b.dead) for (const m of this.men) if (m.by !== b.by && !m.dead && far(m, b) < 0.28 * this.p[m.by].s.msize + b.r) { this.break(m, b.d, b.by); if (!b.kind) this.pop(b); break; }
     }
     this.b = this.b.filter((b) => !b.dead);
-    this.clouds = this.clouds.filter((c) => (c.t -= dt) > 0); if (this.k % 12 === 0) for (const o of this.p) if (o.alive) { const c = this.clouds.find((q) => q.by !== o.i && Math.hypot(q.x - o.x, q.y - o.y) < q.r + 0.2); if (c) { o.po = Math.min(12, o.po + 1.4); o.pby = c.by; } }
-    if (this.hearts) { if (!this.heart && this.t > this.nh) for (let k = 0; k < 30; k++) { const x = 2 + this.r() * (this.W - 4), y = 3 + this.r() * (this.H - 6); if (shut(this, x, y) || [...this.g].some((c) => Math.hypot((c % this.W) + 0.5 - x, Math.floor(c / this.W) + 0.5 - y) < 1.1)) continue; this.heart = { x, y }; break; }
-      if (this.heart) for (const f of this.p) if (f.alive && Math.hypot(f.x - this.heart.x, f.y - this.heart.y) < 0.8) { f.hp = Math.min(f.max, f.hp + 30); this.ev.push(["heart", f.i]); this.heart = null; this.nh = this.t + 7; break; } }
+    this.pools = this.pools.filter((c) => (c.t -= dt) > 0); if (this.k % 12 === 0) for (const o of this.p) if (o.alive && o.dash <= 0) for (const kind of [0, 1]) { const c = this.pools.find((q) => q.by !== o.i && q.kind === kind && far(q, o) < q.r + 0.15); if (!c) continue; if (kind) this.touch(o, 5, this.p[c.by], 0, 0.3); else { o.po = Math.min(12, o.po + 1.4); o.pby = c.by; } }
+    if (this.hearts) { if (!this.heart && this.t > this.nh) for (let k = 0; k < 30; k++) { const x = 2 + this.r() * (this.W - 4), y = 3 + this.r() * (this.H - 6); if (shut(this, x, y) || inRiver(this, y) || [...this.g].some((c) => Math.hypot((c % this.W) + 0.5 - x, Math.floor(c / this.W) + 0.5 - y) < 1.1)) continue; this.heart = { x, y }; break; }
+      if (this.heart) for (const f of this.p) if (f.alive && far(f, this.heart) < 0.8) { f.hp = Math.min(f.max, f.hp + 30); this.say("heart", f.i); this.heart = null; this.nh = this.t + 6; break; } }
   }
 }

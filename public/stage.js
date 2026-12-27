@@ -12,12 +12,12 @@ function loop(now) {
   if (!w || !h) return; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
   const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); cur.draw(g, w, h, now, dt);
 }
-// 上の点数。rows: [名前, 表示, 0〜1の棒, 生きているか]
+// 上の点数。rows: [名前, 表示, 0〜1の棒, 生きているか, 賞金首か]
 export function board(rows, you, clock, hot) {
   const k = JSON.stringify([rows, you, clock, hot]); if (k === seen) return; seen = k;
   const best = Math.max(...rows.map((r) => r[2]));
-  $("rank").replaceChildren(...rows.map(([n, v, w, on], i) => {
-    const li = document.createElement("li"); li.style.setProperty("--c", SOUL[i]); li.style.setProperty("--w", w); li.className = [i === you && "me", w === best && w > 0 && "top", !on && "out"].filter(Boolean).join(" ");
+  $("rank").replaceChildren(...rows.map(([n, v, w, on, king], i) => {
+    const li = document.createElement("li"); li.style.setProperty("--c", SOUL[i]); li.style.setProperty("--w", w); li.className = [i === you && "me", w === best && w > 0 && "top", !on && "out", king && "king"].filter(Boolean).join(" ");
     li.append(Object.assign(document.createElement("span"), { textContent: n }), Object.assign(document.createElement("b"), { textContent: v }), document.createElement("i")); return li;
   }));
   $("clock").textContent = clock; $("clock").className = hot ? "hot" : "";

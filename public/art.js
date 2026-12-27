@@ -1,5 +1,5 @@
 // 絵: 影絵と、魂の色の霧。座標はゲームの単位（井戸の幅が360）
-export const C = { L: "#a9cbd9", R: "#e0523a", J: "#e0b84a", A: "#e6dfd0" }, SOUL = [C.L, C.J, C.R];
+export const C = { L: "#a9cbd9", R: "#e0523a", J: "#e0b84a", V: "#d583e0", A: "#e6dfd0" }, SOUL = [C.L, C.J, C.R, C.V];
 const INK = "#07080a", W = 360;
 const rgba = (h, a) => `rgba(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join()},${a})`;
 const seeded = (s) => { s = (Math.abs(Math.round(s * 13)) % 2147483646) + 1; const f = () => (s = (s * 16807) % 2147483647) / 2147483647; f(); f(); return (a, b) => a + f() * (b - a); };
@@ -105,7 +105,7 @@ export function title(g, H, time, lit) {
   g.fillStyle = f; g.fillRect(0, 0, W, H);
   walls.forEach((c) => { for (let q = -(TILE - (time * 0) % TILE); q < H; q += TILE) g.drawImage(c, 0, q, W, TILE); });
   horde(g, H - 92, H, time, W / 2, C.J);
-  if (lit) [["L", -46], ["J", 0], ["R", 46]].forEach(([k, dx], i) => flame(g, W / 2 + dx, H * lit + Math.sin(time * 1.3 + i * 2) * 5 - (k === "J" ? 12 : 0), 11, C[k], 0.35, time + i));
+  if (lit) [["L", -66], ["J", -22], ["R", 22], ["V", 66]].forEach(([k, dx], i) => flame(g, W / 2 + dx, H * lit + Math.sin(time * 1.3 + i * 2) * 5 - (i % 3 ? 12 : 0), 11, C[k], 0.35, time + i));
 }
 export function grain() {
   const c = sheet(160, 160), g = c.getContext("2d"), im = g.createImageData(160, 160);

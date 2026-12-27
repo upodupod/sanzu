@@ -1,7 +1,7 @@
 // 影踏み: 線で囲むと自分の土地になる。線を踏まれたら死に、土地は踏んだ相手のものになる。
 import { KAGE, glide } from "../public/shared.js";
 import { rng, r2 } from "./rng.js";
-const { N, SEC, RUSH } = KAGE, A = N * N, STARTS = [[16, 18], [N - 16, 18], [N / 2, N - 16]];
+const { N, SEC, RUSH } = KAGE, A = N * N, TRIO = [[16, 18], [N - 16, 18], [N / 2, N - 16]], QUAD = [[16, 16], [N - 16, N - 16], [N - 16, 16], [16, N - 16]];
 
 export class Kage {
   static id = "kage"; static fps = 30;
@@ -10,8 +10,8 @@ export class Kage {
     this.seats = seats; this.r = rng(seed); this.k = 0; this.left = SEC;
     this.own = new Uint8Array(A); this.tr = new Uint8Array(A); this.at = new Int32Array(A);
     this.dirty = new Set(); this.ev = []; this.orbs = []; this.nextOrb = 5;
-    const turn = Math.floor(this.r() * 3);
-    this.p = seats.map((_, i) => { const p = { i, kills: 0, deaths: 0, q: 0, qk: 0 }; this.spawn(p, STARTS[(i + turn) % 3]); return p; });
+    const S = seats.length > 3 ? QUAD : TRIO, turn = Math.floor(this.r() * S.length);
+    this.p = seats.map((_, i) => { const p = { i, kills: 0, deaths: 0, q: 0, qk: 0 }; this.spawn(p, S[(i + turn) % S.length]); return p; });
   }
   idx(x, y) { return Math.floor(y) * N + Math.floor(x); }
   set(c, v) { if (this.own[c] !== v) { this.own[c] = v; this.dirty.add(c); } }
@@ -46,9 +46,9 @@ export class Kage {
       for (let s = 1; s <= n && p.alive; s++) this.enter(p, x0 + ((p.x - x0) * s) / n, y0 + ((p.y - y0) * s) / n);
     }
     // 正面衝突: 自分の土地にいる側が勝つ
-    for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) {
+    for (let a = 0; a < this.p.length; a++) for (let b = a + 1; b < this.p.length; b++) {
       const p = this.p[a], q = this.p[b];
-      if (!q || !p.alive || !q.alive || p.safe > 0 || q.safe > 0 || Math.hypot(p.x - q.x, p.y - q.y) > 1.5) continue;
+      if (!p.alive || !q.alive || p.safe > 0 || q.safe > 0 || Math.hypot(p.x - q.x, p.y - q.y) > 1.5) continue;
       const ph = this.own[p.cell] === a + 1, qh = this.own[q.cell] === b + 1;
       if (ph && !qh) this.kill(q, p); else if (qh && !ph) this.kill(p, q); else { this.kill(p, null); this.kill(q, null); }
     }
@@ -89,7 +89,7 @@ export class Kage {
     this.ev.push(["cap", p.i, now[me] - before[me]]);
     for (const o of this.p) if (o !== p && o.alive && !now[o.i + 1]) this.kill(o, p);
   }
-  count() { const n = [0, 0, 0, 0]; for (let c = 0; c < A; c++) n[this.own[c]]++; return n; }
+  count() { const n = [0, 0, 0, 0, 0]; for (let c = 0; c < A; c++) n[this.own[c]]++; return n; }
   // 接続が切れた人は、土地を残して場から消える
   leave(p) { for (const c of p.path) if (this.tr[c] === p.i + 1) this.tr[c] = 0; p.path = []; p.alive = p.out = false; p.back = 1; }
   kill(v, by) {
