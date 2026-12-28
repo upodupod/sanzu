@@ -148,4 +148,4 @@ export const tama = {
   },
 };
 // 強さ。弱い、ふつう、強い。反応の間隔(秒)、弾を避けたがる度合い、必殺でよける確率、奥義の使いそびれ、棒立ちになる確率
-export const CPU = [{ slow: 0.5, wary: 0.12, nerve: 0, late: 0.35, lazy: 0.22 }, { slow: 0.3, wary: 0.45, nerve: 0.05, late: 1, lazy: 0 }, { slow: 0.1, wary: 0.7, nerve: 0.4, late: 1.6, lazy: 0, wise: 1.6, look: 6 }];
+export const CPU = [{ slow: 0.62, wary: 0.08, nerve: 0, late: 0.3, lazy: 0.3 }, { slow: 0.3, wary: 0.45, nerve: 0.05, late: 1, lazy: 0 }, { slow: 0.1, wary: 0.7, nerve: 0.4, late: 1.6, lazy: 0, wise: 1.6, look: 6 }];

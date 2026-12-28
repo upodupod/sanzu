@@ -108,8 +108,8 @@ test("魂撃ち: 3戦ごとの金の夜は、自分のリーダーの合体技�
 });
 test("魂撃ち: CPUは強さを上げるほど勝ち、頭の中で先を試しても本番には響かない", (t) => {
   const { g } = play(Tama, 3, 40, 3); assert.ok(g.f); g.f.ev = []; const was = JSON.stringify(g.f); g.dream(g.f.p[0], 1, 1); g.dream(g.f.p[1], null); assert.equal(JSON.stringify(g.f), was);
-  const up = (lo, hi) => { let w = 0; for (let s = 0; s < 12; s++) { const me = s % 2, g = Object.assign(new Tama({ seats: [0, 1].map((i) => ({ cpu: true, wit: i === me ? hi : lo })), seed: s * 41 + 9, goal: 5 }), bots.tama); for (let k = 0; k < 40000 && !g.over; k++) { g.drive(1 / 30); g.tick(1 / 30); } if (g.over?.win === me) w++; } return w; };
-  const a = up(0, 1), b = up(1, 2); t.diagnostic(`12戦中 弱いにふつうが${a}勝、ふつうに強いが${b}勝`); assert.ok(a >= 7 && b >= 7);
+  const up = (lo, hi) => { let w = 0; for (let s = 0; s < 30; s++) { const me = s % 2, g = Object.assign(new Tama({ seats: [0, 1].map((i) => ({ cpu: true, wit: i === me ? hi : lo })), seed: s * 41 + 9, goal: 5 }), bots.tama); for (let k = 0; k < 40000 && !g.over; k++) { g.drive(1 / 30); g.tick(1 / 30); } if (g.over?.win === me) w++; } return w; };
+  const a = up(0, 1), b = up(1, 2); t.diagnostic(`30試合中 弱いにふつうが${a}勝、ふつうに強いが${b}勝`); assert.ok(a >= 18 && b >= 18);
 });
 test("称号は1人に1つ、同じものは2人につかず、目立ったところから選ばれる", () => {
   const A = [9, 1, 1], B = [5, 6, 0], L = [["甲", (i) => A[i], 3], ["乙", (i) => B[i], 3], ["丙", () => 1, 1], ["丁", () => 1, 1]]; assert.deepEqual(honor(3, L, [0, 1, 2]), ["甲", "乙", "丙"]); assert.deepEqual(honor(3, L, [2, 1, 0]), ["甲", "乙", "丙"]);
