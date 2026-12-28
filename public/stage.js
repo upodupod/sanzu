@@ -46,7 +46,8 @@ addEventListener("pointermove", (e) => {
 });
 for (const t of ["pointerup", "pointercancel"]) addEventListener(t, (e) => { if (e.pointerId === finger) { finger = null; if (cur?.touch && st.hidden) return cur.touch(t === "pointerup" ? "up" : "cancel", ...spot(e)); st.hidden = true; cur?.stick(null); } });
 $("bomb").addEventListener("pointerdown", (e) => { e.preventDefault(); cur?.act?.(); });
+$("ougi").addEventListener("pointerdown", (e) => { e.preventDefault(); cur?.ult?.(); });
 // パソコンで遊ぶとき
-addEventListener("keydown", (e) => { if (!cur?.stick || e.repeat) return; if (KEYS[e.key]) { held = [e.key, ...held.filter((k) => k !== e.key)]; keys(); e.preventDefault(); } else if (e.key === " ") { cur.act?.(); e.preventDefault(); } });
+addEventListener("keydown", (e) => { if (!cur?.stick || e.repeat) return; if (KEYS[e.key]) { held = [e.key, ...held.filter((k) => k !== e.key)]; keys(); e.preventDefault(); } else if (e.key === "e" || e.key === "Enter") cur.ult?.(); else if (e.key === " ") { cur.act?.(); e.preventDefault(); } });
 addEventListener("keyup", (e) => { if (cur && held.includes(e.key)) { held = held.filter((k) => k !== e.key); keys(); } });
 function keys() { if (!held.length) return cur.stick(null); const v = held.reduce((a, k) => [a[0] + KEYS[k][0], a[1] + KEYS[k][1]], [0, 0]); if (v[0] || v[1]) cur.stick(v[0] * R, v[1] * R); }

@@ -3,11 +3,13 @@ export const GOAL = 5, R = 0.4, ORB = 1.25, SIZES = [{ name: "小", w: 11, h: 13
 export const STAGES = { haka: { name: "墓地", text: "墓に隠れられる" }, kawa: { name: "三途の川", text: "流れに乗ると、反対側へ出る" }, goku: { name: "地獄", text: "床から火柱がふき出す" } };
 // リーダー。role は武器、bars は射程・威力・動きの目安。act はボタンの名前、dash は [秒, 速さ]
 export const CLASS = {
-  gun: { name: "玉藻", role: "狐火", bars: [5, 3, 3], text: "離れた所から撃ち抜く", act: "突進", note: "弾をすり抜けて体当たり", hp: 108, spd: 4.5, rest: 2.1, want: 3.8, dash: [0.2, 15] },
-  kama: { name: "骸", role: "太刀", bars: [1, 5, 5], text: "ふところへ飛びこんで斬る", act: "斬込", note: "遠くまで一気に斬りこむ", hp: 120, spd: 4.9, rest: 2.6, want: 1.1, dash: [0.23, 18] },
-  bomb: { name: "羅刹", role: "爆弾", bars: [4, 5, 2], text: "壁の向こうまで投げて爆破", act: "爆風", note: "まわりを弾ごと吹き飛ばす", hp: 132, spd: 4.4, rest: 3.2, want: 4.4 },
-  rei: { name: "絡新婦", role: "子蜘蛛", bars: [4, 2, 3], text: "子蜘蛛の群れに襲わせる", act: "突撃", note: "子蜘蛛が一斉に突っこむ", hp: 104, spd: 4.5, rest: 4, want: 4.4 },
+  gun: { name: "玉藻", role: "狐火", bars: [5, 3, 3], text: "離れた所から撃ち抜く", act: "突進", note: "弾をすり抜けて体当たり", hp: 114, spd: 4.5, rest: 2.1, want: 3.8, dash: [0.2, 15], ult: ["九尾の狐火", "9つの狐火が追いかける"] },
+  kama: { name: "骸", role: "太刀", bars: [1, 5, 5], text: "ふところへ飛びこんで斬る", act: "斬込", note: "遠くまで一気に斬りこむ", hp: 120, spd: 4.9, rest: 2.6, want: 1.1, dash: [0.23, 18], ult: ["がしゃどくろ", "巨大な骨の刀で一直線に斬る"] },
+  bomb: { name: "羅刹", role: "爆弾", bars: [4, 5, 2], text: "壁の向こうまで投げて爆破", act: "爆風", note: "まわりを弾ごと吹き飛ばす", hp: 137, spd: 4.4, rest: 3.2, want: 4.4, ult: ["阿修羅連撃", "爆弾の雨を降らせる"] },
+  rei: { name: "絡新婦", role: "子蜘蛛", bars: [4, 2, 3], text: "子蜘蛛の群れに襲わせる", act: "突撃", note: "子蜘蛛が一斉に突っこむ", hp: 104, spd: 4.5, rest: 4, want: 4.4, ult: ["奈落の巣", "巨大な巣で足を止めて食らう"] },
 };
+// 奥義。need: たまるまでの傷の量(体力の倍率をかける)。戦をまたいで持ち越す。n: 数、d: 1発の傷(体力の倍率をかける)、T: 予告の秒
+export const ULT = { need: 215, back: 0.45, gun: { n: 9, d: 11.5, v: 6.6, h: 3.1 }, kama: { d: 58, T: 0.55, w: 1.35 }, bomb: { n: 14, d: 15.5, r: 1.25, T: 0.68 }, rei: { d: 13, r: 2.7, t: 3.4, arm: 0.4, men: 4 } };
 // 名前がそのまま説明になるようにする。max は重ねられる枚数、cls が無いものは全クラス共通
 const of = (cls, o) => Object.fromEntries(Object.entries(o).map(([k, [name, max]]) => [k, { name, max, cls }]));
 export const CARDS = {
@@ -29,9 +31,9 @@ export const pool = (cls) => Object.keys(CARDS).filter((k) => !CARDS[k].cls || C
 export function stats(cls, c) {
   const n = (k) => c[k] || 0, on = {}, K = CLASS[cls], fast = 0.79 ** n("haya"), dai = n("dai"); for (const k of combos(c)) on[k] = 1;
   const s = { ...on, cls, hp: K.hp + 35 * n("niku"), spd: K.spd * (1 + 0.15 * n("ashi")), rest: K.rest * 0.62 ** n("tame") * 0.9 ** n("ashi"), ch: 1 + n("tobi"), chi: n("chi"), doku: n("doku"), koori: n("koori"), wa: n("wa") ? 1 + n("wa") : 0, tate: n("tate"), mi: n("mi"), shots: 0, bounce: 0, home: 0, split: 0, nuke: 0, size: 0.17, v: 7.4, dmg: 0, men: 0 };
-  if (cls === "gun") Object.assign(s, { shots: 1 + n("futa"), cd: 0.72 * fast, dmg: 21 * (n("nuke") ? 1.12 : 1) * 1.3 ** dai * 0.72 ** n("futa"), size: 0.17 * 1.42 ** dai, v: 7.4 * 0.95 ** dai, bounce: 2 * n("hane"), home: n("oi") ? 0.7 + 0.55 * n("oi") : 0, split: n("ware") ? 3 + n("ware") : 0, nuke: n("nuke"), maki: n("maki") ? 6 + 4 * n("maki") : 0, kaeshi: n("kaeshi"), rest: s.rest * (n("kaeshi") ? 0.75 : 1), wild: n("hane") || n("oi") || n("nuke") || n("ware") });
-  if (cls === "kama") Object.assign(s, { cd: 0.78 * fast, dmg: 12.4 * (n("hiki") ? 1.1 : 1) * 1.18 ** dai, reach: 1.65 * 1.17 ** dai, size: 0.3 * 1.15 ** dai, v: 8.5, nami: n("nami"), mawa: n("mawa"), hajiki: n("hajiki"), nibai: n("nibai"), ikari: n("ikari"), hiki: n("hiki") });
-  if (cls === "bomb") Object.assign(s, { cd: 1.2 * fast, dmg: 28.5 * 1.12 ** dai, blast: 1.3 * 1.17 ** dai, kazu: 1 + n("kazu"), moe: n("moe"), ko: n("ko") ? 2 + n("ko") : 0, nido: n("nido"), hop: n("hop"), jirai: n("jirai"), fuku: n("fuku") });
+  if (cls === "gun") Object.assign(s, { shots: 1 + n("futa"), cd: 0.72 * fast, dmg: 22.4 * (n("nuke") ? 1.12 : 1) * 1.3 ** dai * 0.72 ** n("futa"), size: 0.17 * 1.42 ** dai, v: 7.4 * 0.95 ** dai, bounce: 2 * n("hane"), home: n("oi") ? 0.7 + 0.55 * n("oi") : 0, split: n("ware") ? 3 + n("ware") : 0, nuke: n("nuke"), maki: n("maki") ? 6 + 4 * n("maki") : 0, kaeshi: n("kaeshi"), rest: s.rest * (n("kaeshi") ? 0.75 : 1), wild: n("hane") || n("oi") || n("nuke") || n("ware") });
+  if (cls === "kama") Object.assign(s, { cd: 0.78 * fast, dmg: 11.8 * (n("hiki") ? 1.1 : 1) * 1.18 ** dai, reach: 1.65 * 1.17 ** dai, size: 0.3 * 1.15 ** dai, v: 8.5, nami: n("nami"), mawa: n("mawa"), hajiki: n("hajiki"), nibai: n("nibai"), ikari: n("ikari"), hiki: n("hiki") });
+  if (cls === "bomb") Object.assign(s, { cd: 1.2 * fast, dmg: 29.8 * 1.12 ** dai, blast: 1.3 * 1.17 ** dai, kazu: 1 + n("kazu"), moe: n("moe"), ko: n("ko") ? 2 + n("ko") : 0, nido: n("nido"), hop: n("hop"), jirai: n("jirai"), fuku: n("fuku") });
   if (cls === "rei") Object.assign(s, { cd: 9, men: 2 + n("fue") + (on.hyakki ? 3 : 0), mdmg: 6 * 0.86 ** n("fue") * 1.25 ** dai * (on.onibi ? 2 : 1) * (on.hyakki ? 0.8 : 1), mhp: 20 * 1.4 ** dai, msize: 1.15 ** dai, mcd: 0.62 * fast * 0.85 ** n("hashi"), mv: 5.1 * (1 + 0.28 * n("hashi") + 0.08 * n("haya")), back: 3 * 0.64 ** n("modo") * fast ** 0.6, uchi: n("uchi"), sude: n("sude"), mamo: n("mamo"), bai: n("bai") });
   return s;
 }
@@ -76,11 +78,11 @@ export function stride(p, dt, w) {
 }
 export function sees(w, a, b) { const d = far(a, b), n = Math.ceil(d / 0.25); for (let k = 1; k < n; k++) if (stone(w, a.x + ((b.x - a.x) * k) / n, a.y + ((b.y - a.y) * k) / n)) return false; return true; }
 
-// 傷の種類 kind 0:攻撃 1:毒 2:爆発 3:体当たり 4:霧 5:火柱
+// 傷の種類 kind 0:攻撃 1:毒 2:爆発 3:体当たり 4:霧 5:火柱 8:奥義
 export class Field {
-  constructor({ w = 11, h = 13, graves = [], river = null, hell = 0, who, spots, rnd = Math.random, hearts = true, tough = 1, king = -1 }) {
-    Object.assign(this, { W: w, H: h, g: new Set(graves.map(([x, y]) => y * w + x)), river, hell, r: rnd, hearts, king, t: 0, k: 0, ev: [], b: [], lobs: [], mines: [], pools: [], men: [], late: [], heart: null, nh: 6, id: 0, kills: who.map(() => 0), pts: who.map(() => 0), out: [] });
-    this.p = who.map(({ cls, cards }, i) => { const s = stats(cls, cards), [x, y] = spots[i]; s.hp = Math.round(s.hp * tough); return { i, s, x, y, a: null, f: Math.atan2(h / 2 - y, w / 2 - x), v: s.spd, max: s.hp, hp: s.hp, alive: true, dash: 0, dv: CLASS[cls].dash?.[1] || 0, rest: 0, ch: s.ch, cd: 0.5 + rnd() * 0.3, po: 0, pt: 0, pby: -1, cold: 0, ice: 0, inv: 0, mi: s.mi, sh: s.tate ? 1 : 0, st: 0, by: -1, at: -9, vx: 0, vy: 0, n: 0, nage: 1, ft: 0, hot: {}, born: 0, mine: 1.5, burn: -1 }; });
+  constructor({ w = 11, h = 13, graves = [], river = null, hell = 0, who, spots, rnd = Math.random, hearts = true, tough = 1, king = -1, ou = [] }) {
+    Object.assign(this, { W: w, H: h, g: new Set(graves.map(([x, y]) => y * w + x)), river, hell, r: rnd, hearts, king, tough, lanes: [], t: 0, k: 0, ev: [], b: [], lobs: [], mines: [], pools: [], men: [], late: [], heart: null, nh: 6, id: 0, kills: who.map(() => 0), pts: who.map(() => 0), out: [] });
+    this.p = who.map(({ cls, cards }, i) => { const s = stats(cls, cards), [x, y] = spots[i]; s.hp = Math.round(s.hp * tough); return { i, s, x, y, a: null, f: Math.atan2(h / 2 - y, w / 2 - x), v: s.spd, max: s.hp, hp: s.hp, alive: true, dash: 0, dv: CLASS[cls].dash?.[1] || 0, rest: 0, ch: s.ch, cd: 0.5 + rnd() * 0.3, po: 0, pt: 0, pby: -1, cold: 0, ice: 0, inv: 0, mi: s.mi, sh: s.tate ? 1 : 0, st: 0, by: -1, at: -9, vx: 0, vy: 0, n: 0, nage: 1, ft: 0, hot: {}, born: 0, mine: 1.5, burn: -1, ou: ou[i] || 0, ult: 0, uw: 0, ua: 0 }; });
     for (const f of this.p) for (let k = 0; k < f.s.men; k++) this.raise(f);
   }
   foes(i) { return this.p.filter((o) => o.i !== i && o.alive); }
@@ -95,7 +97,24 @@ export class Field {
     if (s.cls === "rei") { let n = s.men - this.men.filter((m) => m.by === i && m.life > 50).length; while (n-- > 0) this.raise(f); if (s.bai) for (let k = 0; k < s.men; k++) this.raise(f, 3.2); for (const m of this.men) if (m.by === i) { m.rush = 1.3; m.back = 0; m.cd = 0; } }
     return true;
   }
-  shoot(f, x, y, a, k, o = {}) { if (this.b.reduce((n, b) => n + (b.by === f.i), 0) >= 60) return; const s = f.s, b = { id: ++this.id, by: f.i, x, y, vx: Math.cos(a) * s.v, vy: Math.sin(a) * s.v, r: s.size, d: s.dmg * k, bo: s.bounce, nuke: s.nuke, life: 1.6 + 0.35 * s.bounce, kind: 0, ...o }; this.b.push(b); return b; }
+  // 奥義ボタン。ため切った時だけ出せる
+  burst(i) {
+    const f = this.p[i], U = ULT[f.s.cls], cls = f.s.cls; if (!f.alive || f.ou < 1) return false; f.ou = 0; f.inv = Math.max(f.inv, 0.3); this.say("ult", i); const T = this.near(i, f.x, f.y), a = T ? Math.atan2(T.y - f.y, T.x - f.x) : f.f;
+    if (cls === "kama") this.lanes.push({ by: i, x: f.x, y: f.y, a, w: U.w, t: 0, T: U.T }); else if (cls === "rei") { const [x, y] = T ? [T.x, T.y] : [f.x, f.y]; this.pools.push({ x, y, r: U.r, t: U.t, by: i, kind: 2 }); for (let k = 0; k < U.men; k++) { this.raise(f, 4); const m = this.men.at(-1), q = (k / U.men) * 6.28; if (m?.by === i) Object.assign(m, { x: Math.max(0.3, Math.min(this.W - 0.3, x + Math.cos(q) * 1.8)), y: Math.max(0.3, Math.min(this.H - 0.3, y + Math.sin(q) * 1.8)), rush: 0.9 }); } } else { f.ult = U.n; f.uw = 0; f.ua = a; } return true;
+  }
+  // 続けて出る奥義の、1発ずつ
+  spill(f, dt) {
+    const U = ULT[f.s.cls]; f.uw -= dt; while (f.ult > 0 && f.uw <= 0) {
+      const k = U.n - f.ult--; if (f.s.cls === "gun") { f.uw += 0.07; this.shoot(f, f.x, f.y, f.ua + Math.PI + (k - (U.n - 1) / 2) * 0.42, 1, { d: U.d * this.tough, r: 0.24, h: U.h, nuke: 1, ult: 1, kid: 1, bo: 0, life: 2.5, u0: 0.28, v: U.v }); }
+      else { f.uw += 0.1; const T = this.near(f.i, f.x, f.y); if (!T) { f.ult = 0; return; } const a = this.r() * 6.28, q = k % 3 ? 0.7 + this.r() * 1.6 : this.r() * 0.5; this.lob(f, f.x, f.y, T.x + Math.cos(a) * q, T.y + Math.sin(a) * q, 1, { d: U.d * this.tough, r: U.r, T: U.T, kid: 1, hop: 0, ult: 1 }); }
+    }
+  }
+  // 骸の奥義。予告の線のとおりに、壁も越えて斬る
+  reap(L) {
+    const f = this.p[L.by], c = Math.cos(L.a), n = Math.sin(L.a), hit = (o, q) => { const x = o.x - L.x, y = o.y - L.y; return x * c + y * n > -0.6 && Math.abs(y * c - x * n) < L.w + q; }; this.say("reap", L.by, L.x, L.y, L.a);
+    for (const o of this.foes(L.by)) if (o.dash <= 0 && hit(o, R * 0.6)) { this.touch(o, ULT.kama.d * this.tough, f, 8); const s = (o.y - L.y) * c - (o.x - L.x) * n < 0 ? -1 : 1; o.kx = -n * s * 9 + c * 4; o.ky = c * s * 9 + n * 4; } for (const m of [...this.men]) if (m.by !== L.by && !m.dead && hit(m, 0.1)) this.break(m, 60, L.by); for (const b of this.b) if (b.by !== L.by && !b.dead && hit(b, 0)) { b.dead = true; this.say("pop", b.x, b.y, b.by); }
+  }
+  shoot(f, x, y, a, k, o = {}) { if (this.b.reduce((n, b) => n + (b.by === f.i), 0) >= 60) return; const s = f.s, b = { id: ++this.id, by: f.i, x, y, vx: Math.cos(a) * (o.v || s.v), vy: Math.sin(a) * (o.v || s.v), r: s.size, d: s.dmg * k, bo: s.bounce, nuke: s.nuke, life: 1.6 + 0.35 * s.bounce, kind: 0, ...o }; this.b.push(b); return b; }
   volley(f, T, k) {
     const s = f.s, l = (far(T, f) / s.v) * this.r() * 0.95, a = Math.atan2(T.y + T.vy * l - f.y, T.x + T.vx * l - f.x);
     for (let n = 0; n < s.shots; n++) this.shoot(f, f.x, f.y, a + (n - (s.shots - 1) / 2) * 0.17, k); return a;
@@ -112,14 +131,14 @@ export class Field {
   // 爆弾を投げる。T 秒かけて (x, y) に落ちる
   lob(f, x0, y0, x, y, k, o = {}) { if (this.lobs.length > 60) return; x = Math.max(0.3, Math.min(this.W - 0.3, x)); y = Math.max(0.3, Math.min(this.H - 0.3, y)); this.lobs.push({ by: f.i, x0, y0, x, y, t: 0, T: 0.42 + Math.hypot(x - x0, y - y0) * 0.075, r: f.s.blast, d: f.s.dmg * k, hop: f.s.hop, ...o }); }
   land(b) {
-    const f = this.p[b.by], s = f.s; this.blast(b.x, b.y, b.r, b.d, f, 5);
+    const f = this.p[b.by], s = f.s; this.blast(b.x, b.y, b.r, b.d, f, 5, b.ult ? 8 : 2);
     if (s.moe && !b.kid) this.pools.push({ x: b.x, y: b.y, r: b.r * (s.umi ? 1.25 : 0.85), t: (1.3 + 0.7 * s.moe) * (s.umi ? 1.7 : 1), by: b.by, kind: 1 }); if (s.nido && !b.kid) this.late.push({ t: 0.4, x: b.x, y: b.y, r: b.r * 1.15, d: b.d * 0.6, by: b.by });
     if (s.ko && !b.kid && !b.jump) for (let k = 0; k < s.ko; k++) { const a = (k / s.ko) * Math.PI * 2 + this.r(); this.lob(f, b.x, b.y, b.x + Math.cos(a) * 1.6, b.y + Math.sin(a) * 1.6, 0.42, { kid: 1, hop: 0, r: b.r * 0.62, T: 0.34 }); }
     if (b.hop > 0 && !b.kid) { const d = Math.hypot(b.x - b.x0, b.y - b.y0) || 1; this.lob(f, b.x, b.y, b.x + ((b.x - b.x0) / d) * 1.9, b.y + ((b.y - b.y0) / d) * 1.9, 0.7, { hop: b.hop - 1, jump: 1, T: 0.36 }); }
   }
-  blast(x, y, q, d, f, v) {
+  blast(x, y, q, d, f, v, kind = 2) {
     this.say("blast", x, y, q, f.i); const c = { x, y };
-    for (const o of this.foes(f.i)) if (o.dash <= 0 && far(o, c) < q + R * 0.7) { this.touch(o, d, f, 2); this.push(o, c, 99, v); }
+    for (const o of this.foes(f.i)) if (o.dash <= 0 && far(o, c) < q + R * 0.7) { this.touch(o, d, f, kind); this.push(o, c, 99, v); }
     for (const m of [...this.men]) if (m.by !== f.i && !m.dead && far(m, c) < q + 0.2) this.break(m, d, f.i);
     if (f.s.kiri) { this.pools.push({ x, y, r: q * 0.95, t: 1.7, by: f.i, kind: 0 }); if (this.pools.length > 30) this.pools.shift(); }
   }
@@ -145,13 +164,13 @@ export class Field {
     if (!o.alive || o.inv > 0) return false; const f = this.p[by];
     if (o.sh > 0 && kind !== 1 && kind !== 4) { o.sh = 0; o.st = 7.5 - 2.5 * o.s.tate; this.say("guard", o.i); return false; }
     if (o.s.mamo && kind !== 4) d *= 1 - Math.min(0.42, 0.07 * this.men.reduce((n, m) => n + (m.by === o.i && !m.dead), 0)); d = Math.max(1, Math.round(d)); o.hp -= d;
-    if (f && by !== o.i) { o.by = by; o.at = this.t; if (f.alive && f.s.chi && kind !== 1) f.hp = Math.min(f.max, f.hp + d * 0.22 * f.s.chi * (f.s.oni && f.hp < f.max * 0.45 ? 3 : 1)); }
+    if (f && by !== o.i) { o.by = by; o.at = this.t; const n = d / (ULT.need * this.tough); if (kind !== 8) f.ou = Math.min(1, f.ou + n); o.ou = Math.min(1, o.ou + n * ULT.back); if (f.alive && f.s.chi && kind !== 1) f.hp = Math.min(f.max, f.hp + d * 0.22 * f.s.chi * (f.s.oni && f.hp < f.max * 0.45 ? 3 : 1)); }
     this.say("hit", o.i, d, by, kind); if (o.hp > 0) return true;
     if (o.mi > 0) { o.mi--; o.hp = o.max * 0.33; o.inv = 1.2; o.po = 0; for (const q of this.foes(o.i)) this.push(q, o, 3, 9); this.say("live", o.i); return false; }
     o.alive = false; o.hp = 0; const k = this.t - o.at < 6 ? o.by : -1; if (k >= 0) { this.kills[k]++; this.pts[k] += o.i === this.king ? 2 : 1; } this.out.push(o.i); this.say("die", o.i, k, o.x, o.y, kind); return true;
   }
   push(o, from, max, v) { const dx = o.x - from.x, dy = o.y - from.y, d = Math.hypot(dx, dy) || 1; if (d < max) { o.kx = (dx / d) * v; o.ky = (dy / d) * v; } }
-  taint(o, s, by, k = 1) { if (o.inv > 0) return; if (s.doku) { o.po = Math.min(12, o.po + s.doku * 1.5 * k); o.pby = by; } if (s.koori) o.cold = Math.min(1.8, o.cold + 0.8 * s.koori * k); }
+  taint(o, s, by, k = 1) { if (o.inv > 0) return; if (s.doku) { o.po = Math.min(12, o.po + s.doku * (s.cls === "bomb" ? 2.2 : 1.5) * k); o.pby = by; } if (s.koori) o.cold = Math.min(1.8, o.cold + 0.8 * s.koori * k); }
   pop(b, o) { b.dead = true; this.say("pop", b.x, b.y, b.by); const s = this.p[b.by].s; if (s.split && !b.kid) this.shatter(b, s.split, o?.i); }
   shatter(b, n, skip) { const s = this.p[b.by].s, a = Math.atan2(b.vy, b.vx); for (let k = 0; k < n; k++) this.shoot(this.p[b.by], b.x, b.y, a + ((k + 0.5) / n) * Math.PI * 2, 0.55, { kid: 1, life: 0.7, r: b.r * 0.78, skip, bo: Math.min(1, s.bounce) }); }
   // クラスごとの、勝手に出る攻撃
@@ -181,21 +200,22 @@ export class Field {
       if (s.wa) { const O = orbs(f, this.t, s.wa); for (const o of this.foes(f.i)) if (o.dash <= 0 && !(f.hot[o.i] > this.t) && O.some(([x, y]) => Math.hypot(o.x - x, o.y - y) < R + 0.26)) { f.hot[o.i] = this.t + 0.4; this.touch(o, 9, f, 0); } for (const m of this.men) if (m.by !== f.i && O.some(([x, y]) => Math.hypot(m.x - x, m.y - y) < 0.4)) this.break(m, 6, f.i);
         if (s.nage && (f.nage -= dt) <= 0) { const T = this.near(f.i, f.x, f.y); if (T) { f.nage = 1.3; for (const [x, y] of O) if (!shut(this, x, y)) this.shoot(f, x, y, Math.atan2(T.y - y, T.x - x), 0.6); } } }
       if (s.jirai && (f.mine -= dt) <= 0 && Math.hypot(f.vx, f.vy) > 1) { f.mine = 3.6 / s.jirai; for (let k = 0; k < (s.hara ? 3 : 1); k++) { const a = k * 2.1 + this.r(), q = s.hara ? 0.75 : 0; this.mines.push({ by: f.i, x: Math.max(0.3, Math.min(this.W - 0.3, f.x + Math.cos(a) * q)), y: Math.max(0.3, Math.min(this.H - 0.3, f.y + Math.sin(a) * q)), t: 0 }); } const L = this.mines.filter((m) => m.by === f.i); if (L.length > (s.hara ? 15 : 6)) this.mines.splice(this.mines.indexOf(L[0]), 1); }
-      this.attack(f, dt);
+      if (f.ult) this.spill(f, dt); this.attack(f, dt);
     }
+    for (const L of this.lanes) { const was = L.t < L.T; L.t += dt; if (was && L.t >= L.T) this.reap(L); } this.lanes = this.lanes.filter((L) => L.t < L.T + 0.4);
     this.herd(dt); if (fire.length) for (const m of this.men) if (fire.some(([x, y, r]) => Math.hypot(m.x - x, m.y - y) < r)) this.break(m, 1.5, -1);
     for (const b of [...this.lobs]) if ((b.t += dt) >= b.T) { b.dead = true; this.land(b); } this.lobs = this.lobs.filter((b) => !b.dead);
     for (const b of [...this.late]) if ((b.t -= dt) <= 0) { b.dead = true; this.blast(b.x, b.y, b.r, b.d, this.p[b.by], 4); } this.late = this.late.filter((b) => !b.dead);
     for (const m of [...this.mines]) { m.t += dt; if (m.t > 16) m.dead = true; else if (m.t > 0.7 && this.foes(m.by).some((o) => o.dash <= 0 && far(o, m) < 0.8)) { m.dead = true; this.blast(m.x, m.y, 1.2, 27, this.p[m.by], 6); } } this.mines = this.mines.filter((m) => !m.dead && this.p[m.by].alive);
     for (const b of [...this.b]) {
       if (b.dead) continue; const s = this.p[b.by].s; b.life -= dt;
-      if (s.home && !b.kid) { const T = this.near(b.by, b.x, b.y); if (T && far(T, b) < 6.5) { const a = Math.atan2(b.vy, b.vx), d = turn(Math.atan2(T.y - b.y, T.x - b.x) - a), n = a + Math.max(-s.home * dt, Math.min(s.home * dt, d)), v = Math.hypot(b.vx, b.vy); b.vx = Math.cos(n) * v; b.vy = Math.sin(n) * v; } }
+      const home = b.h || (b.kid ? 0 : s.home); if (home && !((b.u0 -= dt) > 0)) { const T = this.near(b.by, b.x, b.y); if (T && far(T, b) < (b.h ? 30 : 6.5)) { const a = Math.atan2(b.vy, b.vx), d = turn(Math.atan2(T.y - b.y, T.x - b.x) - a), n = a + Math.max(-home * dt, Math.min(home * dt, d)), v = Math.hypot(b.vx, b.vy); b.vx = Math.cos(n) * v; b.vy = Math.sin(n) * v; } }
       const hit = fly(b, dt, this); if (hit === 1) { this.say("ping", b.x, b.y, b.by); if (s.hanabi && !b.kid) this.shatter(b, 4); b.skip = undefined; } if (hit === 2 || b.life <= 0) { this.pop(b); continue; }
-      for (const o of this.p) { if (!o.alive || o.i === b.by || o.i === b.skip) continue; const d = far(o, b); if (o.dash > 0) { if (o.s.kaeshi && d < 1.35) { Object.assign(b, { by: o.i, vx: b.vx * -1.25, vy: b.vy * -1.25, life: 1.4, skip: undefined }); this.say("take", o.i); break; } continue; } if (o.inv > 0 || d > R * 0.92 + b.r) continue; this.touch(o, b.d, this.p[b.by], 0, b.kind || b.kid ? 0.5 : 1); if (b.kind) b.skip = o.i; else this.pop(b, o); break; }
+      for (const o of this.p) { if (!o.alive || o.i === b.by || o.i === b.skip) continue; const d = far(o, b); if (o.dash > 0) { if (o.s.kaeshi && d < 1.35) { Object.assign(b, { by: o.i, vx: b.vx * -1.25, vy: b.vy * -1.25, life: 1.4, skip: undefined }); this.say("take", o.i); break; } continue; } if (o.inv > 0 || d > R * 0.92 + b.r) continue; this.touch(o, b.d, this.p[b.by], b.ult ? 8 : 0, b.kind || b.kid ? 0.5 : 1); if (b.kind) b.skip = o.i; else this.pop(b, o); break; }
       if (!b.dead) for (const m of this.men) if (m.by !== b.by && !m.dead && far(m, b) < 0.28 * this.p[m.by].s.msize + b.r) { this.break(m, b.d, b.by); if (!b.kind) this.pop(b); break; }
     }
     this.b = this.b.filter((b) => !b.dead);
-    this.pools = this.pools.filter((c) => (c.t -= dt) > 0); if (this.k % 12 === 0) for (const o of this.p) if (o.alive && o.dash <= 0) for (const kind of [0, 1]) { const c = this.pools.find((q) => q.by !== o.i && q.kind === kind && far(q, o) < q.r + 0.15); if (!c) continue; if (kind) this.touch(o, 5, this.p[c.by], 0, 0.3); else { o.po = Math.min(12, o.po + 1.4); o.pby = c.by; } }
+    this.pools = this.pools.filter((c) => (c.t -= dt) > 0); if (this.k % 12 === 0) for (const o of this.p) if (o.alive && o.dash <= 0) for (const kind of [0, 1, 2]) { const c = this.pools.find((q) => q.by !== o.i && q.kind === kind && far(q, o) < q.r + 0.15 && (kind < 2 || q.t < ULT.rei.t - ULT.rei.arm)); if (!c) continue; if (kind === 2) { this.touch(o, ULT.rei.d * this.tough, this.p[c.by], 8, 0.3); o.cold = Math.max(o.cold, 0.55); } else if (kind) this.touch(o, 5, this.p[c.by], 0, 0.3); else { o.po = Math.min(12, o.po + 1.4); o.pby = c.by; } }
     if (this.hearts) { if (!this.heart && this.t > this.nh) for (let k = 0; k < 30; k++) { const x = 2 + this.r() * (this.W - 4), y = 3 + this.r() * (this.H - 6); if (shut(this, x, y) || inRiver(this, y) || [...this.g].some((c) => Math.hypot((c % this.W) + 0.5 - x, Math.floor(c / this.W) + 0.5 - y) < 1.1)) continue; this.heart = { x, y }; break; }
       if (this.heart) for (const f of this.p) if (f.alive && far(f, this.heart) < 0.8) { f.hp = Math.min(f.max, f.hp + 30); this.say("heart", f.i); this.heart = null; this.nh = this.t + 6; break; } }
   }

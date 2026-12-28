@@ -8,13 +8,13 @@ export class Tama {
   static id = "tama"; static fps = 30;
   wait = 0.1; over = null;
   constructor({ seats, seed, goal = GOAL, size = 0, stage = "rand" }) {
-    Object.assign(this, { seats, goal, size, pickStage: stage, r: rng(seed), n: 0, k: 0, bag: [], king: -1, won: null, f: null, stage: null }); this.c = seats.map(() => ({})); this.cls = seats.map(() => null); this.sc = seats.map(() => 0); this.ks = seats.map(() => 0); this.u = seats.map(() => ({ q: 0, qk: 0, picks: 0, offer: [], got: [] })); this.to("class", CHOOSE);
+    Object.assign(this, { seats, goal, size, pickStage: stage, r: rng(seed), n: 0, k: 0, bag: [], king: -1, won: null, f: null, stage: null }); this.c = seats.map(() => ({})); this.cls = seats.map(() => null); this.sc = seats.map(() => 0); this.ks = seats.map(() => 0); this.ou = seats.map(() => 0); this.u = seats.map(() => ({ q: 0, qk: 0, picks: 0, offer: [], got: [] })); this.to("class", CHOOSE);
   }
   setup() {
     this.n++; if (!this.bag.length) this.bag = this.mix(PLACES); this.stage = STAGES[this.pickStage] ? this.pickStage : this.bag.pop(); this.m = place(this.stage, this.size, this.seats.length, this.r); const S = spots(this.seats.length, this.m.w, this.m.h);
     // 賞金首: ひとりだけ先頭の人。倒すと2点
     const top = Math.max(...this.sc), L = this.sc.flatMap((n, i) => (n === top ? [i] : [])); this.king = top > 0 && L.length === 1 ? L[0] : -1;
-    this.f = new Field({ ...this.m, who: this.cls.map((cls, i) => ({ cls, cards: this.c[i] })), spots: this.seats.map((_, i) => S[(i + this.n) % S.length]), rnd: this.r, king: this.king, tough: (this.seats.length === 2 ? 1.75 : 1.4) * (1 + LONG * Math.max(0, this.n - 5)) }); this.won = null; this.to("ready", this.n === 1 ? 4.3 : 2.4);
+    this.f = new Field({ ...this.m, who: this.cls.map((cls, i) => ({ cls, cards: this.c[i] })), spots: this.seats.map((_, i) => S[(i + this.n) % S.length]), rnd: this.r, king: this.king, ou: this.ou, tough: (this.seats.length === 2 ? 1.75 : 1.4) * (1 + LONG * Math.max(0, this.n - 5)) }); this.won = null; this.to("ready", this.n === 1 ? 4.3 : 2.4);
   }
   mix(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   to(ph, t) { this.ph = ph; this.t = t; this.v = (this.v || 0) + 1; }
@@ -30,7 +30,7 @@ export class Tama {
     const u = this.u[i];
     if (m.t === "cls" && this.ph === "class" && Object.hasOwn(CLASS, m.c) && this.cls[i] !== m.c) { this.cls[i] = m.c; this.v++; }
     else if (m.t === "pick" && this.ph === "pick" && u.picks > 0 && u.offer[m.n | 0]) { const k = u.offer[m.n | 0]; this.c[i][k] = (this.c[i][k] || 0) + 1; u.got.push(k); u.picks--; u.offer = u.picks ? this.deal(i) : []; if (!u.offer.length) u.picks = 0; this.v++; }
-    else if ((m.t === "mv" || m.t === "dash") && this.f) { const f = this.f.p[i]; u.q = m.q | 0; u.qk = 0; if (m.t === "mv") f.a = Number.isFinite(m.a) ? m.a : null; else if (this.ph === "fight") this.f.rush(i); }
+    else if ((m.t === "mv" || m.t === "dash" || m.t === "ult") && this.f) { const f = this.f.p[i]; u.q = m.q | 0; u.qk = 0; if (m.t === "mv") f.a = Number.isFinite(m.a) ? m.a : null; else if (this.ph === "fight") m.t === "ult" ? this.f.burst(i) : this.f.rush(i); }
   }
   tick(dt) {
     if (this.over) return; this.k++; for (const u of this.u) u.qk++; this.t -= dt;
@@ -50,7 +50,7 @@ export class Tama {
     const top = this.top(), live = f.p.filter((p) => p.alive);
     if (this.ph === "fight") { if (top >= 0) { this.won = top; this.to("end", 2.6); } else if (live.length <= 1) { this.won = live[0]?.i ?? -1; this.to("end", 2.6); } }
     else { if (hit && was < 0) { this.won = top >= 0 ? top : live[0]?.i ?? -1; if (top >= 0) this.t = Math.max(this.t, 1.4); }
-      if (this.t <= 0) { f.kills.forEach((n, i) => (this.ks[i] += n)); if (top >= 0) return this.finish(); this.u.forEach((u, i) => { u.two = !f.kills[i]; u.got = []; u.offer = this.deal(i); u.picks = u.offer.length ? (u.two ? 2 : 1) : 0; }); this.to("pick", PICK); } }
+      if (this.t <= 0) { f.kills.forEach((n, i) => (this.ks[i] += n)); this.ou = f.p.map((p) => p.ou); if (top >= 0) return this.finish(); this.u.forEach((u, i) => { u.two = !f.kills[i]; u.got = []; u.offer = this.deal(i); u.picks = u.offer.length ? (u.two ? 2 : 1) : 0; }); this.to("pick", PICK); } }
   }
   // 決めた点数に届いた人。同時なら、点の多い人、生き残っている人の順
   top() { const L = this.sc.flatMap((n, i) => (n >= this.goal ? [i] : [])); return L.length ? L.sort((a, b) => this.sc[b] - this.sc[a] || this.f.p[b].alive - this.f.p[a].alive)[0] : -1; }
@@ -60,10 +60,10 @@ export class Tama {
   intro() { this.v++; return { r: this.round() }; }
   shot() {
     const f = this.f, i5 = (n) => Math.round(n * 50), o = { k: this.k, l: r2(this.t) }; if (this.v !== this.sent) { this.sent = this.v; o.r = this.round(); } if (!f) return o;
-    Object.assign(o, { s: r2(f.t), z: this.ph === "fight" ? 1 : this.ph === "end" ? this.z : 0, p: f.p.map((p) => [r2(p.x), r2(p.y), r2(p.f), p.a === null ? 0 : 1, Math.ceil(p.hp), p.alive ? 1 : 0, p.dash > 0 ? 1 : 0, Math.ceil(p.po), p.slow || 0, p.inv > 0 ? 1 : 0, p.max, p.sh, p.ch, r2(Math.max(0, p.rest))]) });
+    Object.assign(o, { s: r2(f.t), z: this.ph === "fight" ? 1 : this.ph === "end" ? this.z : 0, p: f.p.map((p) => [r2(p.x), r2(p.y), r2(p.f), p.a === null ? 0 : 1, Math.ceil(p.hp), p.alive ? 1 : 0, p.dash > 0 ? 1 : 0, Math.ceil(p.po), p.slow || 0, p.inv > 0 ? 1 : 0, p.max, p.sh, p.ch, r2(Math.max(0, p.rest)), r2(p.ou)]) });
     if (this.k % 2 === 0 || this.ph !== "fight") {
-      o.b = f.b.flatMap((b) => [b.id, i5(b.x), i5(b.y), Math.round(b.vx * 10), Math.round(b.vy * 10), i5(b.r), b.by + (b.bo > 0 ? 4 : 0) + (b.kind ? 8 : 0)]); if (f.men.length) o.m = f.men.flatMap((m) => [m.id, i5(m.x), i5(m.y), m.by + (m.rush > 0 ? 4 : 0)]);
-      if (f.lobs.length) o.g = f.lobs.map((b) => [b.by, r2(b.x0), r2(b.y0), r2(b.x), r2(b.y), r2(b.t), r2(b.T), r2(b.r)]); if (f.mines.length) o.w = f.mines.map((m) => [m.by, r2(m.x), r2(m.y), m.t > 0.7 ? 1 : 0]); if (f.pools.length) o.c = f.pools.map((c) => [r2(c.x), r2(c.y), r2(c.r), r2(c.t), c.by, c.kind]); if (f.heart) o.h = [r2(f.heart.x), r2(f.heart.y)]; o.a = 1; // a: 場にあるものが全部入っている回
+      o.b = f.b.flatMap((b) => [b.id, i5(b.x), i5(b.y), Math.round(b.vx * 10), Math.round(b.vy * 10), i5(b.r), b.by + (b.bo > 0 ? 4 : 0) + (b.kind ? 8 : 0) + (b.ult ? 16 : 0)]); if (f.men.length) o.m = f.men.flatMap((m) => [m.id, i5(m.x), i5(m.y), m.by + (m.rush > 0 ? 4 : 0)]);
+      if (f.lobs.length) o.g = f.lobs.map((b) => [b.by, r2(b.x0), r2(b.y0), r2(b.x), r2(b.y), r2(b.t), r2(b.T), r2(b.r), b.ult ? 1 : 0]); if (f.mines.length) o.w = f.mines.map((m) => [m.by, r2(m.x), r2(m.y), m.t > 0.7 ? 1 : 0]); if (f.pools.length) o.c = f.pools.map((c) => [r2(c.x), r2(c.y), r2(c.r), r2(c.t), c.by, c.kind]); if (f.lanes.length) o.n = f.lanes.map((L) => [L.by, r2(L.x), r2(L.y), r2(L.a), r2(L.t), L.T, L.w]); if (f.heart) o.h = [r2(f.heart.x), r2(f.heart.y)]; o.a = 1; // a: 場にあるものが全部入っている回
     }
     if (f.ev.length) { o.e = f.ev.map((e) => e.map((q) => (typeof q === "number" ? r2(q) : q))); f.ev = []; } return o;
   }

@@ -2,7 +2,7 @@
 import { CARDS, HAND, LEADER, MOON, RELIC, cost, fresh, live, mock, moon, ops, swap, tell } from "./kenka-core.js";
 import { Fighter, face } from "./leaders.js";
 import { plate, icon, charm, RAINBOW, TONE } from "./kenka-card.js";
-import { Select, Versus, Champion, shout, den, rush, poster } from "./arena.js";
+import { Select, Versus, Champion, shout, den, rush, poster, cutin as band } from "./arena.js";
 import { INK, RED, GOLD, text, slab, star, dark, ease, pop, frame, blot, stroke, halftone } from "./punk.js";
 import { SOUL } from "./art.js";
 import { start, stop } from "./stage.js";
@@ -112,7 +112,7 @@ export function kenka(io) {
     if (ko) { if (ko.t > 0.1) shout(g, W, H, ko.t - 0.1, 1, "K.O.", { y: 0.42, px: 150 }); if (ko.t > 1.12) shout(g, W, H, ko.t - 1.12, 1.6, ko.w ? "敗北" : "勝利", { y: 0.42, px: 120, band: ko.w ? "#3a262e" : RED, sub: `${r.wins[0]} 対 ${r.wins[1]}　先に${r.goal}勝` }); }
   }
   // 極の札と奥義の割りこみ。操作は止めない
-  function cutin(g) { const { i, t: q, name, ult } = cut, a = ease(q / 0.12), b = ease((q - 0.62) / 0.16), y = H * 0.36, h = 118, q2 = leadOf(i), dir = i ? -1 : 1; g.save(); g.translate(dir * (b - (1 - a)) * W * 1.1, 0); const band = new Path2D(`M-60 ${y + 26} L${W + 60} ${y - 26} L${W + 60} ${y + h - 26} L-60 ${y + h + 26}Z`); g.save(); g.clip(band); g.fillStyle = q2.col; g.fillRect(-60, y - 40, W + 120, h + 80); g.globalAlpha = 0.6; g.drawImage(halftone(INK, 13), -20, y - 40, W + 60, h + 80); g.globalAlpha = 1; rush(g, W, H, q * 3, "#fff", 20, -0.13 * dir); const c = face(q2.id, 190, 150, 1.05); g.save(); g.translate(i ? W - 92 : 92, y + h / 2 + 4); g.scale(i ? -1 : 1, 1); g.drawImage(c, -95 + q * 14, -75, 190, 150); g.restore(); g.restore(); g.lineWidth = 6; g.strokeStyle = "#fff"; g.stroke(band); g.save(); g.translate(i ? 18 : W - 18, y + h / 2 + 14); g.rotate(-0.13); text(g, ult ? "奥義" : "極", 0, -34, 22, INK, { al: i ? "left" : "right", rim: "#fff", w: 0.3 }); text(g, name, 0, 10, 46, "#fff", { al: i ? "left" : "right", rim: INK, w: 0.22, max: W * 0.56 }); g.restore(); g.restore(); }
+  const cutin = (g) => band(g, W, H, { t: cut.t, side: cut.i, lead: leadOf(cut.i), name: cut.name, label: cut.ult ? "奥義" : "極" });
   // 手札と、下の道具
   function table(g, dt, d, card, can, after) {
     const q = d.sd[0], on = r.ph === "play" && !q.done, y = H - 204; // 気
