@@ -1,3 +1,4 @@
+import { cover } from "./cover.js";
 import { C, KIN, SOUL } from "./art.js";
 import { scene, dress, blot, stroke, halftone, INK, RED } from "./punk.js";
 import { faceNode, tempo } from "./leaders.js";
@@ -16,12 +17,12 @@ import * as how from "./howto.js";
 const $ = (id) => document.getElementById(id);
 const store = (s, k, v) => { try { return v === undefined ? s.getItem(k) : s.setItem(k, v); } catch { return null; } };
 const GAMES = [
-  { id: "tama", el: "play", name: "魂撃ち", mark: "撃", desc: "リーダーを選んで撃ち合う。1戦ごとに強くなる。4人なら2\u2060対\u20602\u2060も。" },
-  { id: "kenka", el: "play", name: "喧嘩札", mark: "殴", max: 2, unit: "勝", top: 5, desc: "攻めと守りの札で殴り合う1対1。札を集めて自分の戦い方を作る。" },
-  { id: "hajiki", el: "play", name: "奈落はじき", mark: "落", desc: "引っぱって飛ばし、相手を奈落へ突き落とす。" },
-  { id: "wana", el: "play", name: "罠の道", mark: "罠", desc: "全員で罠を置いた道を、いっせいに走りぬける。" },
-  { id: "kage", el: "play", name: "影踏み", mark: "影", desc: "線で囲んで土地を奪い合う。100秒で広かった人の勝ち。" },
-  { id: "doku", el: "doku", name: "毒杯", mark: "毒", desc: "札で嘘をつき、見抜き合う。負けたら毒かもしれない杯を飲む。" },
+  { id: "tama", el: "play", name: "魂撃ち", desc: "動き回って撃ち合う。1戦ごとに強くなる。" },
+  { id: "kenka", el: "play", name: "喧嘩札", max: 2, unit: "勝", top: 5, desc: "攻めと守りの札で殴り合う。山札を育てて勝つ。" },
+  { id: "hajiki", el: "play", name: "奈落はじき", desc: "引っぱって飛ばし、相手を奈落へ突き落とす。" },
+  { id: "wana", el: "play", name: "罠の道", desc: "全員で罠を置いた道を、いっせいに走りぬける。" },
+  { id: "kage", el: "play", name: "影踏み", desc: "線で囲んで土地を奪い合う。100秒勝負。" },
+  { id: "doku", el: "doku", name: "毒杯", desc: "札で嘘をつき、見抜き合う。負けたら杯を飲む。" },
 ];
 
 let ws, code = null, room = { players: [], cast: [], you: 0, seat: -1, phase: "lobby" }, tries = 0, pick = "tama", screen = "", lock;
@@ -93,7 +94,9 @@ function on(m) {
   else if (m.t === "s") mods[now]?.snap(m);
   else if (m.t === "over" && now) { mods[now].over(m); result(m); }
 }
+let inked = false; // 札の絵には筆文字が入るので、書体が届いたら1回だけ描き直す
 function render() {
+  if (!inked) { inked = true; Promise.all([document.fonts?.load("20px Fude", "天"), document.fonts?.load("20px Fude", "3")]).then(() => room && !$("lobby").hidden && render(), () => {}); }
   const gone = room.players.filter((p) => !p.on).map((p) => p.name);
   veil(room.paused && gone.length ? `${gone.join("と")}の接続が切れました\n戻るのを待っています` : "");
   if (room.phase !== "teach") shutHow();
@@ -106,10 +109,10 @@ function render() {
     if (p && !p.cpu) li.append(p.name, ...(p.wins ? [small(`${p.wins}勝`)] : [])); else { const b = Object.assign(document.createElement("button"), { type: "button", textContent: p ? p.name : "CPUを" }); if (!p) b.append(document.createElement("wbr"), "入れる"); b.onclick = () => { snd.wake(); snd.tick(); send({ t: "cpu", on: !p, n: i }); }; if (p) b.append(small("外す")); li.append(b); } return li;
   }));
   const q = GAMES.find((q) => q.id === pick), people = room.players.filter((p) => !p.cpu).length;
-  $("games").replaceChildren(...GAMES.map((q) => {
+  $("games").replaceChildren(...GAMES.map((q, k) => {
     const b = document.createElement("button"), add = (t, s) => b.append(Object.assign(document.createElement(t), { textContent: s })); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", q.id === pick);
-    add("em", q.mark); add("b", q.name); add("p", q.desc); if (q.max) add("i", `${q.max}人用`); b.onclick = () => { if (pick !== q.id) { snd.wake(); snd.card(); } pick = q.id; render(); }; return b;
-  })); const goal = room.goals[pick]; $("opts").hidden = !goal; $("stage").hidden = $("size").hidden = pick !== "tama"; $("duo").hidden = pick !== "tama" || n !== 4; $("wit").hidden = !["tama", "kenka"].includes(pick) || people === n; $("goalN").textContent = `${goal}${q.unit || "点"}`; $("less").disabled = goal <= 1; $("more").disabled = goal >= (q.top || 20);
+    if (k < 2) { b.className = "big"; b.append(cover(q.id, 176, 116)); } add("b", q.name); if (q.max) add("i", `${q.max}人用`); b.onclick = () => { if (pick !== q.id) { snd.wake(); snd.card(); } pick = q.id; render(); }; return b;
+  }), Object.assign(document.createElement("p"), { textContent: q.desc })); const goal = room.goals[pick]; $("opts").hidden = !goal; $("stage").hidden = $("size").hidden = pick !== "tama"; $("duo").hidden = pick !== "tama" || n !== 4; $("wit").hidden = !["tama", "kenka"].includes(pick) || people === n; $("goalN").textContent = `${goal}${q.unit || "点"}`; $("less").disabled = goal <= 1; $("more").disabled = goal >= (q.top || 20);
   seg("stage", [["rand", "ランダム"], ...Object.entries(STAGES).map(([k, s]) => [k, s.name])], room.stage); seg("size", SIZES.map((s, k) => [k, s.name]), room.size); seg("wit", [[0, "弱い"], [1, "ふつう"], [2, "強い"]], room.wit);
   // 2対2: 相棒を名前で選ぶ。だれの画面でも、自分の相棒が選ばれて見える(duo は先頭の人の相棒の席。席の番号どうしの排他的論理和で組が決まる)
   if (n === 4) seg("duo", [[0, "なし"], ...room.players.flatMap((p, i) => (i === room.you ? [] : [[i ^ room.you, p.name]]))], room.duo);
