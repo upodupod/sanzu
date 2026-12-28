@@ -7,7 +7,7 @@ import { apart } from "../public/skin.js";
 const GOLD = 3, PICK = 20, CHOOSE = 30, KINDS = Object.keys(CLASS), PLACES = Object.keys(STAGES);
 const LONG = 0.3; // 6戦目から1戦ごとに増える体力の割合。力が重なっても一瞬で終わらないように
 // 人数で変わる有利不利を、命と攻撃の量でならす。大勢だと、近づいて戦う骸は囲まれ、まとめて当てる羅刹は得をする
-const CROWD = { 2: { bomb: 1.03, kama: 0.98 }, 3: { kama: 1.06, gun: 1.01, rei: 0.97, bomb: 0.98 }, 4: { kama: 1.04, gun: 1.02, rei: 0.98 }, duo: { kama: 0.86, gun: 1.1, bomb: 1.06, rei: 1.04 } };
+const CROWD = { 2: { bomb: 1.09, kama: 0.98 }, 3: { kama: 1.07, gun: 1.04, rei: 0.96, bomb: 0.95 }, 4: { kama: 1.05, gun: 1.03, rei: 0.96 }, duo: { kama: 0.74, gun: 1.14, bomb: 1.12, rei: 1.05 } };
 export class Tama {
   static id = "tama"; static fps = 30;
   wait = 0.1; over = null;
