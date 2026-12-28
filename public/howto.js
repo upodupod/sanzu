@@ -4,6 +4,9 @@ import { face, back, cup } from "./doku.js";
 import { crown } from "./tama-art.js";
 import { Demo as Flick } from "./hajiki.js";
 import { Demo as Trap } from "./wana.js";
+import { fresh } from "./nie-core.js";
+import { plate, scale } from "./nie-art.js";
+import { sname } from "./nie.js";
 const [A, B, Z] = SOUL, INK = "#1b1f27", ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, lerp = (a, b, k) => a + (b - a) * ease(k);
 // 横12 × 縦8 の場面を描く
 const floor = (g) => { g.fillStyle = INK; g.fillRect(0, 0, 12, 8); g.fillStyle = "#222732"; for (let y = -4; y < 12; y++) for (let x = (y & 1) - 4; x < 16; x += 2) g.fillRect(x, y, 1, 1); };
@@ -53,6 +56,14 @@ export const HOW = {
     ["負けたら杯を1つ飲む。\n6つのうち1つが毒", () => `${cup("")}${cup("")}${cup("dead")}${cup("")}${cup("")}${cup("")}`],
   ],
 };
+// いけにえは、本物の札の絵で見せる
+const fuda = (g, id, x, y, w, o) => plate(g, { ...fresh(id), ...o }, x, y, w, sname), slotAt = (g, x, y, w, on) => { g.strokeStyle = on ? "#ffd75e" : "rgba(230,223,208,.22)"; g.lineWidth = on ? 0.14 : 0.07; g.fillStyle = on ? "rgba(255,215,94,.18)" : "rgba(230,223,208,.05)"; g.beginPath(); g.roundRect(x, y, w, w / 0.72, 0.3); g.fill(); g.stroke(); }, big = (g, s, x, y, px, col, al = "center") => { g.font = `${px}px Zen,serif`; g.textAlign = al; g.lineWidth = px * 0.18; g.lineJoin = "round"; g.strokeStyle = "#07080a"; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y); };
+HOW.nie = [
+  ["札をさわって場に出す。\n強い札は味方を捧げて出す", (g, t) => { floor(g); const k = t % 3.6, gone = k > 1.5, m = ease((k - 1.7) / 0.45); for (let n = 0; n < 4; n++) slotAt(g, 0.9 + n * 2.65, 0.6, 2.2, k > 0.8 && k < 1.9 && n === 1); if (!gone) { fuda(g, "nezumi", 2.4, 4.35, 2.2); if (k > 0.7) { g.fillStyle = "rgba(150,24,12,.62)"; g.beginPath(); g.roundRect(2.4, 4.35, 2.2, 3.06, 0.3); g.fill(); big(g, "贄", 3.5, 6.35, 1.3, "#fff"); } } else for (let n = 0; n < 12; n++) { const q = k - 1.5; if (q > 0.7) break; g.fillStyle = "#c8321e"; g.beginPath(); g.arc(3.65 + Math.cos(n * 2.4) * q * 4, 6 + Math.sin(n * 2.4) * q * 4, 0.2 * (1 - q / 0.7), 0, 7); g.fill(); } fuda(g, "ookami", 6.2 - 2.65 * m, (k > 0.5 ? 4 : 4.35) - (k > 0.5 ? 3.4 : 3.75) * m, 2.2); if (k < 1.6) finger(g, 7.4 - ease((k - 0.9) / 0.5) * 2.75, 6.7 - ease((k - 0.9) / 0.5) * 4.5, 0, 0); }],
+  ["両方が決めたら、\n前の札となぐり合う。\n赤が攻、白が体", (g, t) => { floor(g); const k = t % 3, b = k > 0.8 && k < 1.3 ? Math.sin(((k - 0.8) / 0.5) * Math.PI) : 0, hit = k > 1.05, dead = k > 1.4; for (const y of [0.6, 4.25]) for (let n = 0; n < 4; n++) slotAt(g, 0.9 + n * 2.65, y, 2.2); if (!dead) { g.globalAlpha = hit ? 1 - (k - 1.05) / 0.35 : 1; fuda(g, "inu", 3.55, 0.6 + b * 0.7, 2.2, { h: hit ? 0 : 1 }); g.globalAlpha = 1; } fuda(g, "ookami", 3.55, 4.25 - b * 0.9, 2.2, { h: hit ? 1 : 3 }); if (hit && k < 2.1) { big(g, "-3", 7.2, 2.4 - (k - 1.05) * 0.8, 1.3, "#ff8a70"); big(g, "-2", 7.2, 6.6 - (k - 1.05) * 0.8, 1.3, "#ff8a70"); } }],
+  ["前が空けば秤が傾く。\n傾けきれば勝ち", (g, t) => { floor(g); const k = t % 3, b = k > 0.7 && k < 1.2 ? Math.sin(((k - 0.7) / 0.5) * Math.PI) : 0, hit = ease((k - 0.95) / 0.5); slotAt(g, 0.9, 0.6, 2.2); slotAt(g, 0.9, 4.25, 2.2); fuda(g, "ookami", 0.9, 4.25 - b * 2.2, 2.2); g.save(); g.translate(7.5, 1.7); g.scale(0.045, 0.045); scale(g, 0, 0, 150, 90, hit * 0.75, 0, k > 0.95 ? 3 : 0, [Z, A]); g.restore(); g.font = "0.8px Mincho,serif"; big(g, "相手 あと", 8.7, 7, 0.75, "#a39d90", "right"); big(g, k > 0.95 ? "4" : "7", 9.7, 7.15, 1.7, k > 0.95 && k < 1.6 ? "#fff" : Z); }],
+  ["決闘のたびに\n札を育てる。\n先に{n}勝で勝ち", (g, t) => { floor(g); const k = t % 3.2, m = ease((k - 0.7) / 0.7), done = k > 1.4; g.globalAlpha = 1 - m * 0.8; fuda(g, "fukurou", 0.9, 1.5, 3.6, done ? { s: ["miha"] } : {}); g.globalAlpha = 1; fuda(g, "kuma", 7.4, 1.5, 3.6, done ? { s: ["tobu"], m: 1 } : {}); if (!done) { const x = 1.9 + m * 6.4, y = 4.7 - Math.sin(m * Math.PI) * 2.4; g.fillStyle = "#ffd75e"; g.beginPath(); g.roundRect(x - 0.9, y - 0.5, 1.8, 0.95, 0.25); g.fill(); g.font = "0.72px Zen,serif"; g.textAlign = "center"; g.fillStyle = "#07080a"; g.fillText("飛ぶ", x, y + 0.24); } else if (k < 2) { g.strokeStyle = "#ffd75e"; g.lineWidth = 0.2; g.globalAlpha = 1 - (k - 1.4) / 0.6; g.beginPath(); g.roundRect(7.4 - (k - 1.4), 1.5 - (k - 1.4), 3.6 + (k - 1.4) * 2, 5 + (k - 1.4) * 2, 0.5); g.stroke(); g.globalAlpha = 1; } big(g, "→", 5.95, 4.6, 1.3, "#e6dfd0"); }],
+];
 let raf = 0;
 export function open(id, box, goal) {
   close(); const list = box.querySelector("ol"), draws = [];
