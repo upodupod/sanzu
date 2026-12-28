@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Kenka } from "../src/kenka.js";
 import { kenka as brain } from "../src/kenka-brain.js";
 import { rng } from "../src/rng.js";
-import { CARDS, Duel, GOAL, GOKUI, HAND, KI, LEADER, RELIC, axes, cost, deck, fit, fresh, gain, mastery, omens, suits, tell } from "../public/kenka-core.js";
+import { CARDS, Duel, GOAL, GOKUI, HAND, KI, LEADER, RELIC, axes, cost, deck, fit, fresh, gain, mastery, omens, paired, suits, tell, WAZA } from "../public/kenka-core.js";
 const PLACE = ["sai", "torii", "kama", "yoi", "enma"];
 const ALL = Object.keys(LEADER), DT = 1 / Kenka.fps;
 function play(seed, { cls = [], goal = GOAL, cpu = [true, true], max = 1800, each } = {}) {
@@ -83,4 +83,13 @@ test("喧嘩札: 風は残すほどふくらみ、放つと全部まとめて1�
 test("喧嘩札: 極の札と奥義には、専用の演出がある", async () => {
   globalThis.Path2D ||= class { moveTo() {} arc() {} closePath() {} lineTo() {} }; const { UNI, CUE } = await import("../public/kenka-fx.js");
   for (const id of [...Object.keys(LEADER), ...Object.values(CARDS).filter((c) => c.r === "g").map((c) => c.id)]) { assert.ok(UNI[id]?.T <= 1.2 && (UNI[id].front || UNI[id].back), id); assert.ok(CUE[id]?.length, id); }
+});
+test("喧嘩札: 合わせ技は、決まった2枚を同じ番に使うと、順番によらず1回だけ起きる", () => {
+  assert.equal(new Set(WAZA.map((w) => w.name)).size, WAZA.length); assert.equal(new Set(WAZA.map((w) => [...w.need].sort().join())).size, WAZA.length);
+  for (const { name, need, ops: o } of WAZA) { const [a, b] = need.map((id) => CARDS[id]); assert.ok(a && b && a !== b, name); assert.ok(a.cls === b.cls || a.cls === "-" || b.cls === "-", `${name}は1人のリーダーでそろう`); assert.ok(a.cost + b.cost <= KI + 1, `${name}は1番で打てる`); assert.ok(tell(o).every((s) => s), name); }
+  for (const c in LEADER) assert.ok(WAZA.some((w) => w.need.every((id) => LEADER[c].start.includes(id))), "どのリーダーも、始めから1つ持つ");
+  const play = (L) => { const d = new Duel([{ cls: "oni", deck: deck("oni"), rel: [] }, { cls: "mukuro", deck: deck("mukuro"), rel: [] }], rng(5)); d.sd[0].ki = 9; d.sd[0].hand = L.map((id) => fresh(id)); return [d, [...d.sd[0].hand].map((c) => d.use(0, c.u))]; };
+  const n = WAZA.findIndex((w) => w.name === "鬼哭"); for (const L of [["otake", "rensen"], ["rensen", "otake"]]) { const [, e] = play(L); assert.equal(e[0].wz, undefined); assert.deepEqual(e[1].wz, [n]); }
+  const [d, e] = play(["otake", "rensen", "otake", "rensen"]); assert.deepEqual(e.map((x) => !!x.wz), [false, true, false, false], "同じ番に2回は起きない"); const next = d.sd[0]; assert.deepEqual(next.wz, [n]); d.land(); d.open(); assert.deepEqual([next.did, next.wz], [[], []], "次の番には、また打てる");
+  assert.deepEqual(paired("kiru", ["mamoru"]), []); assert.equal(fit(deck("oni"), "kanabo", "oni")[2], "地獄落とし");
 });

@@ -1,5 +1,5 @@
 // 喧嘩札: 2人専用。札を撃ち合う決闘をくり返し、あいだに山札を育てる。先に決めた数だけ勝った人の勝ち
-import { CARDS, Duel, GOAL, LEADER, RELIC, deck, gain, omens } from "../public/kenka-core.js";
+import { CARDS, Duel, GOAL, LEADER, RELIC, deck, gain, omens, paired } from "../public/kenka-core.js";
 import { rng } from "./rng.js";
 import { honor, table } from "./honor.js";
 import { apart } from "../public/skin.js";
@@ -24,7 +24,7 @@ export class Kenka {
   // 番を終える。先に終えた人がいれば、もう1人は急ぐ
   shut(i) { const [x, o] = [this.d.sd[i], this.d.sd[1 - i]]; if (x.done) return; x.done = true; if (!o.done) this.t = Math.min(this.t, HURRY); this.bump(); }
   // 札5枚。珍しい札の数は2人とも同じ(ふだん1枚、金の夜は3枚)。運の差をつけないため
-  offer(p) { const L = Object.values(CARDS).filter((c) => (c.cls === p.cls || c.cls === "-") && (c.r === "n" || c.r === "r")), out = [], rare = this.gold ? 3 : 1; while (out.length < SHOW) { const F = L.filter((c) => !out.includes(c.id) && (c.r === "r") === (out.length < rare)), w = (c) => (c.cls === p.cls ? 2 : 0.8); let x = this.r() * F.reduce((a, c) => a + w(c), 0); out.push((F.find((c) => (x -= w(c)) <= 0) || F[0]).id); } return this.mix(out); }
+  offer(p) { const L = Object.values(CARDS).filter((c) => (c.cls === p.cls || c.cls === "-") && (c.r === "n" || c.r === "r")), out = [], rare = this.gold ? 3 : 1; while (out.length < SHOW) { const F = L.filter((c) => !out.includes(c.id) && (c.r === "r") === (out.length < rare)), D = p.deck.map((c) => c.id), w = (c) => (c.cls === p.cls ? 2 : 0.8) * (!D.includes(c.id) && paired(c.id, D).length ? 2 : 1); let x = this.r() * F.reduce((a, c) => a + w(c), 0); out.push((F.find((c) => (x -= w(c)) <= 0) || F[0]).id); } return this.mix(out); }
   grow(p) { p.st = "card"; p.picks = p.won ? 2 : 3; p.offer = this.offer(p); p.t = GROW; }
   // 3つから1つ。2回目のあとは2人とも、極の札
   boons(p) { p.st = "boon"; if (this.n % 3 === 2) { const G = this.mix(Object.values(CARDS).filter((c) => c.r === "g" && !p.deck.some((q) => q.id === c.id))), own = G.filter((c) => c.cls === p.cls), all = G.filter((c) => c.cls === "-"); if (own.length + all.length >= 3) { p.boon = [...own.slice(0, 2), ...all].slice(0, 3).map((c) => ["kiwami", c.id]); return; } } const R = omens(p.deck, this.mix(Object.keys(RELIC).filter((k) => !p.rel.includes(k)))); p.boon = [["mamori", R[0]], ["mamori", R[1]], ["kitae"]]; }
@@ -44,7 +44,7 @@ export class Kenka {
   finish(w) { const H = this.honors(w), L = this.pl.map((p) => p.log); this.over = { win: w, rank: [w, 1 - w].map((i) => ({ i, v: `${this.pl[i].wins}勝`, sub: `${LEADER[this.pl[i].cls].name}　${CARDS[this.best(this.pl[i])[0].id].name}`, title: H[i] })), stats: table([["与えた傷", (i) => L[i].dmg], ["最大の一撃", (i) => L[i].big], ["防いだ傷", (i) => L[i].stop]], 2), decks: this.pl.map((p) => this.best(p).slice(0, 3)), cls: this.pl.map((p) => p.cls), skin: this.pl.map((p) => p.skin) }; }
   // 見えるもの。相手の手札の中身だけは送らない。使った札はその場で見える
   view(s) {
-    const { d } = this, two = (f) => [f(d.sd[s]), f(d.sd[1 - s])], pub = ({ cls, hp, max, ki, tate, ikari, doku, kaze, inc, hits, next, nhits, used, atk, ult, tw, free, ret, st, paid, sip, gok, pw, rel, done, hand, deck, disc }) => ({ cls, hp, max, ki, tate, ikari, doku, kaze, inc, hits, next, nhits, used, atk, ult, tw, free, ret, st, paid, sip, gok, pw, rel, done, cards: hand.length, deck: deck.length, disc: disc.length });
+    const { d } = this, two = (f) => [f(d.sd[s]), f(d.sd[1 - s])], pub = ({ cls, hp, max, ki, tate, ikari, doku, kaze, inc, hits, next, nhits, used, atk, ult, tw, free, ret, st, paid, sip, gok, did, wz, pw, rel, done, hand, deck, disc }) => ({ cls, hp, max, ki, tate, ikari, doku, kaze, inc, hits, next, nhits, used, atk, ult, tw, free, ret, st, paid, sip, gok, did, wz, pw, rel, done, cards: hand.length, deck: deck.length, disc: disc.length });
     const o = { turn: d.turn, sd: two(pub), need: [d.need[s], d.need[1 - s]], over: d.over < 0 ? -1 : +(d.over !== s), act: this.act.map((e) => ({ ...e, i: +(e.i !== s) })), hand: d.sd[s].hand.map((c) => ({ u: c.u, id: c.id, up: c.up })), pile: [d.sd[s].deck, d.sd[s].disc].map((L) => L.map((c) => [c.id, c.up]).sort()) }; // 山札は、来る順がわからないように並べかえて送る
     if (this.ph === "land" || this.ph === "end") o.hit = [this.hit[s], this.hit[1 - s]]; if (this.ph === "end") o.sum = [s, 1 - s].map((i) => { const q = this.pl[i].now; return [q.dmg, q.big, q.stop, q.used]; }); return o;
   }

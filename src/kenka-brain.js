@@ -1,5 +1,5 @@
 // 喧嘩札のCPU。手札の使い方をいくつも試し、いちばんよくなる順に使う
-import { CARDS, LEADER, MOON, axes, gain } from "../public/kenka-core.js";
+import { CARDS, LEADER, MOON, axes, gain, paired } from "../public/kenka-core.js";
 // 強さ。弱い、ふつう、強い
 export const WIT = [{ slow: [1, 1.8], blur: 30, deep: 6, miss: 0.5 }, { slow: [0.8, 1.5], blur: 18, deep: 20, miss: 0.25 }, { slow: [0.6, 1.1], blur: 4, deep: 60, miss: 0 }]; // 札を使う間隔(秒)、見こみちがいの幅、試す手の数、うっかり適当に使う割合。強くしすぎると、初めての人が勝てない
 const PW = { g: 14, i: 16, d: 16, p: 22, t: 14, w: 9 };
@@ -23,7 +23,7 @@ export function think(d, i, r, wit = WIT[1]) {
 const LIKE = { oni: (k, h) => (k === "a" ? h * 1.1 : ["i", "ix", "pwi", "b"].includes(k) ? 3 : 0), kitsune: (k) => (["ac", "tw", "pwd", "fr"].includes(k) ? 3 : k === "a" ? 2.5 : k === "d" || k === "k" ? 1.5 : 0), mukuro: (k) => (["as", "gx", "g", "pwg", "pwt", "ret"].includes(k) ? 2.2 : 0), kumo: (k) => (["p", "px", "ap", "pwp"].includes(k) ? 3.5 : ["g", "st"].includes(k) ? 1 : 0), tengu: (k) => (["w", "wr", "wv", "wx", "pww"].includes(k) ? 3 : k === "wg" ? 2 : k === "g" ? 0.8 : 0) };
 export const taste = (id, cls) => { const c = CARDS[id]; return { "": 0, s: 2, n: 3, r: 5.5, g: 9 }[c.r] + c.ops.reduce((a, [k, , h]) => a + LIKE[cls](k, h), 0) + (c.cls === cls ? 1 : 0) + (cls === "kitsune" && !c.cost ? 2 : 0); };
 // 自分の型が、その札でどれだけ進むか
-const grown = (p, id) => (axes(gain([...p.deck], id), p.cls)[0].on - axes(p.deck, p.cls)[0].on) * 1.6;
+const grown = (p, id) => (axes(gain([...p.deck], id), p.cls)[0].on - axes(p.deck, p.cls)[0].on) * 1.6 + (paired(id, p.deck.map((c) => c.id)).length ? 1.5 : 0);
 export const kenka = {
   drive(dt) {
     this.pl.forEach((p, i) => {

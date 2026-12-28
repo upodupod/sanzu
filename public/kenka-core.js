@@ -111,6 +111,49 @@ const cut = (s) => { const m = /^([a-z]+)(\d+)?(?:x(\d+))?$/.exec(s); return m[1
 export const read = (s) => s.split(" ").map((o) => (o === "ix" || o === "gx" || o === "px" ? [o, 0, 1] : cut(o)));
 export const CARDS = Object.fromEntries(T.split("\n").map((l) => { const [id, name, cls, r, cost, ops] = l.split("|"), o = read(ops), K = o.map((q) => q[0]); return [id, { id, name, cls, r, cost: +cost, ops: o, kind: K.some((k) => ["a", "ac", "as", "ap", "wr", "wv"].includes(k)) ? "atk" : K.some((k) => ["g", "hv", "no", "gx", "wg"].includes(k)) ? "def" : "art" }]; }));
 for (const k in LEADER) LEADER[k].ult.ops = read(LEADER[k].ult.ops);
+// 合わせ技: 決まった2枚を同じ番に使うと起きる。順番はどちらからでもよく、1つの技は1番に1回。名|札|札|働き
+export const WAZA = `鬼哭|otake|rensen|a5
+地獄落とし|otake|kanabo|a9
+滅多打ち|rensen|zutsuki|a2x4
+千手|renda|hyaku|a1x6
+仁王立ち|fumi|ikariha|g9
+血の花|matsuri|kurui|i2
+血煙|kaeri|gyakujo|h8
+狐の提灯|kitsunebi|obarai|g4
+大花火|enrin|hibana|a2x5
+雲隠れ|bakasu|haneru|g5 d1
+百火|kurenai|kage|a10
+千本尾|mai|shippu|k1 d1
+骨噛み|honetate|tateuchi|a5
+針の山|honetate|toge|a8
+黄泉がえり|tateuchi|tachi|h6
+卒塔婆|haka|baizo|g8
+城落とし|oshi|yoroi|a12
+針地獄|harinezu|shiro|g10
+毒の糸|dokuga|ito|p1
+死の霧|dokuga|kiri|p3
+生け捕り|ito|kamu|a8
+金縛り|nuru|shibaru|g8
+晩餐|su|tokasu|h8
+八つ裂き|yatsu|dappi|a10
+旋風|hane|kamaitachi|w5
+天狗飛び|hane|geta|a9
+八重鎌|kamaitachi|kazakiri|a9
+舞い上がり|oikaze|habataki|w8
+風の城|tsumuji|kazayoke|g9
+大嵐|yobi|tatsumaki|w12
+霧隠れ|kasumi|kakushi|g9
+後の先|iai|kiru|a5
+肩すかし|uke|mamoru|a6
+組み討ち|ateme|mamoru|g5
+三段崩し|niren|ashi|a9
+兜割り|daijo|katsu|a12
+毒の刃|hari|chiya|p3
+乱舞|midare|kiai|a2x5
+大乱戦|soude|hayate|k1
+難攻不落|kaesu|teppeki|g10`.split("\n").map((l) => { const [name, a, b, o] = l.split("|"); return { name, need: [a, b], ops: read(o) }; });
+// 札 id と、L にある札とで起きる合わせ技。[技の番号, 相方の id]
+export const paired = (id, L) => WAZA.map((w, n) => (w.need.includes(id) ? [n, w.need[+(w.need[0] === id)]] : null)).filter((q) => q && L.includes(q[1]));
 export const RELIC = {
   hiuchi: ["火打石", "決闘のはじめに、怒り+2"], kame: ["亀の甲", "決闘のはじめに、盾10"], tsubo: ["毒壺", "決闘のはじめに、相手に毒3"], hyotan: ["瓢箪", "1番目だけ、気+2"], ema: ["絵馬", "命+15"],
   taiko: ["陣太鼓", "3番ごとに、気+2"], tabi: ["足袋", "1番目に引く札+3"], kote: ["籠手", "盾を出すたび、さらに+2"], toishi: ["砥石", "毎番、最初の攻撃は1発ごとに+3"], men: ["二つ面", "2回以上当たる攻撃は、もう1回当たる"],
@@ -144,6 +187,7 @@ const SRC = {
 }, WHY = { i: "怒りは、1発ごとに乗る", p: "毒をためるほど、効く", g: "盾が多いほど、強い", z: "札をたくさん使うほど、強い", w: "風をためるほど、強い" };
 const OWN = { oni: "i", kumo: "p", mukuro: "g", kitsune: "z", tengu: "w" }; // リーダーの持ち味も、1枚ぶんに数える。玉藻だけは決め手のほう
 export function fit(D, id, cls) {
+  const W = paired(id, D.map((c) => c.id))[0]; if (W) return [CARDS[W[1]].name, tell(WAZA[W[0]].ops).join("、"), WAZA[W[0]].name];
   const q = CARDS[id], L = [...new Set(D.map((c) => c.id))].map((k) => CARDS[k]).filter((c) => c.id !== id), pick = (f) => L.filter(f).sort((a, b) => "snrg".indexOf(b.r) - "snrg".indexOf(a.r))[0];
   for (const k in PAY) { if (PAY[k](q) && D.filter((c) => SRC[k](CARDS[c.id])).length + (OWN[cls] === k) > 2) { const o = pick(SRC[k]); if (o) return [o.name, WHY[k]]; } if (SRC[k](q)) { const o = pick((c) => PAY[k](c) && !SRC[k](c)); if (o) return [o.name, WHY[k]]; } } return null;
 }
@@ -167,7 +211,7 @@ export const live = (d, i, c) => { const x = d.sd[i], o = d.sd[1 - i], n1 = x.us
 
 export const moon = (turn) => (turn < MOON ? 1 : turn - MOON + 2);
 // ひとりぶんの戦い
-const side = (p, r) => ({ cls: p.cls, rel: p.rel || [], hp: 0, max: 0, ki: 0, tate: 0, ikari: 0, doku: 0, kaze: 0, inc: 0, next: 0, hits: 0, nhits: 0, used: 0, atk: 0, ult: 0, tw: 0, free: false, ret: 0, st: 0, paid: p.paid || 0, sip: 0, pw: {}, gok: null, hand: [], deck: p.deck.map((c) => ({ ...c })), disc: [], done: false, r });
+const side = (p, r) => ({ cls: p.cls, rel: p.rel || [], hp: 0, max: 0, ki: 0, tate: 0, ikari: 0, doku: 0, kaze: 0, inc: 0, next: 0, hits: 0, nhits: 0, used: 0, atk: 0, ult: 0, tw: 0, free: false, ret: 0, st: 0, paid: p.paid || 0, sip: 0, pw: {}, gok: null, did: [], wz: [], hand: [], deck: p.deck.map((c) => ({ ...c })), disc: [], done: false, r });
 export class Duel {
   // P: [{cls, deck, rel}] r: 乱数。sd[i].inc が、i の頭の上にある「この番のおわりに当たる攻撃」。sd[i].next は次の番に当たるぶん
   // n: 何回目の決闘か。あとの決闘ほど、おたがいの命が多い
@@ -180,7 +224,7 @@ export class Duel {
   draw(x, n) { let k = 0; while (n-- > 0 && x.hand.length < 9) { if (!x.deck.length) { if (!x.disc.length) break; x.deck = x.disc; x.disc = []; this.mix(x.deck); } x.hand.push(x.deck.pop()); k++; } return k; }
   open() {
     this.turn++; for (const [i, x] of this.sd.entries()) {
-      const f = this.turn === 1, save = !f && x.rel.includes("soroban") ? x.ki : 0; Object.assign(x, { ki: KI, used: 0, atk: 0, free: false, tw: 0, ret: 0, sip: 0, done: false }); if (x.rel.includes("hyotan") && this.turn < 2) x.ki += 2; if (x.rel.includes("taiko") && this.turn % 3 === 0) x.ki += 2; x.ki += save; if (x.rel.includes("koro") && this.sd[1 - i].doku > 9) x.ki++;
+      const f = this.turn === 1, save = !f && x.rel.includes("soroban") ? x.ki : 0; Object.assign(x, { ki: KI, used: 0, atk: 0, free: false, tw: 0, ret: 0, sip: 0, did: [], wz: [], done: false }); if (x.rel.includes("hyotan") && this.turn < 2) x.ki += 2; if (x.rel.includes("taiko") && this.turn % 3 === 0) x.ki += 2; x.ki += save; if (x.rel.includes("koro") && this.sd[1 - i].doku > 9) x.ki++;
       if (x.pw.g) this.guard(x, x.pw.g); if (x.pw.i) x.ikari += x.pw.i; if (x.pw.w) x.kaze += x.pw.w; if (x.rel.includes("furin")) x.kaze += 2; if (x.pw.p) this.venom(i, x.pw.p); this.draw(x, Math.max(1, HAND + (x.pw.d || 0) + (f && x.rel.includes("tabi") ? 3 : 0) - x.st)); x.st = 0;
     }
   }
@@ -195,7 +239,8 @@ export class Duel {
   use(i, u) {
     if (!this.can(i, u)) return null; const x = this.sd[i], c = x.hand.find((c) => c.u === u); x.ki -= this.price(i, c); x.hand.splice(x.hand.indexOf(c), 1); x.used++; x.ult = Math.min(this.need[i], x.ult + 1);
     const b0 = x.atk; let k = 1; if (x.tw) { k++; x.tw--; } if (x.cls === "kitsune" && x.used === 3) k++; const ev = []; for (let j = 0; j < k; j++) this.run(i, ops(c), c, ev); if (x.used === 4 && x.rel.includes("juzu")) { this.guard(x, 9); ev.push(["g", 9]); } if (b0 < 3 && x.atk > 2 && x.rel.includes("neko")) ev.push(["a", ...this.hit(i, 8, 1, null)]);
-    if (!CARDS[c.id].ops.some(([k]) => k === "x" || k.startsWith("pw"))) x.disc.push(c); return { i, c, k, ev };
+    const wz = paired(c.id, x.did).map(([n]) => n).filter((n) => !x.wz.includes(n)); for (const n of wz) this.run(i, WAZA[n].ops, null, ev); x.wz = [...x.wz, ...wz]; x.did = [...x.did, c.id];
+    if (!CARDS[c.id].ops.some(([k]) => k === "x" || k.startsWith("pw"))) x.disc.push(c); return { i, c, k, ev, ...(wz.length && { wz }) };
   }
   run(i, L, c, ev) {
     const x = this.sd[i], o = this.sd[1 - i];
