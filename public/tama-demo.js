@@ -1,8 +1,8 @@
 // クラスと力の見本。取ったらどうなるかを、本物の計算でそのまま動かして見せる
 import { Sparks } from "./art.js";
+import { plus } from "./pick.js";
 import { CLASS, Field } from "./tama-core.js";
 import { paint, halo, slash } from "./tama-art.js";
-export const plus = (c, k) => (k ? { ...c, [k]: (c[k] || 0) + 1 } : c);
 const HIT = ["tate", "mi", "niku", "kaeshi", "hajiki", "mamo"], RUSH = ["maki", "kaeshi", "tobi", "fuku", "bai", "tame"], Q = { gun: 6, kama: 4.15, bomb: 5.6, rei: 5.1 };
 export class Demo {
   // act: クラスの紹介。必殺も見せる

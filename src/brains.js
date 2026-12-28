@@ -1,7 +1,8 @@
 // CPUの考え方。席の cpu が付いた人だけを動かす（テストでは全員をこれで戦わせる）
-import { KAGE, ONI, PACE } from "../public/shared.js";
+import { KAGE } from "../public/shared.js";
+import { DRAG, VMAX } from "../public/hajiki-core.js";
 import { CLASS, COMBO, R, ring, shut, sees, vents } from "../public/tama-core.js";
-const { N } = KAGE, A = N * N, { W, H, FUSE, SUDDEN } = ONI, DIRS = [[0, 0], [0, -1], [1, 0], [0, 1], [-1, 0]], at = (x, y) => y * W + x, inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+const { N } = KAGE, A = N * N;
 
 export const kage = {
   // 欲張りすぎず囲み、隙のある線は踏みに行く
@@ -37,41 +38,6 @@ export const kage = {
   },
   drive(dt) { for (const p of this.p) if (this.seats[p.i].cpu && p.alive) { p.brain ||= {}; this.think(p, dt); } },
 };
-export const oni = {
-  // 何秒後に燃えるか（燃えないマスは Infinity）
-  danger(extra) {
-    const t = new Float32Array(W * H).fill(Infinity), bs = (extra ? [...this.bombs, extra] : this.bombs).map((b) => ({ x: Math.round(b.x), y: Math.round(b.y), t: b.t, r: b.r }));
-    for (const c of this.fire.keys()) t[c] = 0;
-    for (let n = 0; n < bs.length; n++) for (const b of bs) for (const o of bs) if (o !== b && o.t > b.t && ((o.x === b.x && Math.abs(o.y - b.y) <= b.r) || (o.y === b.y && Math.abs(o.x - b.x) <= b.r))) o.t = b.t;
-    for (const b of bs) { t[at(b.x, b.y)] = Math.min(t[at(b.x, b.y)], b.t); for (let d = 1; d <= 4; d++) for (let n = 1; n <= b.r; n++) { const x = b.x + DIRS[d][0] * n, y = b.y + DIRS[d][1] * n; if (!inside(x, y) || this.grid[at(x, y)]) break; t[at(x, y)] = Math.min(t[at(x, y)], b.t); } }
-    if (this.t > SUDDEN - 3) for (let n = this.fell; n < Math.min(this.spiral.length, this.fell + 14); n++) t[this.spiral[n]] = Math.min(t[this.spiral[n]], Math.max(0.05, SUDDEN + n * 0.24 - this.t));
-    return t;
-  },
-  // 安全に通れる道を広げる。from からの距離と最初の一歩
-  reach(p, danger, extra) {
-    const sx = Math.round(p.x), sy = Math.round(p.y), v = PACE(p.spd), first = new Int8Array(W * H).fill(-1), dist = new Int16Array(W * H).fill(-1), q = [at(sx, sy)]; dist[q[0]] = 0; first[q[0]] = 0;
-    for (let h = 0; h < q.length; h++) { const c = q[h], x = c % W, y = (c / W) | 0; for (let d = 1; d <= 4; d++) { const X = x + DIRS[d][0], Y = y + DIRS[d][1], n = at(X, Y); if (!inside(X, Y) || dist[n] >= 0 || this.grid[n] || this.bombAt(X, Y) || (extra && extra.x === X && extra.y === Y)) continue; const t = (dist[c] + 1) / v; if (danger[n] < t + 0.32 && danger[n] > t - 0.75) continue; dist[n] = dist[c] + 1; first[n] = first[c] || d; q.push(n); } }
-    return { dist, first, q };
-  },
-  think(p, dt) {
-    if (!p.d) for (const k of ["x", "y"]) { const e = Math.round(p[k]) - p[k]; p[k] += Math.sign(e) * Math.min(Math.abs(e), PACE(p.spd) * dt); } // マスの中央で止まる
-    const b = p.brain; b.wait -= dt; if (b.wait > 0) return; b.wait = 0.07 + this.r() * 0.08;
-    const here = at(Math.round(p.x), Math.round(p.y)), D = this.danger(), R = this.reach(p, D), centred = Math.abs(p.x - Math.round(p.x)) + Math.abs(p.y - Math.round(p.y)) < 0.22;
-    if (D[here] < Infinity) { const s = R.q.find((c) => D[c] === Infinity); p.d = s === undefined ? 0 : R.first[s]; return; }
-    const foe = this.p.filter((o) => o !== p && o.alive), lines = (c, n) => { const o = []; for (let d = 1; d <= 4; d++) for (let k = 1; k <= n; k++) { const x = (c % W) + DIRS[d][0] * k, y = ((c / W) | 0) + DIRS[d][1] * k; if (!inside(x, y) || this.grid[at(x, y)] === 1) break; o.push(at(x, y)); if (this.grid[at(x, y)] === 2) break; } return o; };
-    const worth = (c) => { const l = lines(c, p.rng); return l.filter((q) => this.grid[q] === 2).length * 1.1 + foe.filter((o) => { const q = at(Math.round(o.x), Math.round(o.y)); return q === c || l.includes(q); }).length * 4; };
-    if (centred && this.bombs.filter((q) => q.by === p.i).length < p.cnt && worth(here) >= 1 && this.r() < 0.75) {
-      const e = { x: here % W, y: (here / W) | 0, t: FUSE, r: p.rng }, D2 = this.danger(e), R2 = this.reach(p, D2, e);
-      if (R2.q.some((c) => D2[c] === Infinity && R2.dist[c] / PACE(p.spd) < FUSE - 0.55)) { this.put(p); b.wait = 0; return; }
-      (b.bad ||= new Map()).set(here, this.t + 2.5);
-    }
-    let best = null, bs = -1e9;
-    for (const c of R.q) { if (D[c] < Infinity) continue; const s = (this.items.has(c) ? 7 : 0) + worth(c) * 1.3 - R.dist[c] * 0.55 - (foe.length ? Math.min(...foe.map((o) => Math.abs(o.x - (c % W)) + Math.abs(o.y - ((c / W) | 0)))) * 0.16 : 0) + (c === b.goal ? 0.8 : 0) - (b.bad?.get(c) > this.t ? 12 : 0); if (s > bs) { bs = s; best = c; } }
-    b.goal = best; const step = best === null ? 0 : R.first[best], n = best === null ? here : at((here % W) + DIRS[step][0], ((here / W) | 0) + DIRS[step][1]);
-    p.d = D[n] < Infinity ? 0 : step;
-  },
-  drive(dt) { if (this.t > 0) for (const p of this.p) if (this.seats[p.i].cpu && p.alive) { p.brain ||= { wait: 0 }; this.think(p, dt); } },
-};
 export const doku = {
   // 手札から計算し、ときどき勘で動く
   think(p) {
@@ -92,6 +58,28 @@ export const doku = {
     this.bt -= dt; if (this.bt <= 0) this.think(this.p[s]);
   },
 };
+// 狙いを20通りためし打ちして、いちばん良いものを選ぶ。相手の動きは分からないので、よく外れる
+export const hajiki = {
+  think(p) {
+    const f = this.f, foes = f.foes(p.i), L = [], add = (x, y, k) => { const d = Math.hypot(x - p.x, y - p.y), a = Math.atan2(y - p.y, x - p.x), w = Math.sqrt(2 * DRAG * d) / VMAX / p.s.v; for (const q of k) L.push({ a: a + (this.r() - 0.5) * 0.12, p: Math.max(0.2, Math.min(1, w * q)) }); };
+    for (const o of foes) add(o.x, o.y, [1, 1.35, 2]); for (let n = 0; n < 5 && f.sk.length; n++) { const s = f.sk[Math.floor(this.r() * f.sk.length)]; add(s[1], s[2], [1.15]); } add(f.W / 2, f.H / 2, [0.9]); for (let n = 0; n < 5; n++) L.push({ a: this.r() * 6.28, p: 0.3 + this.r() * 0.6 }); if (p.s.iwa) L.push({ a: 0, p: 0 });
+    const guess = foes.map((o) => (this.r() < 0.5 ? { a: Math.atan2(p.y - o.y, p.x - o.x) + (this.r() - 0.5) * 0.2, p: 0.5 + this.r() * 0.5 } : null)); // 相手は半分くらい、こちらをねらってくる
+    const at = (g, o) => g.edge[g.cell(o.x, o.y)], trial = (a, aims) => {
+      const g = f.clone(), me = g.p[p.i], n = me.n; g.r = Math.random; foes.forEach((o, k) => (g.p[o.i].aim = aims?.[k])); me.aim = a; g.launch(); while (g.step(1 / 60)); g.settle(); let v = (me.n - n) * 0.14;
+      if (!me.alive) v -= 7; else v -= at(g, me) * 1.6 + (g.cr[g.cell(me.x, me.y)] ? 1 : 0) + (me.life < p.life ? 3 : 0); for (const o of foes) { const q = g.p[o.i]; v += !q.alive ? 4.5 : (at(g, q) - at(f, o)) * 1.4; } return v;
+    }; let best = L[0], bs = -1e9; for (const a of L) { const v = this.r() * 1.1 + (trial(a) + trial(a, guess)) / 2; if (v > bs) { bs = v; best = a; } } return best;
+  },
+  drive(dt) {
+    this.seats.forEach((seat, i) => {
+      if (!seat.cpu) return; const u = this.u[i], b = (u.b ||= { w: 0 }), p = this.f.p[i];
+      if (this.ph === "pick") return choose.call(this, i, b, dt); if (this.ph !== "aim" || !p.alive || this.set[i]) return; if (b.v !== this.f.turn + this.n * 99) { b.v = this.f.turn + this.n * 99; b.w = 0.7 + this.r() * 1.8; } if ((b.w -= dt) <= 0) this.input(i, { t: "aim", ...this.think(p) });
+    });
+  },
+};
+// 力を選ぶ。合体技になるものを好む
+function choose(i, b, dt) {
+  const u = this.u[i]; if (!u.picks) return; if (b.n !== this.n * 9 + u.picks) { b.n = this.n * 9 + u.picks; b.wait = 0.8 + this.r() * 1.8; } if ((b.wait -= dt) > 0) return; const c = this.c[i], w = u.offer.map((k) => this.r() * 1.6 + (c[k] ? 0.25 : 0) + (Object.values(this.combo).some((q) => q.need.includes(k) && !c[k] && q.need.some((o) => o !== k && c[o])) ? 0.5 : 0)); this.input(i, { t: "pick", n: w.indexOf(Math.max(...w)) });
+}
 // 弾や爆弾をよけながら、クラスに合った間合いを保つ。角度を12個ためして、いちばん良いほうへ動く
 export const tama = {
   think(p, b) {

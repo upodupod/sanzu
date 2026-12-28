@@ -1,4 +1,4 @@
-// 影踏み・鬼火・魂撃ちで共通の、画面・指の操作・点数の表示
+// 動き回るゲームで共通の、画面・指の操作・点数の表示
 import { SOUL } from "./art.js";
 const $ = (id) => document.getElementById(id), R = 44, KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
 let cur = null, finger = null, ox = 0, oy = 0, last = 0, seen = "", held = [];
@@ -30,19 +30,21 @@ export function say(big, small = "", col = "") {
 
 const el = $("play"), st = $("stick"), nub = st.firstElementChild;
 el.addEventListener("pointerdown", (e) => {
-  if (!cur || finger !== null || e.target.closest("button")) return;
-  finger = e.pointerId; const r = el.getBoundingClientRect(); ox = e.clientX; oy = e.clientY; el.ox = r.left; el.oy = r.top; place(0, 0); st.hidden = false;
+  if (!cur || finger !== null || e.target.closest("button,#pick")) return;
+  finger = e.pointerId; if (cur.touch && cur.touch("down", ...spot(e)) !== false) return; const r = el.getBoundingClientRect(); ox = e.clientX; oy = e.clientY; el.ox = r.left; el.oy = r.top; place(0, 0); st.hidden = false;
 });
+// touch を持つゲームには、画面の左上からの位置をそのまま渡す
+const spot = (e) => { const r = $("view").getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
 const place = (dx, dy) => { st.style.transform = `translate(${ox - el.ox}px,${oy - el.oy}px)`; nub.style.transform = `translate(${dx}px,${dy}px)`; };
 addEventListener("pointermove", (e) => {
-  if (e.pointerId !== finger || !cur) return;
+  if (e.pointerId !== finger || !cur) return; if (cur.touch && st.hidden) return cur.touch("move", ...spot(e));
   let dx = e.clientX - ox, dy = e.clientY - oy; const l = Math.hypot(dx, dy);
   if (l > R) { const k = 1 - R / l; ox += dx * k; oy += dy * k; dx -= dx * k; dy -= dy * k; } // 指についてくるので、切り返しが速い
   place(dx, dy); cur.stick(dx, dy);
 });
-for (const t of ["pointerup", "pointercancel"]) addEventListener(t, (e) => { if (e.pointerId === finger) { finger = null; st.hidden = true; cur?.stick(null); } });
+for (const t of ["pointerup", "pointercancel"]) addEventListener(t, (e) => { if (e.pointerId === finger) { finger = null; if (cur?.touch && st.hidden) return cur.touch(t === "pointerup" ? "up" : "cancel", ...spot(e)); st.hidden = true; cur?.stick(null); } });
 $("bomb").addEventListener("pointerdown", (e) => { e.preventDefault(); cur?.act?.(); });
 // パソコンで遊ぶとき
-addEventListener("keydown", (e) => { if (!cur || e.repeat) return; if (KEYS[e.key]) { held = [e.key, ...held.filter((k) => k !== e.key)]; keys(); e.preventDefault(); } else if (e.key === " ") { cur.act?.(); e.preventDefault(); } });
+addEventListener("keydown", (e) => { if (!cur?.stick || e.repeat) return; if (KEYS[e.key]) { held = [e.key, ...held.filter((k) => k !== e.key)]; keys(); e.preventDefault(); } else if (e.key === " ") { cur.act?.(); e.preventDefault(); } });
 addEventListener("keyup", (e) => { if (cur && held.includes(e.key)) { held = held.filter((k) => k !== e.key); keys(); } });
-function keys() { if (!held.length) return cur.stick(null); const v = cur.id !== "oni" ? held.reduce((a, k) => [a[0] + KEYS[k][0], a[1] + KEYS[k][1]], [0, 0]) : KEYS[held[0]]; if (v[0] || v[1]) cur.stick(v[0] * R, v[1] * R); }
+function keys() { if (!held.length) return cur.stick(null); const v = held.reduce((a, k) => [a[0] + KEYS[k][0], a[1] + KEYS[k][1]], [0, 0]); if (v[0] || v[1]) cur.stick(v[0] * R, v[1] * R); }

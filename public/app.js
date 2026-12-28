@@ -1,7 +1,7 @@
 import { title, grain, spirit, C, SOUL } from "./art.js";
 import * as snd from "./sound.js";
 import { kage } from "./kage.js";
-import { oni } from "./oni.js";
+import { hajiki } from "./hajiki.js";
 import { doku } from "./doku.js";
 import { tama, SIZES, STAGES } from "./tama.js";
 import * as how from "./howto.js";
@@ -9,10 +9,10 @@ import * as how from "./howto.js";
 const $ = (id) => document.getElementById(id);
 const store = (s, k, v) => { try { return v === undefined ? s.getItem(k) : s.setItem(k, v); } catch { return null; } };
 const GAMES = [
-  { id: "tama", el: "play", name: "魂撃ち", mood: "撃つ", desc: "クラスを選んで戦い、1戦ごとに強くなる。" },
-  { id: "kage", el: "play", name: "影踏み", mood: "奪う", desc: "線で囲んで、土地を奪い合う。100秒で広かった人の勝ち。" },
-  { id: "oni", el: "play", name: "鬼火", mood: "焼く", desc: "火の玉を置いて、相手を焼く。先に2本とった人の勝ち。" },
-  { id: "doku", el: "doku", name: "毒杯", mood: "騙す", desc: "札で嘘をつき、見抜き合う。負けたら毒かもしれない杯を飲む。" },
+  { id: "tama", el: "play", name: "魂撃ち", desc: "クラスを選んで戦い、1戦ごとに強くなる。" },
+  { id: "hajiki", el: "play", name: "奈落はじき", desc: "引っぱって飛ばし、髑髏をなぎ倒し、相手を奈落へ落とす。" },
+  { id: "kage", el: "play", name: "影踏み", desc: "線で囲んで、土地を奪い合う。100秒で広かった人の勝ち。" },
+  { id: "doku", el: "doku", name: "毒杯", desc: "札で嘘をつき、見抜き合う。負けたら毒かもしれない杯を飲む。" },
 ];
 const DROP = "M22 6Q42 34 22 52Q2 34 22 6";
 
@@ -20,7 +20,7 @@ let ws, code = null, room = { players: [], cast: [], you: 0, seat: -1, phase: "l
 const id = store(sessionStorage, "sanzu-id") || Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
 store(sessionStorage, "sanzu-id", id);
 const send = (o) => ws?.readyState === 1 && ws.send(JSON.stringify(o));
-const io = { send, room: () => room }, mods = { kage: kage(io), oni: oni(io), doku: doku(io), tama: tama(io) };
+const io = { send, room: () => room }, mods = { kage: kage(io), hajiki: hajiki(io), doku: doku(io), tama: tama(io) };
 let now = null; // 遊んでいるゲーム
 const inGame = () => screen && screen !== "home" && screen !== "lobby";
 
@@ -97,18 +97,18 @@ function render() {
   }));
   $("games").replaceChildren(...GAMES.map((q) => {
     const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", q.id === pick);
-    for (const [t, s] of [["b", q.name], ["em", q.mood]]) b.append(Object.assign(document.createElement(t), { textContent: s }));
+    b.append(Object.assign(document.createElement("b"), { textContent: q.name }));
     b.onclick = () => { pick = q.id; render(); }; return b;
-  })); $("about").textContent = GAMES.find((q) => q.id === pick).desc; $("opts").hidden = pick !== "tama"; $("goalN").textContent = `${room.goal}点`; $("less").disabled = room.goal <= 1; $("more").disabled = room.goal >= 20;
+  })); $("about").textContent = GAMES.find((q) => q.id === pick).desc; const goal = room.goals[pick]; $("opts").hidden = !goal; $("stage").hidden = $("size").hidden = pick !== "tama"; $("goalN").textContent = `${goal}点`; $("less").disabled = goal <= 1; $("more").disabled = goal >= 20;
   seg("stage", [["rand", "ランダム"], ...Object.entries(STAGES).map(([k, s]) => [k, s.name])], room.stage); seg("size", SIZES.map((s, k) => [k, s.name]), room.size);
   $("start").disabled = n < 2; $("start").textContent = n === 4 ? "はじめる" : n > 1 ? `${n}人ではじめる` : "友達を呼ぶか、CPUを入れる";
 }
 function seg(key, L, now) { $(key).replaceChildren(...L.map(([v, s]) => { const b = Object.assign(document.createElement("button"), { type: "button", textContent: s }); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", v === now); b.onclick = () => { snd.wake(); snd.tick(); send({ t: "set", [key]: v }); }; return b; })); }
-for (const [k, d] of [["less", -1], ["more", 1]]) $(k).onclick = () => { snd.wake(); snd.tick(); send({ t: "set", d }); };
+for (const [k, d] of [["less", -1], ["more", 1]]) $(k).onclick = () => { snd.wake(); snd.tick(); send({ t: "set", d, game: pick }); };
 $("start").onclick = () => { snd.wake(); send({ t: "start", game: pick }); };
 // 遊び方。mode は go:読んだら始める wait:ほかの人を待つ look:見るだけ
 let looking = "";
-function teach(id, mode) { looking = mode; const q = GAMES.find((x) => x.id === id); $("howName").textContent = q.name; how.open(id, $("how"), room.goal); $("howOk").disabled = mode === "wait"; $("howOk").textContent = mode === "wait" ? "ほかの人を待っています" : mode === "go" ? "わかった" : "とじる"; $("howOk").onclick = () => { snd.wake(); snd.item(); if (mode === "look") return shutHow(true); store(localStorage, `sanzu-how-${id}`, "1"); teach(id, "wait"); send({ t: "ok" }); }; }
+function teach(id, mode) { looking = mode; const q = GAMES.find((x) => x.id === id); $("howName").textContent = q.name; how.open(id, $("how"), room.goals?.[id]); $("howOk").disabled = mode === "wait"; $("howOk").textContent = mode === "wait" ? "ほかの人を待っています" : mode === "go" ? "わかった" : "とじる"; $("howOk").onclick = () => { snd.wake(); snd.item(); if (mode === "look") return shutHow(true); store(localStorage, `sanzu-how-${id}`, "1"); teach(id, "wait"); send({ t: "ok" }); }; }
 function shutHow(all) { if (looking === "look" && !all) return; looking = ""; how.close(); $("how").hidden = true; }
 $("howTo").onclick = () => teach(pick, "look");
 $("quit").onclick = () => send({ t: "lobby" });
@@ -128,7 +128,7 @@ function card(q) {
   g.save(); g.scale(3, 3); title(g, H / 3, 4, 0); g.restore(); g.fillStyle = "rgba(7,8,10,.62)"; g.fillRect(0, 0, W, H);
   fit(q.name, 72, 138, 500, 84, "#e6dfd0"); fit("三途", W - 72, 132, 300, 48, "#a39d90", "right");
   const S = SOUL[end.win]; if (map) { spirit(g, 250, 385, 300, S, 0); mods.kage.paint(g, 500, 200, 508); fit(end.names[end.win], 250, 625, 380, 72, S, "center"); fit("の勝ち", 250, 700, 380, 50, "#e6dfd0", "center"); }
-  else if (q.id === "tama") { const s = end.rank.length > 3 ? 56 : 0; mods.tama.paint(g, 230 + s / 2, 185, W - 460 - s, end); fit(`${end.names[end.win]}の勝ち`, W / 2, 745 - s * 0.6, 920, 96, S, "center"); }
+  else if (mods[q.id].paint) { const s = end.rank.length > 3 ? 56 : 0; mods[q.id].paint(g, 230 + s / 2, 185, W - 460 - s, end); fit(`${end.names[end.win]}の勝ち`, W / 2, 745 - s * 0.6, 920, 96, S, "center"); }
   else { spirit(g, W / 2, 415, 440, S, 0); fit(`${end.names[end.win]}の勝ち`, W / 2, 750, 920, 104, S, "center"); }
   const many = end.rank.length > 3, step = many ? 136 : 146; end.rank.forEach(({ i, v, sub }, n) => { const y = (many ? 762 : 830) + n * step; g.fillStyle = "rgba(20,22,26,.94)"; g.beginPath(); g.roundRect(72, y, W - 144, step - 18, 30); g.fill(); spirit(g, 150, y + 66, 88, SOUL[i], 0); fit(end.names[i], 218, y + (sub ? 62 : 82), 470, 50, "#e6dfd0"); if (sub) fit(sub, 218, y + 104, 520, 30, "#a39d90"); fit(v, W - 112, y + 86, 260, 64, SOUL[i], "right"); });
   return c;

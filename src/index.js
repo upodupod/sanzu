@@ -1,12 +1,13 @@
 import { DurableObject } from "cloudflare:workers";
 import { Kage } from "./kage.js";
-import { Oni } from "./oni.js";
+import { Hajiki } from "./hajiki.js";
 import { Doku } from "./doku.js";
 import { Tama } from "./tama.js";
 import * as brains from "./brains.js";
 import { STAGES } from "../public/tama-core.js";
 
-const MAX = 4, GAMES = { tama: Tama, kage: Kage, oni: Oni, doku: Doku }, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)];
+const MAX = 4, GAMES = { tama: Tama, hajiki: Hajiki, kage: Kage, doku: Doku }, GOALS = { tama: [5, 8, 20], hajiki: [8, 10, 20] }, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)];
+// GOALS: 何点先取か。[3人まで, 4人, 上限]
 const json = (o) => Response.json(o, { headers: { "cache-control": "no-store" } });
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
@@ -17,7 +18,7 @@ export class Room extends DurableObject {
     this.stop(); this.players = []; // {id, name, ws, wins}
     this.phase = "lobby"; // lobby | teach | ready | play | over
     this.game = null; this.next = undefined; this.seats = []; this.cast = []; // cast: 勝負に出ている人（人のあとにCPU）
-    this.cpus = []; this.set = { goal: null, size: null, stage: "rand" }; // 魂撃ちの決まり。null は人数に合わせる
+    this.cpus = []; this.set = { goals: {}, size: null, stage: "rand" }; // 遊びの決まり。無いものは人数に合わせる
   }
   async fetch(req) {
     if (req.headers.get("upgrade") !== "websocket") return json({ used: this.players.length > 0 });
@@ -42,7 +43,7 @@ export class Room extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
   send(p, o) { try { p.ws?.send(JSON.stringify(o)); } catch {} }
-  rules() { const many = this.players.length + this.cpus.length > 3; return { goal: this.set.goal ?? (many ? 8 : 5), size: this.set.size ?? (many ? 1 : 0), stage: this.set.stage }; }
+  rules() { const many = this.players.length + this.cpus.length > 3; return { goals: Object.fromEntries(Object.entries(GOALS).map(([k, g]) => [k, this.set.goals[k] ?? g[many ? 1 : 0]])), size: this.set.size ?? (many ? 1 : 0), stage: this.set.stage }; }
   // players: 部屋にいる人とCPU。cast と seat: いまの勝負での席
   sync() {
     const face = (p) => ({ name: p.name, on: p.cpu || !!p.ws, wins: p.wins, cpu: !!p.cpu }), players = [...this.players, ...this.cpus].map(face), cast = this.cast.map(face);
@@ -63,7 +64,7 @@ export class Room extends DurableObject {
       return this.sync();
     }
     if (m.t === "set" && this.phase === "lobby") {
-      if (m.d) this.set.goal = Math.max(1, Math.min(20, this.rules().goal + (m.d > 0 ? 1 : -1))); if ([0, 1, 2].includes(m.size)) this.set.size = m.size; if (PLACES.includes(m.stage)) this.set.stage = m.stage;
+      if (m.d && Object.hasOwn(GOALS, m.game)) this.set.goals[m.game] = Math.max(1, Math.min(GOALS[m.game][2], this.rules().goals[m.game] + (m.d > 0 ? 1 : -1))); if ([0, 1, 2].includes(m.size)) this.set.size = m.size; if (PLACES.includes(m.stage)) this.set.stage = m.stage;
       return this.sync();
     }
     const seat = this.cast.indexOf(this.players[i]);
@@ -103,8 +104,8 @@ export class Room extends DurableObject {
   // 初めてのゲームは、全員が遊び方を見終わってから始まる
   taught() { if (this.phase === "teach" && this.players.some((q) => q.ws) && this.cast.every((p) => p.cpu || !p.ws || p.seen?.[this.next])) this.launch(); }
   launch() {
-    clearTimeout(this.timer); const id = this.next, Game = GAMES[id];
-    this.game = Object.assign(new Game({ seats: this.seats, seed: seed(), ...this.rules() }), brains[id]);
+    clearTimeout(this.timer); const id = this.next, Game = GAMES[id], { goals, ...set } = this.rules();
+    this.game = Object.assign(new Game({ seats: this.seats, seed: seed(), goal: goals[id], ...set }), brains[id]);
     this.phase = "ready"; this.sync(); this.deal((i) => this.intro(i, this.game.wait));
     this.timer = setTimeout(() => { this.phase = "play"; this.sync(); this.run(Game.fps); }, this.game.wait * 1000);
   }

@@ -1,15 +1,16 @@
 import { SOUL, Sparks } from "./art.js";
 import { SIZES, STAGES, CLASS, CARDS, COMBO, R, combos, stats, fogAt, fly, stride } from "./tama-core.js";
 import { FLOOR, GOLD, paint, slash, halo, crown } from "./tama-art.js";
-import { Demo, plus } from "./tama-demo.js";
+import { Demo } from "./tama-demo.js";
+import { $, el, Picker } from "./pick.js";
 import { Ahead, Smooth } from "./ahead.js";
 import { start, stop, board, say } from "./stage.js";
 import * as snd from "./sound.js";
-const $ = (id) => document.getElementById(id), el = (t, c, s) => { const e = document.createElement(t); if (c) e.className = c; if (s !== undefined) e.textContent = s; return e; };
-const fresh = (c, k) => combos(plus(c, k)).find((q) => COMBO[q].need.includes(k) && !combos(c).includes(q)), still = (r) => r?.ph === "pick" || r?.ph === "class";
+const still = (r) => r?.ph === "pick" || r?.ph === "class";
 
 export function tama(io) {
-  let me, names, r, world, last, st, q, ang, fx, rings, cuts, bul, men, lobs, mines, pools, heart, t, z, over, flash, ch, rest, hold, beat, demos, key, seen, lastSnd = {}, left, off, cam, eye;
+  let me, names, r, world, last, st, q, ang, fx, rings, cuts, bul, men, lobs, mines, pools, heart, t, z, over, flash, ch, rest, hold, beat, key, seen, lastSnd = {}, left, off, cam, eye;
+  const ui = new Picker({ cards: CARDS, combo: COMBO, miss: "倒せなかったので", tag: (id) => (CARDS[id].cls ? ["own", `${CLASS[CARDS[id].cls].name}だけ`] : ["", "共通"]), demo: (c, add, act) => new Demo(r.cls[me], c, add, SOUL[me], act) });
   const ahead = new Ahead((p, dt) => r?.ph === "fight" && stride(p, dt, world)), smooth = new Smooth(30, 70);
   const play = (k, gap, ...a) => { const n = performance.now(); if (n - (lastSnd[k] || 0) > gap) { lastSnd[k] = n; snd[k](...a); } };
   function stick(dx, dy) { let a = null; if (dx !== null) { if (Math.hypot(dx, dy) < 9) return; a = (Math.round((Math.atan2(dy, dx) / 6.28319) * 40) / 40) * 6.28319; } if (a === ang) return; ang = a; if (ahead.p) ahead.p.a = a; ahead.mark(++q); io.send({ t: "mv", a, q }); }
@@ -33,7 +34,7 @@ export function tama(io) {
     }
   }
   function draw(g, w, h, now, dt) {
-    if (still(r)) { for (const [cv, d] of demos) d.draw(cv, now); return; } if (!world) return;
+    if (still(r)) return ui.draw(now); if (!world) return;
     const W = world.W, H = world.H, time = now / 1000, all = Math.min((w - 8) / (W + 0.3), (h - 6) / (H + 0.7)), S = all >= w / 17.5 ? all : w / 13.5, sh = fx.shake * fx.shake * 0.3, P = smooth.at(now), e = Math.exp(-dt * 11), f = Math.exp(-dt * 13);
     ahead.run(now); g.fillStyle = "#050607"; g.fillRect(0, 0, w, h); t += dt * z; if (r.ph === "fight" && rest > 0 && (rest -= dt) <= 0) ch = Math.min(st[me].ch, ch + 1);
     off = names.map((_, i) => { if (i === me && ahead.p) return [ahead.p.x, ahead.p.y]; if (!P) return last && [last[i][0], last[i][1]]; const a = P[0][i], b = P[1][i], k = Math.abs(a[0] - b[0]) > 3 ? 1 : P[2]; return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; }); for (const i in flash) flash[i] -= dt;
@@ -54,34 +55,24 @@ export function tama(io) {
   const clock = (m, wait) => { left = Math.max(0, Math.ceil(m.l)); hud(); if (left <= 5 && left !== beat && wait) { beat = left; snd.tick(); } };
   // クラスを選ぶ画面。始まるまでは選び直せる
   function classes(m) {
-    const box = $("tmPick"), mine = r.cls[me]; clock(m, !mine); if (key !== "class") {
-      key = "class"; demos = []; box.style.setProperty("--c", SOUL[me]); const grid = el("div", "grid"); for (const [id, c] of Object.entries(CLASS)) {
-        const b = el("button"), cv = el("canvas"), tx = el("span"), a = el("small"); b.type = "button"; b.dataset.c = id; a.append(el("i", "", c.act), c.note); tx.append(el("b", "", c.name), el("em", "", c.text), a); b.append(cv, tx); demos.push([cv, new Demo(id, {}, null, SOUL[me], true)]); b.onclick = () => { if (r.cls[me] === id) return; snd.item(); navigator.vibrate?.(20); io.send({ t: "cls", c: id }); r.cls[me] = id; mark(); }; grid.append(b);
+    const box = $("pick"), mine = r.cls[me]; clock(m, !mine); if (key !== "class") {
+      key = "class"; ui.close(); box.style.setProperty("--c", SOUL[me]); const grid = el("div", "grid"); for (const [id, c] of Object.entries(CLASS)) {
+        const b = el("button"), cv = el("canvas"), tx = el("span"), a = el("small"); b.type = "button"; b.dataset.c = id; a.append(el("i", "", c.act), c.note); tx.append(el("b", "", c.name), el("em", "", c.text), a); b.append(cv, tx); ui.demos.push([cv, new Demo(id, {}, null, SOUL[me], true)]); b.onclick = () => { if (r.cls[me] === id) return; snd.item(); navigator.vibrate?.(20); io.send({ t: "cls", c: id }); r.cls[me] = id; mark(); }; grid.append(b);
       } box.replaceChildren(el("h2", "", "クラスをえらぶ"), grid, el("p", "note")); box.hidden = false;
     } mark();
   }
-  function mark() { const mine = r.cls[me], n = r.cls.filter((c) => !c).length; for (const b of document.querySelectorAll("#tmPick .grid button")) { b.classList.toggle("got", b.dataset.c === mine); b.setAttribute("aria-pressed", b.dataset.c === mine); } document.querySelector("#tmPick .note").textContent = !mine ? "右の丸いボタンは、クラスごとに違う" : n ? `あと${n}人。それまで選び直せる` : "はじまる"; }
-  // 力を選ぶ画面
-  function choose(m) {
-    const k = JSON.stringify([r.n, m.offer, m.picks]), box = $("tmPick"); clock(m, m.picks); if (k === key) return; key = k; demos = []; const c = r.c[me], cls = r.cls[me], list = el("div", "list"), title = el("h2", "", m.picks ? (m.two ? (m.picks === 2 ? "倒せなかったので2つ取れる" : "あと1つ取る") : "1つ取って強くなる") : "いまのあなた"); box.style.setProperty("--c", SOUL[me]);
-    for (const [n, id] of m.offer.entries()) {
-      const b = el("button"), cv = el("canvas"), tx = el("span"), f = fresh(c, id), own = CARDS[id].cls; b.type = "button"; tx.append(el("i", own ? "own" : "", own ? `${CLASS[own].name}だけ` : "共通"), el("b", "", CARDS[id].name)); if (c[id]) tx.append(el("small", "", `${c[id] + 1}つ目でもっと強く`)); if (f) { const u = el("u", "", `合体「${COMBO[f].name}」`); tx.append(u, el("small", "", COMBO[f].text)); b.className = "gold"; } b.append(cv, tx); demos.push([cv, new Demo(cls, c, id, SOUL[me])]);
-      b.onclick = () => { if (b.disabled) return; list.querySelectorAll("button").forEach((x) => (x.disabled = x !== b)); b.classList.add("got"); b.onclick = null; f ? snd.live() : snd.item(); navigator.vibrate?.(20); setTimeout(() => io.send({ t: "pick", n }), 180); }; list.append(b);
-    }
-    if (!m.picks) { const cv = el("canvas", "wide"); list.append(cv, el("p", "", "ほかの人が選ぶのを待っています")); demos.push([cv, new Demo(cls, c, null, SOUL[me], true)]); }
-    const mine = el("p", "mine"); mine.append(el("span", "cls", CLASS[cls].name)); for (const id in c) mine.append(el("span", "", CARDS[id].name + (c[id] > 1 ? `×${c[id]}` : ""))); for (const f of combos(c)) mine.append(el("span", "gold", COMBO[f].name)); box.replaceChildren(title, list, mine); box.hidden = false;
-  }
+  function mark() { const mine = r.cls[me], n = r.cls.filter((c) => !c).length; for (const b of document.querySelectorAll("#pick .grid button")) { b.classList.toggle("got", b.dataset.c === mine); b.setAttribute("aria-pressed", b.dataset.c === mine); } document.querySelector("#pick .note").textContent = !mine ? "右の丸いボタンは、クラスごとに違う" : n ? `あと${n}人。それまで選び直せる` : "はじまる"; }
   function round(n) {
     const next = !r || n.n !== r.n, was = r?.ph; if (next) { if (n.m) world = { W: n.m.w, H: n.m.h, g: new Set(n.m.graves.map(([x, y]) => y * n.m.w + x)), river: n.m.river, hell: n.m.hell }; ahead.reset(null); smooth.clear(); bul = new Map(); men = new Map(); rings = []; cuts = []; pools = []; lobs = []; mines = []; fx = new Sparks(); hold = rest = 0; flash = {}; beat = 0; off = []; cam = { x: 0, y: 0, w: 0, h: 0 }; eye = me; last = null; }
-    r = n; st = r.c.map((c, i) => r.cls[i] && stats(r.cls[i], c)); if (next) ch = st[me]?.ch || 1; const s = still(r); $("tmPick").hidden = !s; $("pads").style.visibility = $("view").style.visibility = s ? "hidden" : ""; if (!s) { key = ""; $("bomb").textContent = CLASS[r.cls[me]].act; } if (was !== r.ph && r.ph === "fight") { snd.go(); say(""); } if (s && was !== r.ph) say("");
+    r = n; st = r.c.map((c, i) => r.cls[i] && stats(r.cls[i], c)); if (next) ch = st[me]?.ch || 1; const s = still(r); $("pick").hidden = !s; $("pads").style.visibility = $("view").style.visibility = s ? "hidden" : ""; if (!s) { key = ""; ui.close(); $("bomb").textContent = CLASS[r.cls[me]].act; } if (was !== r.ph && r.ph === "fight") { snd.go(); say(""); } if (s && was !== r.ph) say("");
   }
   function words() { // 戦いの始まりに、取った力を頭の上に出す
     if (seen === r.n || !last) return; seen = r.n; r.got.forEach((L, i) => { const c = { ...r.c[i] }, W = L.map((k) => CARDS[k].name); for (const k of L) c[k]--; const now = combos(r.c[i]), old = combos(Object.fromEntries(Object.entries(c).filter((x) => x[1] > 0))); for (const f of now) if (!old.includes(f)) W.push(`合体 ${COMBO[f].name}`); W.forEach((s, n) => { const [x, y] = last[i], X = Math.max(2.6, Math.min(world.W - 2.6, x)); fx.w.push({ x: X, y: y + (y > world.H / 2 ? -1.9 - n * 0.85 : 1.5 + n * 0.85), s, col: s.startsWith("合体") ? "#ffe08a" : SOUL[i], size: 0.62, t: 2.5 }); }); });
   }
   return {
-    begin(m) { const Q = io.room(); me = Q.seat; names = Q.cast.map((p) => p.name); last = null; q = 0; ang = null; t = 0; z = 0; over = false; r = null; world = null; key = ""; seen = 0; heart = null; demos = []; left = 0; ahead.clear(); $("bomb").style.setProperty("--c", SOUL[me]); start({ id: "tama", draw, stick, act }); round(m.r); hud(); snd.hum(true); },
+    begin(m) { const Q = io.room(); me = Q.seat; names = Q.cast.map((p) => p.name); last = null; q = 0; ang = null; t = 0; z = 0; over = false; r = null; world = null; key = ""; seen = 0; heart = null; ui.close(); left = 0; ahead.clear(); $("bomb").style.setProperty("--c", SOUL[me]); start({ id: "tama", draw, stick, act }); round(m.r); hud(); snd.hum(true); },
     snap(m) {
-      if (m.r) round(m.r); if (r.ph === "class") return classes(m); z = m.z; last = m.p; if (r.ph === "pick") { if (m.offer) choose(m); return; } smooth.push(m.k, m.p); if (Math.abs(t - m.s) > 0.12) t = m.s;
+      if (m.r) round(m.r); if (r.ph === "class") return classes(m); z = m.z; last = m.p; if (r.ph === "pick") { if (m.offer) { clock(m, m.picks); ui.show(r.n, SOUL[me], r.c[me], m, (n) => io.send({ t: "pick", n }), CLASS[r.cls[me]].name); } return; } smooth.push(m.k, m.p); if (Math.abs(t - m.s) > 0.12) t = m.s;
       if (m.a) { heart = m.h; pools = (m.c || []).map(([x, y, r, t, by, kind]) => ({ x, y, r, t, by, kind })); mines = (m.w || []).map(([by, x, y, on]) => ({ by, x, y, on })); lobs = (m.g || []).map(([by, x0, y0, x, y, t, T, r]) => ({ by, x0, y0, x, y, t, T, r })); }
       for (const e of m.e || []) hear(e);
       const p = m.p[me], now = performance.now(); if (now > hold) { ch = p[12]; rest = p[13]; } if (!p[5]) ahead.reset(null); else { if (!ahead.p) ahead.reset({ x: p[0], y: p[1], a: ang, dash: 0 }); ahead.p.v = st[me].spd; ahead.p.slow = p[8]; ahead.fix(p[0], p[1], m.q, m.qk, 30, 1.8, world.river ? world.W - 2 * R : 0); }
@@ -93,10 +84,10 @@ export function tama(io) {
     },
     resume() { ahead.sent.clear(); smooth.clear(); },
     over() { over = true; say(""); snd.toll(); snd.hum(false); },
-    stop() { stop(); snd.hum(false); $("tmPick").hidden = true; $("pads").style.visibility = $("view").style.visibility = ""; $("bomb").textContent = "置く"; $("bomb").style.removeProperty("--k"); demos = []; },
+    stop() { stop(); snd.hum(false); $("pick").hidden = true; $("pads").style.visibility = $("view").style.visibility = ""; $("bomb").textContent = ""; $("bomb").style.removeProperty("--k"); ui.close(); },
     // 結果の画像: 勝った人の仕上がりを、実際に動かして1コマ切り取る
     paint(g, x, y, w, end) { const d = new Demo(end.cls[end.win], end.cards[end.win], null, SOUL[end.win]); const kama = end.cls[end.win] === "kama"; for (let k = 0; k < 400 && (k < 170 || (kama && !d.cuts.length)); k++) { d.cuts = d.cuts.filter((c) => (c.t -= 1 / 60) > 0); d.step(1 / 60); } for (const c of d.cuts) c.t = 0.13; d.fx.a = []; d.fx.w = []; const h = (w * 5) / 7; g.save(); g.beginPath(); g.roundRect(x, y, w, h, 30); g.clip(); g.translate(x, y); g.scale(w / 7, w / 7); d.show(g, 1.3, 0); g.restore(); },
-    peek: () => ({ me, r, last, p: ahead.p, t, left, bul, men, cam, ch, rest, late: ahead.late, picks: demos?.length }),
+    peek: () => ({ me, r, last, p: ahead.p, t, left, bul, men, cam, ch, rest, late: ahead.late, picks: ui.demos.length }),
   };
 }
 export { SIZES, STAGES };
