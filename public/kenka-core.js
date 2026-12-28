@@ -1,0 +1,179 @@
+// 喧嘩札: リーダーどうしが、攻めと守りの札を同時に撃ち合う。サーバー・画面・CPU・テストで同じものを使う
+// 撃った攻撃は相手の頭の上にたまり、次の番のおわりに当たる。それまでに盾で受ければいい
+export const KI = 3, HAND = 5, GOAL = 3, ULT = 9, MOON = 7;
+// 技の働き。a:攻撃 g:盾 d:札を引く k:気 i:怒り p:毒 b:命を払う h:命をもどす ac:使った枚数ぶんの攻撃 as:盾の数の攻撃 ap:毒の数の攻撃 gx:盾を倍 ix:怒りを倍 px:毒を倍
+// hv:来る攻撃を半分 no:来る攻撃を消す tw:次の札が2回 fr:手札が0気 ret:受けきれば攻撃 st:相手の札をへらす pw:構え x:使い切り
+export const LEADER = {
+  oni: { name: "羅刹", en: "RASETSU", bars: [5, 2, 3], hp: [58, 23], kana: "らせつ", col: "#ff2e2e", way: "怒り", line: "殴られるほど、重くなる", trait: "傷を受けるたび、怒り+1", ult: { name: "阿修羅連撃", ops: "a4x5" }, start: ["otake", "otake", "rensen"] },
+  kitsune: { name: "玉藻", en: "TAMAMO", bars: [3, 2, 5], hp: [59, 14], kana: "たまも", col: "#ff9a1f", way: "手数", line: "札をつなげて、一気に燃やす", trait: "毎番3枚目の札は、2回はたらく", ult: { name: "九尾の狐火", ops: "d2 k1 a8" }, start: ["kitsunebi", "kitsunebi", "obarai"] },
+  mukuro: { name: "骸", en: "MUKURO", bars: [3, 5, 2], hp: [51, 28], kana: "むくろ", col: "#7fd6ff", way: "盾", line: "守りを積み上げ、その盾で殴る", trait: "盾が、次の番も残る", ult: { name: "がしゃどくろ", ops: "g10 as" }, start: ["honetate", "honetate", "tateuchi"] },
+  kumo: { name: "絡新婦", en: "JOROGUMO", bars: [2, 4, 3], hp: [55, 27], kana: "じょろうぐも", col: "#b7ff3c", way: "毒", line: "毒は消えない。待てば勝てる", trait: "与えた毒が、へらない", ult: { name: "奈落の巣", ops: "p5 hv" }, start: ["dokuga", "dokuga", "ito"] },
+};
+const T = `kiru|斬る|-||1|a6
+mamoru|守る|-||1|g6
+niren|二連|-|n|1|a3x2 d1
+iai|居合|-|n|0|a5
+daijo|大上段|-|n|2|a16
+uke|受け流し|-|n|1|g6 d1
+teppeki|鉄壁|-|n|2|g16
+iki|深く吸う|-|n|0|d2 x
+ateme|当て身|-|n|1|a5 g5
+hari|毒針|-|n|0|p2
+katsu|一喝|-|n|1|i2
+chiya|血の刃|-|n|0|b3 a10
+tsuba|つばぜり|-|n|1|g7 ret8
+ashi|足払い|-|n|1|a6 st1
+midare|乱れ突き|-|r|2|a3x6
+kiai|気合い|-|r|0|k1 d1 x
+soude|総攻め|-|r|1|ac3
+kaesu|倍返し|-|r|1|hv ret8
+kyuketsu|吸血|-|r|2|a12 h7
+hayate|疾風|-|r|1|d3 g3
+kamae|不動の構え|-|r|1|pwg5
+tsurugi|天叢雲|-|g|2|a38
+tokidome|時止め|-|g|1|no d2 x
+donten|曇天返し|-|g|1|tw d2
+otake|雄叫び|oni|s|1|i1 g6
+rensen|連撃|oni|s|1|a3x2 g2
+kanabo|金棒|oni|n|2|a8x2
+fumi|踏み鳴らす|oni|n|1|g7 i1
+matsuri|血祭り|oni|n|0|b3 i2
+renda|連打|oni|n|1|a2x5
+zutsuki|頭突き|oni|n|1|b2 a12
+hyaku|百裂|oni|r|2|a1x10
+kurui|狂い咲き|oni|r|1|ix i1
+kaeri|返り血|oni|r|1|a4x2 h4
+gyakujo|逆上|oni|r|0|b5 k2 x
+ikariha|怒りの構え|oni|r|2|pwi1
+ashura|阿修羅|oni|g|3|a7x7
+kishin|鬼神化|oni|g|2|i4 pwi1
+kitsunebi|狐火|kitsune|s|0|a4
+obarai|尾払い|kitsune|s|1|a6 d1
+bakasu|化かす|kitsune|n|1|g6 d1
+haneru|跳ねる|kitsune|n|0|g4
+enrin|炎の輪|kitsune|n|1|a9
+hitotsu|ひと舞い|kitsune|n|0|d1 g2
+hibana|火花|kitsune|n|0|a1x3
+kurenai|九連火|kitsune|r|1|ac3
+kage|影分身|kitsune|r|0|tw
+yoki|妖気|kitsune|r|0|k1 d1 x
+mai|三の舞|kitsune|r|1|d3 g2
+shippu|尾の構え|kitsune|r|1|pwd1
+yomeiri|狐の嫁入り|kitsune|g|1|fr d1 x
+kyubi|九尾開放|kitsune|g|3|a3x7
+honetate|骨盾|mukuro|s|1|g6 a3
+tateuchi|盾打ち|mukuro|s|1|as
+toge|骨の棘|mukuro|n|1|g6 a6
+tachi|立ち直る|mukuro|n|1|g5 h4
+yoroi|骨鎧|mukuro|n|2|g18
+oshi|押し返す|mukuro|n|1|g7 ret9
+haka|墓石|mukuro|n|0|g4
+baizo|盾がさね|mukuro|r|1|gx
+shiro|骨の城|mukuro|r|2|g9 pwg5
+harinezu|棘の構え|mukuro|r|1|g4 pwt6
+homura|弔い火|mukuro|r|1|b2 g9 d1
+gasha|餓者髑髏|mukuro|g|2|g8 as as
+fushi|不死|mukuro|g|1|no h8 x
+dokuga|毒牙|kumo|s|1|p3
+ito|糸|kumo|s|1|g6 p1
+kamu|噛みつく|kumo|n|1|a5 p3
+nuru|毒塗り|kumo|n|0|p1 d1
+su|巣|kumo|n|2|g11 p3
+kiri|毒霧|kumo|n|2|p6
+shibaru|縛る|kumo|n|1|g6 st1
+moudoku|猛毒|kumo|r|2|px d1 x
+tokasu|溶かす|kumo|r|1|ap g4
+kodoku|蠱毒の構え|kumo|r|2|pwp3
+dappi|脱皮|kumo|r|1|g7 h4 p1
+yatsu|八つ脚|kumo|r|2|a3x4 p4
+jogou|女王蜘蛛|kumo|g|2|p4 px x
+naraku|奈落糸|kumo|g|2|no p4 x`;
+// r: 空は始めの札、s は始めから持つ得意技、n 並、r 珍、g 極
+const cut = (s) => { const m = /^([a-z]+)(\d+)?(?:x(\d+))?$/.exec(s); return m[1] === "x" ? ["x"] : [m[1], +(m[2] || 0), +(m[3] || 1)]; };
+export const read = (s) => s.split(" ").map((o) => (o === "ix" || o === "gx" || o === "px" ? [o, 0, 1] : cut(o)));
+export const CARDS = Object.fromEntries(T.split("\n").map((l) => { const [id, name, cls, r, cost, ops] = l.split("|"), o = read(ops), K = o.map((q) => q[0]); return [id, { id, name, cls, r, cost: +cost, ops: o, kind: K.some((k) => ["a", "ac", "as", "ap"].includes(k)) ? "atk" : K.some((k) => ["g", "hv", "no", "gx"].includes(k)) ? "def" : "art" }]; }));
+for (const k in LEADER) LEADER[k].ult.ops = read(LEADER[k].ult.ops);
+export const RELIC = {
+  hiuchi: ["火打石", "決闘のはじめに、怒り+2"], kame: ["亀の甲", "決闘のはじめに、盾10"], tsubo: ["毒壺", "決闘のはじめに、相手に毒3"], hyotan: ["瓢箪", "1番目と2番目、気+1"], ema: ["絵馬", "命+12"],
+  taiko: ["陣太鼓", "3番ごとに、気+2"], tabi: ["足袋", "1番目に引く札+3"], kote: ["籠手", "盾を出すたび、さらに+2"], toishi: ["砥石", "毎番、最初の攻撃は1発ごとに+3"], men: ["二つ面", "2回以上当たる攻撃は、もう1回当たる"],
+  shita: ["蛇の舌", "毒を与えるたび、さらに+1"], juzu: ["数珠", "毎番4枚目を使うと、盾6"], kagami: ["割れ鏡", "攻撃を受けきると、攻12"], kawa: ["河童の膏薬", "番のおわりに、命+2"], kozuchi: ["小槌", "奥義に要る札が2枚へる"],
+  keppan: ["血判", "命を払うたび、怒り+1"], kasa: ["破れ傘", "0気の札の攻撃は、1発ごとに+2"], bokuto: ["木刀", "「斬る」と「守る」は、+6"],
+};
+export const BOON = { mamori: "護符", kitae: "鍛える", suteru: "捨てる", kiwami: "極" };
+let uid = 1;
+export const fresh = (id, up = 0) => ({ u: uid++, id, up });
+// 鍛えた札。数が3割ほど増えるか、要る気がへる
+const more = { a: (n, h) => n + (h > 1 ? 1 : Math.max(2, Math.round(n * 0.35))), g: (n) => n + Math.max(2, Math.round(n * 0.35)), p: (n) => n + (n > 2 ? 2 : 1), i: (n) => n + 1, d: (n) => n + 1, h: (n) => n + 2, ac: (n) => n + 2, ret: (n) => n + 4, k: (n) => n + 1, pwg: (n) => n + 2, pwt: (n) => n + 2, pwp: (n) => n + 1 };
+export const ops = (c) => { const L = CARDS[c.id].ops; return c.up ? L.map(([k, n, h]) => [k, more[k] ? more[k](n, h) : n, h]) : L; };
+export const cost = (c) => { const q = CARDS[c.id]; return Math.max(0, q.cost - (c.up && !q.ops.some(([k]) => more[k]) ? 1 : 0)); };
+export const deck = (cls) => [...["kiru", "kiru", "kiru", "kiru", "mamoru", "mamoru", "mamoru"], ...LEADER[cls].start].map((id) => fresh(id));
+// 札をもらうと、始めの札「斬る」「守る」が1枚出ていく。山札が太らないので、集めた札がすぐ回る
+export const swap = (D, id) => { const k = CARDS[id].kind, has = (x) => D.filter((c) => c.id === x).length, a = has("kiru"), b = has("mamoru"), out = k === "atk" ? (a ? "kiru" : "mamoru") : k === "def" ? (b ? "mamoru" : "kiru") : a >= b ? "kiru" : "mamoru"; const n = D.findIndex((c) => c.id === out); return n < 0 ? null : out; };
+export const gain = (D, id) => { const out = swap(D, id); if (out) D.splice(D.findIndex((c) => c.id === out), 1); D.push(fresh(id)); return D; };
+
+// 説明文。n は いまの数
+const TELL = { a: (n, h) => (h > 1 ? `攻${n}を${h}回` : `攻${n}`), g: (n) => `盾${n}`, d: (n) => `札を${n}枚引く`, k: (n) => `気+${n}`, i: (n) => `怒り+${n}`, p: (n) => `毒${n}`, b: (n) => `命を${n}払う`, h: (n) => `命+${n}`, ac: (n) => `この番に使った札1枚につき攻${n}`, as: () => "いまの盾と同じ攻", ap: () => "相手の毒と同じ攻", gx: () => "盾を2倍にする", ix: () => "怒りを2倍にする", px: () => "相手の毒を2倍にする", hv: () => "来る攻撃を半分にする", no: () => "来る攻撃を消す", tw: () => "次の札が2回はたらく", fr: () => "この番、手札が全部0気", ret: (n) => `受けきれば攻${n}`, st: (n) => `相手は次の番、札が${n}枚少ない`, pwg: (n) => `毎番、盾${n}`, pwi: (n) => `毎番、怒り+${n}`, pwd: (n) => `毎番、札を${n}枚多く引く`, pwp: (n) => `毎番、毒${n}`, pwt: (n) => `攻撃を受けるたび攻${n}`, x: () => "使い切り" };
+export const tell = (L) => L.map(([k, n, h]) => TELL[k](n, h));
+export const WORD = { ikari: "怒り: 攻撃1発ごとに、その数だけ強くなる", doku: "毒: 番のおわりに、その数だけ命がへる。毎番1ずつ弱まる", tate: "盾: 来る攻撃をその数だけ止める。番のおわりに消える" };
+
+// 画面が持っている情報だけで同じ計算をするための写し。札に出す数や、使ったあとの見こみに使う
+export const mock = (v, hand) => { const d = Object.create(Duel.prototype); Object.assign(d, { r: () => 0.5, turn: v.turn, over: -1, need: v.need, sd: v.sd.map((x, i) => ({ ...x, pw: { ...x.pw }, hand: i ? [] : hand.map((c) => ({ ...c })), deck: [], disc: [] })) }); return d; };
+// 札に出す、いまの数。[働き, 数, 回数, 始めの数より強いか]
+export const live = (d, i, c) => { const x = d.sd[i], o = d.sd[1 - i], n1 = x.used + 1; return ops(c).map(([k, n, h]) => { const at = { a: n, ac: n * n1, as: x.tate, ap: o.doku }[k]; if (at !== undefined) { const [m, q] = d.blow(i, at, h, c); return [k, m, q, m > at || q > h]; } if (k === "g") { const m = n + (x.rel.includes("kote") ? 2 : 0) + (c.id === "mamoru" && x.rel.includes("bokuto") ? 6 : 0); return [k, m, 1, m > n]; } if (k === "p") { const m = (n + (x.rel.includes("shita") ? 1 : 0)) * (d.turn >= MOON ? 2 : 1); return [k, m, 1, m > n]; } return [k, n, h, false]; }); };
+
+export const moon = (turn) => (turn < MOON ? 1 : turn - MOON + 2);
+// ひとりぶんの戦い
+const side = (p, r) => ({ cls: p.cls, rel: p.rel || [], hp: 0, max: 0, ki: 0, tate: 0, ikari: 0, doku: 0, inc: 0, next: 0, hits: 0, nhits: 0, used: 0, atk: 0, ult: 0, tw: 0, free: false, ret: 0, st: 0, pw: {}, hand: [], deck: p.deck.map((c) => ({ ...c })), disc: [], done: false, r });
+export class Duel {
+  // P: [{cls, deck, rel}] r: 乱数。sd[i].inc が、i の頭の上にある「この番のおわりに当たる攻撃」。sd[i].next は次の番に当たるぶん
+  // n: 何回目の決闘か。あとの決闘ほど、おたがいの命が多い
+  constructor(P, r, n = 1) {
+    this.r = r; this.turn = 0; this.over = -1; this.log = []; this.sd = P.map((p) => side(p, r)); this.need = this.sd.map((x) => ULT - (x.rel.includes("kozuchi") ? 2 : 0));
+    for (const [i, x] of this.sd.entries()) { x.max = x.hp = LEADER[x.cls].hp[0] + LEADER[x.cls].hp[1] * Math.min(5, n - 1) + (x.rel.includes("ema") ? 12 : 0); this.mix(x.deck); const o = this.sd[1 - i]; if (x.rel.includes("hiuchi")) x.ikari += 2; if (x.rel.includes("tsubo")) o.doku += 3; const g = x.deck.findIndex((c) => CARDS[c.id].r === "g"), at = x.deck.length - 1 - Math.floor(r() * 8); if (g >= 0 && g < at) x.deck.splice(Math.max(0, at), 0, x.deck.splice(g, 1)[0]); } // 極の札は2番目までに必ず来る
+    this.open(); for (const x of this.sd) if (x.rel.includes("kame")) x.tate += 10;
+  }
+  mix(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
+  draw(x, n) { let k = 0; while (n-- > 0 && x.hand.length < 9) { if (!x.deck.length) { if (!x.disc.length) break; x.deck = x.disc; x.disc = []; this.mix(x.deck); } x.hand.push(x.deck.pop()); k++; } return k; }
+  open() {
+    this.turn++; for (const [i, x] of this.sd.entries()) {
+      const f = this.turn === 1; Object.assign(x, { ki: KI, used: 0, atk: 0, free: false, tw: 0, ret: 0, done: false }); if (x.rel.includes("hyotan") && this.turn < 3) x.ki++; if (x.rel.includes("taiko") && this.turn % 3 === 0) x.ki += 2;
+      if (x.pw.g) this.guard(x, x.pw.g); if (x.pw.i) x.ikari += x.pw.i; if (x.pw.p) this.venom(i, x.pw.p); this.draw(x, Math.max(1, HAND + (x.pw.d || 0) + (f && x.rel.includes("tabi") ? 3 : 0) - x.st)); x.st = 0;
+    }
+  }
+  guard(x, n) { x.tate += n + (x.rel.includes("kote") ? 2 : 0); }
+  venom(i, n) { this.sd[1 - i].doku += (n + (this.sd[i].rel.includes("shita") ? 1 : 0)) * (this.turn >= MOON ? 2 : 1); }
+  // 攻撃1発の強さと回数。札に出る数もこれ
+  blow(i, n, h, c) { const x = this.sd[i], R = x.rel; let m = n + x.ikari; if (R.includes("toishi") && !x.atk) m += 3; if (c && R.includes("kasa") && cost(c) === 0) m += 2; if (c?.id === "kiru" && R.includes("bokuto")) m += 6; return [m * moon(this.turn), h > 1 && R.includes("men") ? h + 1 : h]; }
+  hit(i, n, h, c) { const [m, k] = this.blow(i, n, h, c), x = this.sd[i], o = this.sd[1 - i]; o.next += m * k; o.nhits += k; x.atk++; return [m, k]; }
+  price(i, c) { return this.sd[i].free ? 0 : cost(c); }
+  can(i, u) { const x = this.sd[i], c = x.hand.find((c) => c.u === u); return !!c && !x.done && this.over < 0 && this.price(i, c) <= x.ki; }
+  // 札を使う。画面のために、何が起きたかを返す
+  use(i, u) {
+    if (!this.can(i, u)) return null; const x = this.sd[i], c = x.hand.find((c) => c.u === u); x.ki -= this.price(i, c); x.hand.splice(x.hand.indexOf(c), 1); x.used++; x.ult = Math.min(this.need[i], x.ult + 1);
+    let k = 1; if (x.tw) { k++; x.tw--; } if (x.cls === "kitsune" && x.used === 3) k++; const ev = []; for (let j = 0; j < k; j++) this.run(i, ops(c), c, ev); if (x.used === 4 && x.rel.includes("juzu")) { this.guard(x, 6); ev.push(["g", 6]); }
+    if (!CARDS[c.id].ops.some(([k]) => k === "x" || k.startsWith("pw"))) x.disc.push(c); return { i, c, k, ev };
+  }
+  run(i, L, c, ev) {
+    const x = this.sd[i], o = this.sd[1 - i];
+    for (const [k, n, h] of L) {
+      if (k === "a") ev.push(["a", ...this.hit(i, n, h, c)]); else if (k === "ac") ev.push(["a", ...this.hit(i, n * x.used, 1, c)]); else if (k === "as") ev.push(["a", ...this.hit(i, x.tate, 1, c)]); else if (k === "ap") ev.push(["a", ...this.hit(i, o.doku, 1, c)]);
+      else if (k === "g") { const v = n + (c?.id === "mamoru" && x.rel.includes("bokuto") ? 6 : 0); this.guard(x, v); ev.push(["g", v]); } else if (k === "gx") { ev.push(["g", x.tate]); x.tate *= 2; }
+      else if (k === "d") ev.push(["d", this.draw(x, n)]); else if (k === "k") { x.ki += n; ev.push(["k", n]); } else if (k === "i") { x.ikari += n; ev.push(["i", n]); } else if (k === "ix") { ev.push(["i", x.ikari]); x.ikari *= 2; }
+      else if (k === "p") { const b = o.doku; this.venom(i, n); ev.push(["p", o.doku - b]); } else if (k === "px") { ev.push(["p", o.doku]); o.doku *= 2; } else if (k === "b") { x.hp = Math.max(1, x.hp - n); if (x.rel.includes("keppan")) x.ikari++; ev.push(["b", n]); } else if (k === "h") { const v = Math.min(n, x.max - x.hp); x.hp += v; ev.push(["h", v]); }
+      else if (k === "hv") { ev.push(["hv", Math.ceil(x.inc / 2)]); x.inc = Math.floor(x.inc / 2); } else if (k === "no") { ev.push(["hv", x.inc]); x.inc = 0; x.hits = 0; } else if (k === "tw") { x.tw++; ev.push(["tw"]); } else if (k === "fr") { x.free = true; ev.push(["fr"]); } else if (k === "ret") { x.ret += n; ev.push(["ret", n]); } else if (k === "st") { o.st += n; ev.push(["st", n]); } else if (k.startsWith("pw")) { x.pw[k[2]] = (x.pw[k[2]] || 0) + n; if (k[2] === "g") this.guard(x, n); ev.push(["pw", k[2], n]); }
+    }
+  }
+  burst(i) { const x = this.sd[i]; if (x.done || this.over >= 0 || x.ult < this.need[i]) return null; x.ult = 0; const ev = []; this.run(i, LEADER[x.cls].ult.ops, null, ev); return { i, ult: true, ev }; }
+  // まだ使える札があるか
+  idle(i) { const x = this.sd[i]; return x.ult < this.need[i] && !x.hand.some((c) => this.price(i, c) <= x.ki); }
+  // 番のおわり。たまった攻撃がおたがいに当たる
+  land() {
+    const out = this.sd.map((x, i) => {
+      const o = this.sd[1 - i], stop = Math.min(x.inc, x.tate), hurt = x.inc - stop, full = x.inc > 0 && !hurt, r = { inc: x.inc, hits: x.hits, stop, hurt, doku: x.doku, back: 0, heal: 0 };
+      x.tate -= stop; x.hp -= hurt + x.doku; if (full) r.back += x.ret + (x.rel.includes("kagami") ? 12 : 0); if (x.pw.t && x.inc > 0) r.back += x.pw.t; if (hurt > 0 && x.cls === "oni") x.ikari++; if (x.hp > 0 && x.rel.includes("kawa")) { r.heal = Math.min(2, x.max - x.hp); x.hp += r.heal; } if (x.doku && o.cls !== "kumo") x.doku--; return r;
+    });
+    out.forEach((r, i) => { if (r.back) { this.sd[1 - i].next += r.back * moon(this.turn); this.sd[1 - i].nhits++; } });
+    for (const x of this.sd) { if (x.cls !== "mukuro") x.tate = 0; x.inc = x.next; x.hits = x.nhits; x.next = x.nhits = 0; x.disc.push(...x.hand); x.hand = []; }
+    const [a, b] = this.sd; if (a.hp <= 0 || b.hp <= 0) this.over = a.hp === b.hp ? (this.r() < 0.5 ? 0 : 1) : a.hp > b.hp ? 0 : 1; return out;
+  }
+}

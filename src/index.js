@@ -2,13 +2,15 @@ import { DurableObject } from "cloudflare:workers";
 import { Kage } from "./kage.js";
 import { Hajiki } from "./hajiki.js";
 import { Wana } from "./wana.js";
-import { Oni } from "./oni.js";
+import { Kenka } from "./kenka.js";
 import { Doku } from "./doku.js";
 import { Tama } from "./tama.js";
-import * as brains from "./brains.js";
+import * as others from "./brains.js";
+import { kenka } from "./kenka-brain.js";
 import { STAGES } from "../public/tama-core.js";
 
-const MAX = 4, GAMES = { tama: Tama, hajiki: Hajiki, wana: Wana, oni: Oni, kage: Kage, doku: Doku }, GOALS = { tama: [5, 8, 20], hajiki: [8, 10, 20], wana: [10, 12, 20], oni: [3, 3, 5] }, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)];
+const MAX = 4, GAMES = { tama: Tama, hajiki: Hajiki, wana: Wana, kenka: Kenka, kage: Kage, doku: Doku }, GOALS = { tama: [5, 8, 20], hajiki: [8, 10, 20], wana: [10, 12, 20], kenka: [3, 3, 5] }, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)];
+const brains = { ...others, kenka };
 // GOALS: 何点先取か。[3人まで, 4人, 上限]
 const json = (o) => Response.json(o, { headers: { "cache-control": "no-store" } });
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
@@ -96,10 +98,10 @@ export class Room extends DurableObject {
   result() { return { ...this.game.over, t: "over", game: this.game.constructor.id }; }
   begin(id) {
     const Game = Object.hasOwn(GAMES, id) ? GAMES[id] : null;
-    const here = this.players.filter((q) => q.ws);
-    if (!Game || here.length + this.cpus.length < 2) return;
+    const here = this.players.filter((q) => q.ws), max = Game?.seats || MAX;
+    if (!Game || here.length + this.cpus.length < 2 || here.length > max) return; // 2人専用の遊びは、人が3人以上だと始められない
     this.stop(); this.players = here; this.paused = false;
-    this.cast = [...here, ...this.cpus]; this.seats = this.cast.map((p) => ({ away: false, cpu: !!p.cpu }));
+    this.cast = [...here, ...this.cpus].slice(0, max); this.seats = this.cast.map((p) => ({ away: false, cpu: !!p.cpu }));
     this.next = id; this.game = null; this.phase = "teach"; this.sync(); this.deal(() => ({ t: "teach", game: id }));
     this.timer = setTimeout(() => this.launch(), 45000); this.taught();
   }

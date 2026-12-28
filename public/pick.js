@@ -11,7 +11,7 @@ export class Picker {
   // c: いまの力、m: 届いた選択肢、head: 自分の一覧の先頭に出す印
   show(key, col, c, m, pick, head) {
     const k = JSON.stringify([key, m.offer, m.picks]), box = $("pick"), { cards, combo } = this; if (k === this.key) return; this.key = k; this.demos = [];
-    const list = el("div", "list"), title = el("h2", "", m.picks ? (m.two ? (m.picks === 2 ? `${this.miss}2つ取れる` : "あと1つ取る") : "1つ取って強くなる") : "いまのあなた"); box.style.setProperty("--c", col);
+    const list = el("div", "list"), title = el("h2", "", m.picks ? (m.two ? (m.picks === 2 ? `${this.miss}2つ` : "あと1つ取る") : "1つ取って強くなる") : "いまのあなた"); box.style.setProperty("--c", col);
     const fresh = (id) => made(combo, plus(c, id)).find((q) => combo[q].need.includes(id) && !made(combo, c).includes(q));
     for (const [n, id] of m.offer.entries()) {
       const b = el("button"), cv = el("canvas"), tx = el("span"), f = fresh(id), t = this.tag?.(id); b.type = "button"; if (t) tx.append(el("i", ...t)); tx.append(el("b", "", cards[id].name)); if (c[id]) tx.append(el("small", "", `${c[id] + 1}つ目でもっと強く`)); if (f) { tx.append(el("u", "", `合体「${combo[f].name}」`), el("small", "", combo[f].text)); b.className = "gold"; } b.append(cv, tx); this.demos.push([cv, this.demo(c, id)]);

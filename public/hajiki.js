@@ -1,5 +1,5 @@
 // 奈落はじきの画面。計算はすべてサーバーなので、届いた動きをなめらかにつないで見せる
-import { SOUL, Sparks, spirit } from "./art.js";
+import { SOUL, Sparks } from "./art.js";
 import { CARDS, COMBO, WEAK, Field, reach, stats } from "./hajiki-core.js";
 import { Floor, abyss, arrow, paint, pillar, sink } from "./hajiki-art.js";
 import { halo, GOLD } from "./tama-art.js";
@@ -57,7 +57,7 @@ export function hajiki(io) {
     if (k === "back") { fx.burst(b, c, "#fff", 34, 6, 0.15); fx.word(b, c - 1.1, "戻ってきた", SOUL[a], 0.7); snd.live(); smooth.clear(); }
     if (k === "fall") {
       const X = Math.max(2.6, Math.min(F.w - 2.6, c)), Y = Math.max(1.4, Math.min(F.h - 1, d)), two = a === r.king && b >= 0 && !e; sinks.push({ x: c, y: d, r: last[a][3], col: SOUL[a], t: 0 }); lights.push({ x: c, y: d, col: SOUL[a], t: 0 }); fx.burst(c, d, SOUL[a], 40, 8, 0.2); fx.shake = 1; a === me ? snd.die() : snd.slay(); navigator.vibrate?.(a === me ? 220 : 50);
-      if (!e) { fx.word(X, Y - 0.5, b < 0 ? "落ちた" : `${names[b]}が落とした`, b < 0 ? "#efe8d9" : SOUL[b], 0.74); if (two) { fx.word(X, Y + 0.45, "賞金首 2点", GOLD, 0.85); snd.live(); } }
+      if (!e) { fx.word(X, Y - 0.5, b < 0 ? "落ちた" : `${names[b]}が落とした`, b < 0 ? "#ffffff" : SOUL[b], 0.74); if (two) { fx.word(X, Y + 0.45, "賞金首 2点", GOLD, 0.85); snd.live(); } }
     }
   }
   function draw(g, w, h, now, dt) {
@@ -68,8 +68,8 @@ export function hajiki(io) {
     if (r.ph === "aim") {
       const m = who.find((p) => p.me), a = pull && Math.hypot(pull.dx, pull.dy) / PULL >= WEAK ? { a: Math.atan2(pull.dy, pull.dx), p: Math.min(1, Math.hypot(pull.dx, pull.dy) / PULL) } : pull ? null : sent;
       if (m && a?.p) arrow(g, m.x, m.y, a.a, reach(a.p, lim()), m.r, pull ? "#fff" : SOUL[me], time);
-      for (const p of who) { g.font = "0.5px Mincho,serif"; g.textAlign = "center"; g.lineWidth = 0.13; g.lineJoin = "round"; g.strokeStyle = "#07080a"; const s = r.set[p.i] ? (p.me && sent && !sent.p ? "動かない" : "決めた") : p.me ? "" : names[p.i]; if (!s) continue; const y = p.y + p.r * 1.5 + 0.42; g.strokeText(s, p.x, y); g.fillStyle = r.set[p.i] ? SOUL[p.i] : "#efe8d9"; g.fillText(s, p.x, y); }
-      if (m && !once && !pull) { const k = (time * 0.8) % 1, d = Math.min(1, k * 1.5) * 1.9, X = m.x, Y = Math.min(F.h - 2.2, m.y + 1.1); g.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 1; g.strokeStyle = "rgba(230,223,208,.6)"; g.lineWidth = 0.12; g.beginPath(); g.moveTo(X, Y); g.lineTo(X - d * 0.45, Y + d); g.stroke(); g.fillStyle = "#e6dfd0"; g.beginPath(); g.arc(X - d * 0.45, Y + d, 0.42, 0, 7); g.fill(); g.globalAlpha = 1; }
+      for (const p of who) { g.font = "0.5px Goth,sans-serif"; g.textAlign = "center"; g.lineWidth = 0.13; g.lineJoin = "round"; g.strokeStyle = "#0b0507"; const s = r.set[p.i] ? (p.me && sent && !sent.p ? "動かない" : "決めた") : p.me ? "" : names[p.i]; if (!s) continue; const y = p.y + p.r * 1.5 + 0.42; g.strokeText(s, p.x, y); g.fillStyle = r.set[p.i] ? SOUL[p.i] : "#ffffff"; g.fillText(s, p.x, y); }
+      if (m && !once && !pull) { const k = (time * 0.8) % 1, d = Math.min(1, k * 1.5) * 1.9, X = m.x, Y = Math.min(F.h - 2.2, m.y + 1.1); g.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 1; g.strokeStyle = "rgba(255,255,255,.6)"; g.lineWidth = 0.12; g.beginPath(); g.moveTo(X, Y); g.lineTo(X - d * 0.45, Y + d); g.stroke(); g.fillStyle = "#ffffff"; g.beginPath(); g.arc(X - d * 0.45, Y + d, 0.42, 0, 7); g.fill(); g.globalAlpha = 1; }
     }
     if (r.ph === "ready") for (const p of who) if (p.me) { g.fillStyle = "#fff"; const y = p.y - p.r * (r.king === me ? 2.7 : 2) + Math.sin(time * 7) * 0.1; g.beginPath(); g.moveTo(p.x, y); g.lineTo(p.x - 0.26, y - 0.42); g.lineTo(p.x + 0.26, y - 0.42); g.fill(); }
     fx.draw(g, dt * q); g.restore(); hud();
@@ -83,7 +83,7 @@ export function hajiki(io) {
     if (seen === r.n || !last) return; seen = r.n; r.got.forEach((L, i) => { const c = { ...r.c[i] }, W = L.map((k) => CARDS[k].name); for (const k of L) c[k]--; const old = made(COMBO, c); for (const f of made(COMBO, r.c[i])) if (!old.includes(f)) W.push(`合体 ${COMBO[f].name}`); W.forEach((s, n) => { const [x, y] = last[i]; fx.w.push({ x: Math.max(2.5, Math.min(F.w - 2.5, x)), y: y + (y > F.h / 2 ? -1.9 - n * 0.8 : 1.6 + n * 0.8), s, col: s.startsWith("合体") ? "#ffe08a" : SOUL[i], size: 0.5, t: 2.5 }); }); });
   }
   return {
-    begin(m) { const Q = io.room(); me = Q.seat; names = Q.cast.map((p) => p.name); r = null; F = null; sk = []; last = null; over = false; seen = 0; once = false; l = 0; ui.close(); round(m.r); hud(); snd.hum(true); start({ id: "hajiki", draw, touch }); },
+    begin(m) { const Q = io.room(); me = Q.seat; names = Q.cast.map((p) => p.name); r = null; F = null; sk = []; last = null; over = false; seen = 0; once = false; l = 0; ui.close(); round(m.r); hud(); snd.music("fight"); start({ id: "hajiki", draw, touch }); },
     snap(m) {
       if (m.r) round(m.r); l = m.l; z = m.z; if (r.ph === "pick") { last = m.p; if (m.offer) { ui.show(r.n, SOUL[me], r.c[me], m, (n) => io.send({ t: "pick", n })); const n = Math.ceil(l); if (n <= 5 && n !== beat && m.picks) { beat = n; snd.tick(); } } return hud(); }
       if (m.f) { F = { ...m.f, v: (F?.v || 0) + 1 }; sk = m.f.s; } last = m.p; smooth.push(m.k, m.p); cl = (m.c || []).map(([x, y, r, own]) => ({ x, y, r, own })); orb = (m.o || []).map(([x, y, own]) => ({ x, y, own })); for (const e of m.e || []) hear(e);
@@ -92,8 +92,8 @@ export function hajiki(io) {
       else if (r.ph === "end" && !over) { const w = r.won, done = r.sc.some((n) => n >= r.goal); say(done ? "決着" : w < 0 ? "相打ち" : w === me ? "生き残った" : `${names[w]}が残った`, "", w < 0 ? "" : SOUL[w]); }
     },
     resume() { smooth.clear(); },
-    over() { over = true; say(""); snd.toll(); snd.hum(false); },
-    stop() { stop(); snd.hum(false); $("pick").hidden = true; $("view").style.visibility = ""; ui.close(); },
+    over() { over = true; say(""); snd.sfx("fanfare"); snd.music("win"); },
+    stop() { stop(); snd.music(null); $("pick").hidden = true; $("view").style.visibility = ""; ui.close(); },
     // 結果の画像: 勝った人の力で、群れに突っこむところ
     paint(g, x, y, w, end) { const h = (w * 5) / 8, d = new Demo(end.cards[end.win], null, SOUL[end.win]); d.add = "doka"; d.reset(); for (let k = 0; k < 400 && !(d.st === 1 && d.T > 0.2); k++) d.step(1 / 90); d.fx.w = []; g.save(); g.beginPath(); g.roundRect(x, y, w, h, 30); g.clip(); g.translate(x, y); d.show(g, w, h, 1.3, 0.02); g.restore(); },
     peek: () => ({ me, r, last, F, sk, l, sent, view, once, picks: ui.demos.length }),

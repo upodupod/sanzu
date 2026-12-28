@@ -1,7 +1,6 @@
 // CPUの考え方。席の cpu が付いた人だけを動かす（テストでは全員をこれで戦わせる）
 import { KAGE } from "../public/shared.js";
 import { DRAG, VMAX } from "../public/hajiki-core.js";
-import { CARDS as FUDA, CLASS as CLAN, YAKU as SET, alike, axes, count, cut, fit as suits } from "../public/oni-core.js";
 import { DIR, H, START, TRAPS, W, fits, jump, route, stride } from "../public/wana-core.js";
 import { CLASS, COMBO, R, ring, shut, sees, vents } from "../public/tama-core.js";
 const { N } = KAGE, A = N * N;
@@ -143,24 +142,3 @@ export const tama = {
 };
 // 強さ。反応の間隔(秒)、弾を避けたがる度合い、必殺でよける確率
 export const CPU = { slow: 0.3, wary: 0.45, nerve: 0.05 };
-// 鬼札: 手札の並べ方をいくつかためし、この番の打点と、あとに残るもの(牙・魂・毒・羽虫)の両方で選ぶ
-const VALUE = { kui: 4, esa: 2, kiba: 2.5, kibam: 4, otosu: 1, yomi: 3, tama: 3, yobu: 4, doku: 2.2, dokup: 3, dokum: 4, suu: 2, fuya: 1.6, muship: 3, mushim: 4, haji: 2, bai: 4, yaku: 3, soro: 1.2, kuri: 4, gou: 1.4, hashi: 3, hitori: 0.5, gyaku: 1.5, mamori: 0.3, hi: 0.3, hiku: 1, noroi: 0.7, fuu: 3 };
-const auto = (s) => s.cpu || s.away; // 電波が切れた人のぶんも、戻るまでCPUが続ける
-export const orders = (H, n = 3) => { const out = [], go = (L, R) => { if (L.length) out.push(L); if (L.length < n) R.forEach((c, i) => go([...L, c], R.filter((_, j) => j !== i))); }; go([], H); return out; };
-export const oni = {
-  // 残りの番数を見こんで、貯まったものに値段をつける
-  value(d, i, L, far) { const c = d.ctx(i), o = count(c, [L[0] || null, L[1] || null, L[2] || null]), left = Math.max(1, 4.5 - d.turn * 0.7), gain = o.n - c.n; let v = o.sum * d.night(); if (far) { v += gain * left * { kemo: 5, haka: 1.6, mushi: 2, noroi: 0 }[c.cls] + (o.od - c.od) * left * 1.7 + o.hp * 0.8 + Math.min(20, o.guard) * 0.45 + o.draw * 3; for (const q of L) for (const [k, n] of q.s.map(cut)) v += k === "noroi" ? n * 1.8 : k === "fuu" ? 9 : k === "ito" || k === "sabaki" || k === "utsusu" ? 14 : 0; } return v; },
-  plan(q, i, w) { const d = q.d, pick = () => { let best = null, all = orders(d.sd[i].hand), full = all.filter((L) => L.length === 3); if (w.look) all = Array.from({ length: w.look }, () => (full.length ? full : all)[Math.floor(this.r() * (full.length || all.length))]); for (const L of all) { if (!L) continue; const v = this.value(d, i, L, this.r() < w.far); if (!best || v > best[0]) best = [v, L]; } return best; }; let b = pick(); if (!b) return; const s = d.sd[i], low = 14 + 11 * (this.n || 1); d.set(i, b[1].map((c) => c.u)); if (this.r() < w.redo && s.redo > 0 && d.turn > 1 - (b[0] < low ? 1 : 0) && b[0] < low * 1.3 && d.again(i)) { b = pick(); d.set(i, b[1].map((c) => c.u)); } },
-  like(c, p) { const D = p.deck, ax = axes(c), same = D.filter((q) => alike(q.m, c.m)).length / D.length; return c.p * 0.5 + c.s.reduce((t, s) => { const [k, n] = cut(s); return t + (VALUE[k] || 6) * (["doku", "kiba", "fuya", "otosu", "soro", "gou", "mamori", "hi", "noroi", "bai", "yaku", "hashi", "fuu"].includes(k) ? n || 1 : 1); }, 0) + ax.reduce((t, a) => t + D.filter((q) => axes(q).includes(a)).length * 0.35, 0) + same * 2.5; },
-  drive(dt) {
-    for (const q of this.duels) if (q.ph === "plan") q.who.forEach((i, s) => { if (i >= 0 && !auto(this.seats[i])) return; const b = ((q.b ||= [{}, {}])[s]); if (b.v !== q.d.turn) { b.v = q.d.turn; b.w = 2 + this.r() * 3.5; } if (q.d.sd[s].done || (b.w -= dt) > 0) return; this.plan(q, s, WIT); q.d.sd[s].done = true; this.bump(); });
-    this.pl.forEach((p, i) => {
-      if (!auto(this.seats[i])) return; const b = (p.b ||= {}), k = `${this.n}${p.st}${this.ph}`; if (b.k !== k) { b.k = k; b.w = 1.5 + this.r() * 3; } if ((b.w -= dt) > 0) return; const top = (L) => L.sort((x, y) => y[0] - x[0])[0]?.[1];
-      if (this.ph === "class") { if (!p.cls) { const K = Object.keys(CLAN), F = K.filter((k) => !this.pl.some((q) => q.cls === k)); this.input(i, { t: "cls", c: (F.length ? F : K)[Math.floor(this.r() * (F.length || 4))] }); } return; }
-      if (p.st === "card") return this.input(i, { t: "take", n: p.offer.map((id, n) => [this.like(FUDA[id], p) + this.r() * 2, n]).sort((x, y) => y[0] - x[0]).slice(0, p.picks).map((q) => q[1]) });
-      if (p.st === "boon") { const main = Object.keys(SET).map((k) => [p.deck.filter((c) => k === "s" || alike(c.m, k)).length * (k === "s" ? 0.45 : 1), k]).sort((a, b) => b[0] - a[0])[0][1], n = top(p.boon.map(([k, x], n) => [({ kiwami: 2, mamori: 2, horu: 2.4, kitae: 1.6, utsushi: 1.8, suteru: 1.6, oni: 1.4 }[k] ?? (x === main ? 2.6 : 0.8)) + this.r() * 1.4, n])), w = p.boon[n]; this.input(i, { t: "boon", n, a: top(p.deck.map((c, n) => [n, c]).filter(([n]) => suits(w, p.deck, n)).map(([n, c]) => [(w[0] === "suteru" ? -1 : 1) * this.like(c, p) + this.r(), n])) ?? 0 }); }
-    });
-  },
-};
-// 鬼札のCPUの強さ。ためす並べ方の数(0なら全部)、先のことまで考える割合、引き直しを使う割合
-export const WIT = { look: 6, far: 0.5, redo: 0.4 };

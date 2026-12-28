@@ -1,12 +1,12 @@
 // 魂撃ちの中身。サーバーの本番、スマホの先読み、カードの見本は、すべてこの同じ計算で動く
 export const GOAL = 5, R = 0.4, ORB = 1.25, SIZES = [{ name: "小", w: 11, h: 13 }, { name: "中", w: 15, h: 18 }, { name: "大", w: 19, h: 23 }];
 export const STAGES = { haka: { name: "墓地", text: "墓に隠れられる" }, kawa: { name: "三途の川", text: "流れに乗ると、反対側へ出る" }, goku: { name: "地獄", text: "床から火柱がふき出す" } };
-// クラス。act はボタンの名前、dash は [秒, 速さ]
+// リーダー。role は武器、bars は射程・威力・動きの目安。act はボタンの名前、dash は [秒, 速さ]
 export const CLASS = {
-  gun: { name: "鉄砲", text: "離れて撃つ", act: "突進", note: "弾をすり抜けて体当たり", hp: 108, spd: 4.5, rest: 2.1, want: 3.8, dash: [0.2, 15] },
-  kama: { name: "大鎌", text: "近づいて斬る", act: "斬込", note: "遠くまで一気に斬りこむ", hp: 120, spd: 4.9, rest: 2.6, want: 1.1, dash: [0.23, 18] },
-  bomb: { name: "爆弾", text: "壁ごしに攻撃", act: "爆風", note: "まわりを弾ごと吹き飛ばす", hp: 132, spd: 4.4, rest: 3.2, want: 4.4 },
-  rei: { name: "お供", text: "お供が戦う", act: "突撃", note: "お供が一斉に突っこむ", hp: 104, spd: 4.5, rest: 4, want: 4.4 },
+  gun: { name: "玉藻", role: "狐火", bars: [5, 3, 3], text: "離れた所から撃ち抜く", act: "突進", note: "弾をすり抜けて体当たり", hp: 108, spd: 4.5, rest: 2.1, want: 3.8, dash: [0.2, 15] },
+  kama: { name: "骸", role: "太刀", bars: [1, 5, 5], text: "ふところへ飛びこんで斬る", act: "斬込", note: "遠くまで一気に斬りこむ", hp: 120, spd: 4.9, rest: 2.6, want: 1.1, dash: [0.23, 18] },
+  bomb: { name: "羅刹", role: "爆弾", bars: [4, 5, 2], text: "壁の向こうまで投げて爆破", act: "爆風", note: "まわりを弾ごと吹き飛ばす", hp: 132, spd: 4.4, rest: 3.2, want: 4.4 },
+  rei: { name: "絡新婦", role: "子蜘蛛", bars: [4, 2, 3], text: "子蜘蛛の群れに襲わせる", act: "突撃", note: "子蜘蛛が一斉に突っこむ", hp: 104, spd: 4.5, rest: 4, want: 4.4 },
 };
 // 名前がそのまま説明になるようにする。max は重ねられる枚数、cls が無いものは全クラス共通
 const of = (cls, o) => Object.fromEntries(Object.entries(o).map(([k, [name, max]]) => [k, { name, max, cls }]));
@@ -15,14 +15,14 @@ export const CARDS = {
   ...of("gun", { futa: ["弾が増える", 3], hane: ["弾がはね返る", 3], oi: ["弾が追いかける", 3], ware: ["弾が割れる", 2], nuke: ["弾が壁をすり抜ける", 1], maki: ["突進で弾をまく", 2], kaeshi: ["突進で弾を奪う", 1] }),
   ...of("kama", { nami: ["斬ると刃が飛ぶ", 3], mawa: ["まわりを全部斬る", 1], hajiki: ["弾を斬って返す", 1], nibai: ["続けてもう一度斬る", 2], ikari: ["傷つくほど強い", 2], hiki: ["斬ると引き寄せる", 1], tobi: ["斬込が続けて使える", 2] }),
   ...of("bomb", { kazu: ["爆弾が増える", 3], moe: ["火が床に残る", 3], ko: ["小さい爆弾が散る", 2], nido: ["2回爆発する", 1], hop: ["爆弾がはねて進む", 2], jirai: ["歩くと地雷を置く", 2], fuku: ["爆風が大きい", 2] }),
-  ...of("rei", { fue: ["お供が増える", 3], uchi: ["お供が弾を撃つ", 2], sude: ["お供が倒れると爆発", 2], hashi: ["お供が速い", 2], modo: ["お供がすぐ戻る", 2], mamo: ["お供が多いほど固い", 1], bai: ["突撃の数が2倍", 1] }),
+  ...of("rei", { fue: ["子蜘蛛が増える", 3], uchi: ["子蜘蛛が弾を撃つ", 2], sude: ["子蜘蛛が倒れると爆発", 2], hashi: ["子蜘蛛が速い", 2], modo: ["子蜘蛛がすぐ戻る", 2], mamo: ["子蜘蛛が多いほど固い", 1], bai: ["突撃の数が2倍", 1] }),
 };
 // 2枚そろうと起きる合体技
 export const COMBO = {
   hanabi: { need: ["hane", "ware"], name: "花火", text: "はね返るたびに割れる" }, nage: { need: ["oi", "wa"], name: "火の輪投げ", text: "回る火が飛んでいく" }, arashi: { need: ["futa", "haya"], name: "弾の嵐", text: "ときどき全方向に撃つ" },
   tatsu: { need: ["mawa", "nami"], name: "竜巻", text: "刃が8方向に飛ぶ" }, oni: { need: ["ikari", "chi"], name: "吸血鬼", text: "弱っていると回復が3倍" }, hyou: { need: ["hiki", "koori"], name: "氷の鎖", text: "引き寄せた相手が動けない" },
   umi: { need: ["moe", "dai"], name: "火の海", text: "床の火が大きく長く残る" }, kiri: { need: ["ko", "doku"], name: "毒の霧", text: "爆発のあとに毒が残る" }, hara: { need: ["jirai", "tame"], name: "地雷原", text: "地雷を3つずつ置く" },
-  hyakki: { need: ["fue", "modo"], name: "百鬼夜行", text: "お供がもう3体増える" }, michi: { need: ["sude", "bai"], name: "道連れ", text: "突撃したお供が必ず爆発" }, onibi: { need: ["hashi", "wa"], name: "鬼火の群れ", text: "お供が燃えて、強くなる" },
+  hyakki: { need: ["fue", "modo"], name: "百鬼夜行", text: "子蜘蛛がもう3体増える" }, michi: { need: ["sude", "bai"], name: "道連れ", text: "突撃した子蜘蛛が必ず爆発" }, onibi: { need: ["hashi", "wa"], name: "鬼火の群れ", text: "子蜘蛛が燃えて、強くなる" },
 };
 export const combos = (c) => Object.keys(COMBO).filter((k) => COMBO[k].need.every((q) => c[q]));
 export const pool = (cls) => Object.keys(CARDS).filter((k) => !CARDS[k].cls || CARDS[k].cls === cls);
@@ -123,7 +123,7 @@ export class Field {
     for (const m of [...this.men]) if (m.by !== f.i && !m.dead && far(m, c) < q + 0.2) this.break(m, d, f.i);
     if (f.s.kiri) { this.pools.push({ x, y, r: q * 0.95, t: 1.7, by: f.i, kind: 0 }); if (this.pools.length > 30) this.pools.shift(); }
   }
-  // お供
+  // 子蜘蛛
   raise(f, life = 99) { const a = this.r() * 6.28; if (this.men.length < 60) this.men.push({ id: ++this.id, by: f.i, x: f.x + Math.cos(a) * 0.8, y: f.y + Math.sin(a) * 0.8, hp: f.s.mhp, cd: 0.3, sh: 0.8 + this.r(), rush: 0, back: 0, life }); }
   break(m, d, by) { if (m.dead) return; m.hp -= d; if (m.hp > 0) return; m.dead = true; this.say("pop", m.x, m.y, m.by); const f = this.p[m.by]; if (f.s.sude && f.alive) this.blast(m.x, m.y, 0.95 + 0.2 * f.s.sude, 9 + 5 * f.s.sude, f, 4); }
   herd(dt) {

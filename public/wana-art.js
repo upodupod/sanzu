@@ -3,9 +3,9 @@ import { SOUL, spirit } from "./art.js";
 import { Floor, abyss } from "./hajiki-art.js";
 import { crown, disc } from "./tama-art.js";
 import { DIR, H, START, W, cells } from "./wana-core.js";
-const INK = "#07080a", STEEL = "#dfe6ea", rnd = (n) => { const x = Math.sin(n * 91.7) * 43758.5453; return x - Math.floor(x); };
-export const floor = () => new Floor(["#46565a", "#4c5d61", "#404f54", "#516268"], "#222e33");
-export const mist = (g, w, h, time) => abyss(g, w, h, time, ["#123f4a", "#0b2029", "92,190,196"]);
+const INK = "#0b0507", STEEL = "#dfe6ea", rnd = (n) => { const x = Math.sin(n * 91.7) * 43758.5453; return x - Math.floor(x); };
+export const floor = () => new Floor({ a: "#1d3540", b: "#25434f", edge: "#fff", side: "#0a4a5a", k: "", n: "" });
+export const mist = (g, w, h, time) => abyss(g, w, h, time, ["#0c6f86", "#0a5d72", "#06333f"]);
 // 床の見え方。くずれる床はひび、くずれた床は穴、氷は水色
 export const floorOf = (w) => ({ w: W, h: H, g: [...w.base].map((_, c) => (w.hole(c) ? "0" : w.kuzu.has(c) ? "2" : "1")).join(""), i: [...w.ice.keys()] });
 const ring = (g, x, y, r, col) => { g.fillStyle = INK; disc(g, x, y, r + 0.06); g.fillStyle = col; disc(g, x, y, r); };
@@ -31,15 +31,15 @@ function kill(g, q, t, time, col) {
 }
 // 走る人。z: 宙に浮いている高さ
 function body(g, p, time, cols, king) {
-  const s = p.r * 3.1, col = cols[p.i]; if (p.me) { g.strokeStyle = col; g.lineWidth = 0.07; g.globalAlpha = 0.85; g.beginPath(); g.ellipse(p.x, p.y + s * 0.34, s * 0.55, s * 0.24, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
+  const s = p.r * 3.1, col = cols[p.i]; if (p.me) { g.strokeStyle = col; g.lineWidth = 0.07; g.globalAlpha = 0.85; g.beginPath(); g.ellipse(p.x, p.y + s * 0.44, s * 0.5, s * 0.21, 0, 0, 7); g.stroke(); g.globalAlpha = 1; }
   if (p.z > 0.02) { g.fillStyle = "rgba(0,0,0,.5)"; g.beginPath(); g.ellipse(p.x, p.y + s * 0.36, s * 0.38, s * 0.14, 0, 0, 7); g.fill(); }
   const y = p.y - s * 0.14 - p.z * 0.85; if (p.life) { g.strokeStyle = "#ffe9a8"; g.lineWidth = 0.06; g.beginPath(); g.ellipse(p.x, y - s * 0.72, s * 0.24, s * 0.08, 0, 0, 7); g.stroke(); }
-  spirit(g, p.x, y, s, col, time, { dx: p.a === null ? 0 : Math.cos(p.a), dy: p.a === null ? 0 : Math.sin(p.a), run: p.a === null ? 0 : 1, ghost: p.veil, air: p.z > 0.02 }); if (p.i === king) crown(g, p.x, y - s * 0.78, s * 0.62);
+  spirit(g, p.x, y, s, col, time, { dx: p.a === null ? 0 : Math.cos(p.a), dy: p.a === null ? 0 : Math.sin(p.a), run: p.a === null ? 0 : 1, ghost: p.veil, air: p.z > 0.02 }); if (p.i === king) crown(g, p.x, y - s * 1.12, s * 0.62);
 }
 // S: {w: World, floor, F, unit, T: 罠の時刻, cols, who, fires, ghosts, king, fresh: これより新しい罠を目立たせる}
 export function paint(g, S, time) {
   const { w, T, cols } = S; S.floor.draw(g, S.F, S.unit);
-  if (!S.bare) { const l = g.createLinearGradient(0, 1.3, 0, -0.3); l.addColorStop(0, "rgba(255,215,94,0)"); l.addColorStop(1, `rgba(255,215,94,${0.75 + Math.sin(time * 3) * 0.12})`); g.fillStyle = l; g.fillRect(0, -0.1, W, 1.4); g.fillStyle = "rgba(255,240,200,.35)"; for (let n = 0; n < 5; n++) { const k = (time * 0.35 + n * 0.2) % 1; g.globalAlpha = 1 - k; disc(g, 1 + n * 2 + Math.sin(time + n) * 0.3, 1.1 - k * 1.2, 0.07); } g.globalAlpha = 1; g.fillStyle = "#fff3cf"; g.font = "0.8px Zen,serif"; g.textAlign = "center"; g.lineWidth = 0.16; g.lineJoin = "round"; g.strokeStyle = "rgba(60,36,0,.75)"; g.strokeText("出口", W / 2, 0.78); g.fillText("出口", W / 2, 0.78); g.fillStyle = "rgba(230,223,208,.14)"; g.fillRect(0, START, W, 2); g.fillStyle = "rgba(230,223,208,.6)"; for (let x = 0; x < W; x += 0.5) g.fillRect(x, START - 0.03, 0.28, 0.07); }
+  if (!S.bare) { const l = g.createLinearGradient(0, 1.3, 0, -0.3); l.addColorStop(0, "rgba(255,210,31,0)"); l.addColorStop(1, `rgba(255,210,31,${0.75 + Math.sin(time * 3) * 0.12})`); g.fillStyle = l; g.fillRect(0, -0.1, W, 1.4); g.fillStyle = "rgba(255,240,200,.35)"; for (let n = 0; n < 5; n++) { const k = (time * 0.35 + n * 0.2) % 1; g.globalAlpha = 1 - k; disc(g, 1 + n * 2 + Math.sin(time + n) * 0.3, 1.1 - k * 1.2, 0.07); } g.globalAlpha = 1; g.fillStyle = "#fff3cf"; g.font = "0.8px Fude,sans-serif"; g.textAlign = "center"; g.lineWidth = 0.16; g.lineJoin = "round"; g.strokeStyle = "rgba(60,36,0,.75)"; g.strokeText("出口", W / 2, 0.78); g.fillText("出口", W / 2, 0.78); g.fillStyle = "rgba(255,255,255,.14)"; g.fillRect(0, START, W, 2); g.fillStyle = "rgba(255,255,255,.6)"; for (let x = 0; x < W; x += 0.5) g.fillRect(x, START - 0.03, 0.28, 0.07); }
   for (const t of w.traps) base(g, t, w.st[t.by], T, cols[t.by]); if (S.ghost) S.ghost(g);
   for (const f of S.fires) { g.globalAlpha = Math.min(1, f.t * 2); fire(g, f.x, f.y, f.r * 0.95, time, f.x * 9); } g.globalAlpha = 1;
   const all = w.all(T), up = []; for (const [q, t] of all) q.low ? kill(g, q, t, T, cols[t.by]) : up.push([q.y, () => kill(g, q, t, T, cols[t.by])]); for (const t of w.traps) if (t.k === "ha") ring(g, t.x + 0.5, t.y + 0.5, 0.24, cols[t.by]);

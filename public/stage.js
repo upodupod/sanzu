@@ -1,5 +1,6 @@
 // 動き回るゲームで共通の、画面・指の操作・点数の表示
-import { SOUL } from "./art.js";
+import { KIN, SOUL } from "./art.js";
+import { face, tempo } from "./leaders.js";
 const $ = (id) => document.getElementById(id), R = 44, KEYS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0], w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0] };
 let cur = null, finger = null, ox = 0, oy = 0, last = 0, seen = "", held = [];
 export const mix = (h, k) => `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * k + 10 * (1 - k))).join()})`;
@@ -8,16 +9,17 @@ export function start(o) { stop(); cur = o; $("play").dataset.game = o.id; last 
 export function stop() { cur = null; finger = null; held = []; $("stick").hidden = true; say(""); }
 function loop(now) {
   if (!cur) return; requestAnimationFrame(loop);
-  const c = $("view"), d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight, dt = Math.min(0.05, last ? (now - last) / 1000 : 0); last = now;
+  const c = $("view"), d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight, dt = Math.min(0.05, last ? (now - last) / 1000 : 0); last = now; tempo(dt);
   if (!w || !h) return; if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
   const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); cur.draw(g, w, h, now, dt);
 }
+const pics = {}, pic = (id) => (pics[id] ||= `url(${face(id, 44, 48, 0.72).toDataURL()})`);
 // 上の点数。rows: [名前, 表示, 0〜1の棒, 生きているか, 賞金首か]
 export function board(rows, you, clock, hot) {
   const k = JSON.stringify([rows, you, clock, hot]); if (k === seen) return; seen = k;
   const best = Math.max(...rows.map((r) => r[2]));
   $("rank").replaceChildren(...rows.map(([n, v, w, on, king], i) => {
-    const li = document.createElement("li"); li.style.setProperty("--c", SOUL[i]); li.style.setProperty("--w", w); li.className = [i === you && "me", w === best && w > 0 && "top", !on && "out", king && "king"].filter(Boolean).join(" ");
+    const li = document.createElement("li"); li.style.setProperty("--c", SOUL[i]); li.style.setProperty("--w", w); li.style.setProperty("--f", pic(KIN[i])); li.className = [i === you && "me", w === best && w > 0 && "top", !on && "out", king && "king"].filter(Boolean).join(" ");
     li.append(Object.assign(document.createElement("span"), { textContent: n }), Object.assign(document.createElement("b"), { textContent: v }), document.createElement("i")); return li;
   }));
   $("clock").textContent = clock; $("clock").className = hot ? "hot" : "";

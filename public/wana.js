@@ -38,12 +38,12 @@ export class Demo {
   show(g, w, h, time, dt) {
     const k = Math.min(w / 7.6, h / 5.3), f = this.f; mist(g, w, h, time); g.save(); g.translate(0, (h - 5.1 * k) / 2); g.scale(k, k); g.translate(0, -4); this.sinks = sink(g, this.sinks, dt, time);
     paint(g, { w: this.w, floor: this.floor, F: this.F, unit: k, T: f.time, cols: this.cols, king: -1, bare: 1, fires: f.fires, ghosts: [], who: f.p.filter((p) => p.on).map((p) => { this.zs[p.i] = (this.zs[p.i] || 0) + (rise(p.air) - (this.zs[p.i] || 0)) * 0.4; return { i: p.i, x: p.x, y: p.y, a: p.a, r: p.r, me: !p.i, life: p.life, veil: f.veiled(p), z: this.zs[p.i] }; }) }, time);
-    if (this.add === "put") { const t = f.time + 0.8, m = Math.min(1, Math.max(0, (t - 0.3) / 1)), x = 6.6 - 3.1 * m, y = 7.6 - 1.1 * m, on = t > 1.4; if (!on) plan(g, this.w, T("ha", 3, 2), this.w.st[0], f.time, this.cols[0], true); g.fillStyle = "rgba(230,223,208,.95)"; g.strokeStyle = "#07080a"; g.lineWidth = 0.1; g.beginPath(); g.arc(x + 0.3, y + 0.5, on ? 0.42 : 0.5, 0, 7); g.fill(); g.stroke(); }
+    if (this.add === "put") { const t = f.time + 0.8, m = Math.min(1, Math.max(0, (t - 0.3) / 1)), x = 6.6 - 3.1 * m, y = 7.6 - 1.1 * m, on = t > 1.4; if (!on) plan(g, this.w, T("ha", 3, 2), this.w.st[0], f.time, this.cols[0], true); g.fillStyle = "rgba(255,255,255,.95)"; g.strokeStyle = "#0b0507"; g.lineWidth = 0.1; g.beginPath(); g.arc(x + 0.3, y + 0.5, on ? 0.42 : 0.5, 0, 7); g.fill(); g.stroke(); }
     this.rings = halo(g, this.rings, dt); this.fx.draw(g, dt); g.restore();
   }
 }
 // 手札の絵。罠ひとつを動かして見せる
-const icon = (k, col, s) => { const w = new World(new Uint8Array(W * H).fill(1), [], [s]), t = { k, x: k === "ya" ? 3 : 4, y: k === "ana" || k === "kuzu" ? 7 : 6, d: 1, by: 0, ph: 0, id: 1 }; return { draw(cv, now) { const d = Math.min(2, devicePixelRatio || 1), a = Math.round(cv.clientWidth * d), b = Math.round(cv.clientHeight * d); if (!a) return; if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; } const g = cv.getContext("2d"), z = Math.min(a, b) / (k === "ha" || k === "noko" ? 4.6 * s.big : k === "kowa" ? 1.5 : 3.3); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#46565a"; g.fillRect(0, 0, a, b); g.setTransform(z, 0, 0, z, a / 2 - (k === "ana" ? 5 : k === "kuzu" ? 5 : 4.5) * z, b / 2 - (k === "kuzu" ? 7 : k === "ana" ? 7.5 : 6.5) * z); one(g, w, t, s, now / 1000, col); } }; };
+const icon = (k, col, s) => { const w = new World(new Uint8Array(W * H).fill(1), [], [s]), t = { k, x: k === "ya" ? 3 : 4, y: k === "ana" || k === "kuzu" ? 7 : 6, d: 1, by: 0, ph: 0, id: 1 }; return { draw(cv, now) { const d = Math.min(2, devicePixelRatio || 1), a = Math.round(cv.clientWidth * d), b = Math.round(cv.clientHeight * d); if (!a) return; if (cv.width !== a || cv.height !== b) { cv.width = a; cv.height = b; } const g = cv.getContext("2d"), z = Math.min(a, b) / (k === "ha" || k === "noko" ? 4.6 * s.big : k === "kowa" ? 1.5 : 3.3); g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#1d3540"; g.fillRect(0, 0, a, b); g.setTransform(z, 0, 0, z, a / 2 - (k === "ana" ? 5 : k === "kuzu" ? 5 : 4.5) * z, b / 2 - (k === "kuzu" ? 7 : k === "ana" ? 7.5 : 6.5) * z); one(g, w, t, s, now / 1000, col); } }; };
 
 export function wana(io) {
   let me, names, r, st, world, F, ground, last, fx, sinks, rings, fires, ghosts, t, left, q, ang, over, beat, seen, view, hand, more, mine, sel, spot, dir, want, zs, key, icons, ran, moved, pressed, tip;
@@ -78,7 +78,7 @@ export function wana(io) {
     if (k === "help") fx.word(Math.max(2, Math.min(W - 2, b)), Math.min(H - 1, c + 0.9), `手助け ${names[a]} 1点`, SOUL[a], 0.52);
     if (k === "goal") { const [x] = where(a); fx.burst(x, 0.6, GOLD, 40, 7, 0.16); fx.word(Math.max(2, Math.min(W - 2, x)), 1.9, `${b}着 ${c}点`, SOUL[a], b === 1 ? 1 : 0.75); a === me || b === 1 ? snd.live() : snd.item(); if (a === me) navigator.vibrate?.(120); }
     if (k === "die") {
-      const X = Math.max(2.4, Math.min(W - 2.4, c)), Y = Math.max(1.6, Math.min(H - 0.8, d)), foe = b >= 0 && b !== a, what = how === 4 ? "道連れ" : how === 3 ? "火のあと" : TRAPS[trap]?.name || (foe ? "しわざ" : ""), col = foe ? SOUL[b] : "#efe8d9"; if (how === 1) sinks.push({ x: c, y: d, r: 0.32, col: SOUL[a], t: 0 }); else fx.burst(c, d, SOUL[a], 40, 7, 0.18); fx.shake = Math.max(fx.shake, a === me ? 1 : 0.45); a === me ? snd.die() : snd.slay(); navigator.vibrate?.(a === me ? 220 : 30); if (how === 6) return;
+      const X = Math.max(2.4, Math.min(W - 2.4, c)), Y = Math.max(1.6, Math.min(H - 0.8, d)), foe = b >= 0 && b !== a, what = how === 4 ? "道連れ" : how === 3 ? "火のあと" : TRAPS[trap]?.name || (foe ? "しわざ" : ""), col = foe ? SOUL[b] : "#ffffff"; if (how === 1) sinks.push({ x: c, y: d, r: 0.32, col: SOUL[a], t: 0 }); else fx.burst(c, d, SOUL[a], 40, 7, 0.18); fx.shake = Math.max(fx.shake, a === me ? 1 : 0.45); a === me ? snd.die() : snd.slay(); navigator.vibrate?.(a === me ? 220 : 30); if (how === 6) return;
       fx.word(X, Y - 0.5, how === 5 ? "時間切れ" : foe ? `${names[b]}の${what}` : how === 1 ? "落ちた" : "自分の罠", col, 0.58); if (foe) { fx.word(X, Y + 0.2, n > 1 ? "賞金首 2点" : "1点", n > 1 ? GOLD : col, n > 1 ? 0.8 : 0.66); if (b === me) snd.live(); }
     }
   }
@@ -101,7 +101,7 @@ export function wana(io) {
     if (seen === r.n || !last) return; seen = r.n; const row = [...names.keys()].sort((a, b) => last[a][0] - last[b][0]), n2 = (r.got[row[1]] || []).length; r.got.forEach((L, i) => { const c = { ...r.c[i] }, X = L.map((k) => CARDS[k].name); for (const k of L) c[k]--; const old = made(COMBO, c); for (const f of made(COMBO, r.c[i])) if (!old.includes(f)) X.push(`合体 ${COMBO[f].name}`); X.forEach((s, n) => fx.w.push({ x: Math.max(2.2, Math.min(W - 2.2, last[i][0])), y: last[i][1] - 1.5 - n * 0.55 - [0, 1.2, 0, 1.8 + n2 * 0.55][row.indexOf(i)], s, col: s.startsWith("合体") ? "#ffe08a" : SOUL[i], size: 0.44, t: 2.4 })); });
   }
   return {
-    begin(m) { const Q = io.room(); me = Q.seat; names = Q.cast.map((p) => p.name); r = null; last = null; fx = null; over = false; seen = 0; moved = 0; tip = 0; pressed = 0; t = 0; left = 35; q = 0; ang = null; F = null; ground = floor(); icons = []; hand = []; mine = []; ahead.clear(); ui.close(); $("bomb").style.setProperty("--c", SOUL[me]); $("bomb").textContent = "とぶ"; start({ id: "wana", draw, stick, act, touch }); round(m.r); hud(); snd.hum(true); },
+    begin(m) { const Q = io.room(); me = Q.seat; names = Q.cast.map((p) => p.name); r = null; last = null; fx = null; over = false; seen = 0; moved = 0; tip = 0; pressed = 0; t = 0; left = 35; q = 0; ang = null; F = null; ground = floor(); icons = []; hand = []; mine = []; ahead.clear(); ui.close(); $("bomb").style.setProperty("--c", SOUL[me]); $("bomb").textContent = "とぶ"; start({ id: "wana", draw, stick, act, touch }); round(m.r); hud(); snd.music("fight"); },
     snap(m) {
       if (m.r) round(m.r); left = m.l; const n = Math.ceil(left);
       if (r.ph === "pick") { last = m.p || last; if (m.offer) { ui.show(r.n, SOUL[me], r.c[me], m, (n) => io.send({ t: "pick", n })); if (n <= 5 && n !== beat && m.picks) { beat = n; snd.tick(); } } return hud(); }
@@ -114,8 +114,8 @@ export function wana(io) {
       else if (r.ph === "end" && !over) { const w = r.won, done = r.sc.some((n) => n >= r.goal); say(done ? "決着" : w < 0 ? "全員、倒れた" : w === me ? "1着" : `${names[w]}が1着`, r.gain.map((n, i) => (n ? `${names[i]}　+${n}点` : "")).filter(Boolean).join("\n"), w < 0 ? "" : SOUL[w]); }
     },
     resume() { ahead.sent.clear(); smooth.clear(); },
-    over() { over = true; say(""); snd.toll(); snd.hum(false); },
-    stop() { stop(); snd.hum(false); $("pick").hidden = $("tray").hidden = true; $("bomb").hidden = false; $("bomb").textContent = ""; $("pads").style.visibility = $("view").style.visibility = ""; icons = []; ui.close(); },
+    over() { over = true; say(""); snd.sfx("fanfare"); snd.music("win"); },
+    stop() { stop(); snd.music(null); $("pick").hidden = $("tray").hidden = true; $("bomb").hidden = false; $("bomb").textContent = ""; $("pads").style.visibility = $("view").style.visibility = ""; icons = []; ui.close(); },
     // 結果の画像: 勝った人が、穴をとびこえるところ
     paint(g, x, y, w, end) { const h = (w * 5) / 8, d = new Demo(end.cards[end.win], null, SOUL[end.win]); d.add = "win"; d.reset(); for (let k = 0; k < 400 && !(d.f.p[0].x > 3.9); k++) d.step(1 / 90); d.fx.w = []; d.fx.a = []; d.zs = [0.9]; g.save(); g.beginPath(); g.roundRect(x, y, w, h, 30); g.clip(); g.translate(x, y); d.show(g, w, h, 1.3, 0.01); g.restore(); },
     peek: () => ({ me, r, last, p: ahead.p, late: ahead.late, t, left, view, sel, spot, dir, hand, more, mine, ok: r?.ph === "place" && !!can(), world }),

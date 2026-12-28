@@ -1,51 +1,43 @@
-// 音はすべてその場で合成する（音声ファイルなし）
-let ac, out, noise, drone;
+// 音。録音された楽器と効果音を混ぜて作った audio/ の中のファイルを鳴らす。
+// 効果音と実況の声は1つのファイルにまとめてあり、場所は audio/table.js に書いてある
+import { SFX, LOOP } from "./audio/table.js";
+const store = (v) => { try { return v === undefined ? localStorage.getItem("sanzu-sound") : localStorage.setItem("sanzu-sound", v); } catch { return null; } };
+export const MODES = ["音 入", "効果音だけ", "音 切"];
+let ac, out, fxBus, songBus, sheet, shift = 0, level = Math.min(2, Number(store()) || 0), song = null, want = null, raw, seen = {};
+const get = (f) => fetch(`audio/${f}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))), decode = (b) => new Promise((ok, no) => ac.decodeAudioData(b, ok, no)), songs = new Map();
+if (level < 2) raw = get("sfx").catch(() => null); // 最初のひと押しに間に合うよう、先に取っておく
 export function wake() {
   if (!ac) {
-    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    ac = new AC(); out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination);
-    noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ac = new AC(); out = ac.createDynamicsCompressor(); out.threshold.value = -10; out.ratio.value = 5; out.attack.value = 0.002; out.release.value = 0.16; out.connect(ac.destination);
+    fxBus = ac.createGain(); songBus = ac.createGain(); fxBus.connect(out); songBus.connect(out); volume(); load(); if (want) music(want, true);
   }
-  if (ac.state === "suspended") ac.resume();
+  if (ac.state !== "running" && !document.hidden) ac.resume();
 }
-function tone(f0, f1, dur, vol, type = "sine", at = 0) {
-  if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
-  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur);
+const volume = () => { if (!ac) return; fxBus.gain.value = level < 2 ? 0.8 : 0; songBus.gain.value = level < 1 ? 0.3 : 0; };
+// 端末によって、読んだ音の頭に短い無音が付く。先頭に入れた目印の位置から、ずれを測って直す
+async function load() { if (sheet || level > 1) return; const b = await (raw || get("sfx").catch(() => null)); raw = null; if (!b || sheet) return; const q = await decode(b), d = q.getChannelData(0); let k = 0; for (let i = 0, n = q.sampleRate * 0.16; i < n; i++) if (Math.abs(d[i]) > Math.abs(d[k])) k = i; shift = k / q.sampleRate - 0.05; sheet = q; }
+export function mode(n) { if (n !== undefined) { level = n; store(n); volume(); if (ac) load(); if (n < 1 && want) { const k = want; want = null; music(k); } else if (n > 0) hush(); } return level; }
+
+// rate: 高さ、vol: 大きさ、gap: 同じ音を続けて鳴らさない間隔(ミリ秒)、at: 何秒後に鳴らすか
+export function sfx(k, { rate = 1, vol = 1, gap = 0, at = 0 } = {}) {
+  const q = SFX[k]; if (!q || !sheet || level > 1 || ac.state !== "running") return; const now = performance.now(); if (now - (seen[k] || -1e9) < (gap || 20)) return; seen[k] = now;
+  const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime + at; s.buffer = sheet; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(fxBus); s.start(t, Math.max(0, q[0] + shift), q[1]); if (k.startsWith("v_") || LOUD.has(k)) duck(t, Math.min(1.1, q[1] * 0.6));
 }
-function hiss(freq, dur, vol, q = 1) {
-  if (!ac) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-  s.buffer = noise; f.type = "bandpass"; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  s.connect(f).connect(g).connect(out); s.start(t); s.stop(t + dur);
+const LOUD = new Set(["ko", "ult", "kiwami", "vs", "fanfare"]);
+function duck(t, d) { if (!song) return; const g = song.g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0.4, t, 0.03); g.setTargetAtTime(1, t + d, 0.25); }
+// 曲。すぐ隣で遊ぶ人のスマホと重なってもずれないよう、選ぶ画面などの曲は時計に合わせて途中から始める
+const CLOCK = new Set(["menu", "select", "grow"]), FILE = { grow: "menu" };
+export async function music(k, again) {
+  if (k === want && !again) return; want = k; if (!k) return hush(); if (!ac || level > 0) return; const f = FILE[k] || k; if (song?.f === f) return;
+  if (!songs.has(f)) songs.set(f, get(f).then(decode).catch(() => { songs.delete(f); return null; })); const b = await songs.get(f); if (!b || want !== k || level > 0 || song?.f === f) return; hush();
+  for (const o of songs.keys()) if (songs.size > 3 && o !== f) songs.delete(o); // 広げた曲は大きいので、持つのは3つまで
+  const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime + 0.03, L = LOOP[f]; s.buffer = b; s.loop = true; s.loopStart = 0.05; s.loopEnd = 0.05 + L; g.gain.value = 0; g.gain.setTargetAtTime(1, t, CLOCK.has(k) ? 0.2 : 0.01); s.connect(g).connect(songBus); s.start(t, CLOCK.has(k) ? 0.05 + ((Date.now() / 1000) % L) : 0.1); song = { s, g, f };
 }
-export const tick = () => tone(520, 500, 0.07, 0.12, "triangle");
-export const go = () => tone(780, 760, 0.35, 0.16, "triangle");
-export const grab = (n = 1) => { tone(240 + n * 6, 520 + n * 12, 0.18, 0.14, "triangle"); hiss(1600, 0.1, 0.05); };
-export const die = () => { tone(190, 32, 0.9, 0.5, "sawtooth"); hiss(700, 0.5, 0.45, 0.6); tone(60, 30, 1.2, 0.6); };
-export const slay = () => { hiss(2200, 0.12, 0.3, 2); tone(330, 660, 0.22, 0.16, "square"); tone(90, 50, 0.3, 0.4); };
-// 打点が積み上がる音。続くほど高くなる
-export const ding = (n, v = 0.13) => { const f = 392 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(10, n)] / 12); tone(f, f, 0.22, v, "triangle"); tone(f * 2, f * 2, 0.12, v * 0.4, "sine", 0.02); };
-export const item = () => { tone(620, 940, 0.12, 0.13, "triangle"); tone(940, 1240, 0.16, 0.1, "triangle", 0.08); };
-export const put = () => tone(180, 130, 0.09, 0.22, "triangle");
-export const boom = () => { hiss(260, 0.5, 0.7, 0.5); tone(120, 34, 0.45, 0.55); };
-export const thud = () => { tone(100, 45, 0.14, 0.35); hiss(240, 0.09, 0.2); };
-export const card = () => hiss(3200, 0.07, 0.16, 1.2);
-export const call = () => { tone(110, 82, 0.8, 0.35, "sawtooth"); tone(116, 87, 0.8, 0.25, "sawtooth"); thud(); };
-export const sip = () => { tone(420, 300, 0.12, 0.12); tone(380, 260, 0.12, 0.12, "sine", 0.22); };
-export const beat = () => { tone(64, 38, 0.17, 0.6); tone(56, 34, 0.17, 0.42, "sine", 0.19); };
-export const toll = () => { tone(392, 388, 1.9, 0.16); tone(1047, 1040, 0.9, 0.05); };
-export const live = () => [262, 330, 392, 523].forEach((f, i) => tone(f, f, 1.5, 0.13, "sine", i * 0.13));
-export const pew = () => tone(900, 380, 0.07, 0.05, "triangle");
-export const hurt = () => { tone(210, 90, 0.13, 0.3, "square"); hiss(900, 0.08, 0.2); };
-export const dash = () => { hiss(1300, 0.2, 0.22, 0.7); tone(200, 520, 0.14, 0.1, "triangle"); };
-export const hop = () => { tone(280, 640, 0.14, 0.13, "triangle"); hiss(1900, 0.07, 0.05); };
-export function hum(on) {
-  if (!ac) return;
-  if (!on) { if (drone) { drone.g.gain.setTargetAtTime(0, ac.currentTime, 0.3); const d = drone; setTimeout(() => d.o.forEach((x) => x.stop()), 1500); drone = null; } return; }
-  if (drone) return;
-  const g = ac.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(0.09, ac.currentTime, 1.5); g.connect(out);
-  drone = { g, o: [49, 49.6, 73.8].map((f) => { const o = ac.createOscillator(); o.type = "triangle"; o.frequency.value = f; o.connect(g); o.start(); return o; }) };
-}
-export const slash = () => { hiss(2600, 0.09, 0.13, 1.4); tone(700, 240, 0.08, 0.05, "triangle"); };
-export const lob = () => tone(260, 520, 0.16, 0.07, "triangle");
-export const horn = () => { tone(180, 240, 0.3, 0.14, "sawtooth"); tone(270, 360, 0.3, 0.08, "triangle"); };
+function hush() { if (!song) return; const { s, g } = song, t = ac.currentTime; song = null; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.09); s.stop(t + 0.6); }
+export const ready = (...L) => { if (ac && level < 1) for (const k of L) { const f = FILE[k] || k; if (!songs.has(f) && songs.size < 3) songs.set(f, get(f).then(decode).catch(() => { songs.delete(f); return null; })); } };
+document.addEventListener("visibilitychange", () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
+
+// ほかのゲームが使う名前
+const say = (k, o) => () => sfx(k, o);
+export const tick = say("tick"), go = say("go"), die = say("down"), slay = say("kill"), item = say("item"), put = say("put"), boom = say("blast"), thud = say("thud"), card = say("card"), call = say("call"), sip = say("sip"), beat = say("beat"), toll = say("toll"), live = say("live"), pew = say("shot"), hurt = say("hurt"), dash = say("dash"), hop = say("hop"), lob = say("lob"), horn = say("horn"), fall = say("fall"), chain = say("chain");
+export const grab = (n = 1) => sfx("ding", { rate: 2 ** (Math.min(24, n * 1.2) / 24) }), peek = () => ({ ac, sheet, shift, song: song?.f, want, level });
