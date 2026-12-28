@@ -1,12 +1,12 @@
 // クラスと力の見本。取ったらどうなるかを、本物の計算でそのまま動かして見せる
 import { Sparks } from "./art.js";
 import { plus } from "./pick.js";
-import { CLASS, Field } from "./tama-core.js";
+import { CLASS, COMBO, Field } from "./tama-core.js";
 import { paint, halo, slash, Floor } from "./tama-art.js";
 const floors = new Map(), HIT = ["tate", "mi", "niku", "kaeshi", "hajiki", "mamo"], RUSH = ["maki", "kaeshi", "tobi", "fuku", "bai", "tame"], Q = { gun: 6, kama: 4.15, bomb: 5.6, rei: 5.1 };
 export class Demo {
   // act: クラスの紹介。必殺も見せる
-  constructor(cls, c, add, col, act) { Object.assign(this, { cls, c: plus(c, add), add, act, cols: [col, "#8b93a3"], acc: 0, last: 0, fx: new Sparks(), an: [], hurt: 0 }); this.reset(); }
+  constructor(cls, c, add, col, act) { Object.assign(this, { cls, c: add?.[0] === "*" ? COMBO[add.slice(1)].need.reduce(plus, c) : plus(c, add), add: add?.[0] === "*" ? add.slice(1) : add, act, cols: [col, "#8b93a3"], acc: 0, last: 0, fx: new Sparks(), an: [], hurt: 0 }); this.reset(); }
   reset() {
     const a = this.add, k = this.cls; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     this.x0 = a === "wa" ? 2.2 : k === "kama" ? (a === "tobi" || a === "nami" ? 1.1 : 2.45) : 1; this.x1 = a === "wa" ? 4.1 : a === "nami" ? 5.4 : a === "tobi" ? 5.7 : a === "hiki" ? 5.1 : HIT.includes(a) ? 6 : a === "jirai" ? 4.4 : Q[k];
@@ -32,7 +32,7 @@ export class Demo {
   // 別の絵の中に、小さな画面として描く
   into(g, w, h, now, dt) { this.acc = Math.min(0.1, this.acc + dt); while (this.acc > 1 / 60) { this.step(1 / 60); this.acc -= 1 / 60; } const k = Math.max(w / 7, h / 5); g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); g.translate((w - 7 * k) / 2, (h - 5 * k) / 2); g.scale(k, k); this.show(g, now, dt); g.restore(); }
   show(g, time, dt) {
-    const f = this.f, sc = Math.round(g.getTransform().a), key = sc; let floor = floors.get(key); if (!floor) floors.set(key, (floor = new Floor(7, 5, "haka", sc, true))); this.hurt -= dt; const bar = ["chi", "niku", "mi", "ikari", "mamo"].includes(this.add); paint(g, { demo: 1, floor, an: this.an, w: 7, h: 5, world: f, cols: this.cols, t: f.t, me: 0, king: -1, graves: [...f.g].map((c) => [c % 7, Math.floor(c / 7)]), pools: f.pools, mines: f.mines.map((m) => ({ ...m, on: m.t > 0.7 })), lobs: f.lobs, lanes: f.lanes, men: f.men.map((m) => { const q = f.p[1 - m.by]; return { ...m, rush: m.rush > 0, f: Math.atan2(q.y - m.y, q.x - m.x) }; }), st: f.p.map((p) => p.s), b: f.b, who: f.p.map((p) => ({ i: p.i, x: p.x, y: p.y, dummy: p.i === 1 && p.cd > 1e6, flash: p.i ? this.hurt : 0, f: p.i ? Math.PI : p.dash > 0 ? p.da : ["ashi", "jirai"].includes(this.add) ? p.f : 0, run: p.a !== null, dash: p.dash > 0, po: p.po > 0, slow: p.slow, inv: p.inv > 0, sh: p.sh, s: p.s, max: p.max, swing: this.cuts.reduce((n, c) => (p.i === 0 ? Math.max(n, c.t) : n), 0), hp: bar && !p.i ? p.hp : undefined })) }, time, dt);
+    const f = this.f, sc = Math.max(12, Math.ceil(g.getTransform().a / 12) * 12), key = sc; let floor = floors.get(key); if (!floor) floors.set(key, (floor = new Floor(7, 5, "haka", sc, true))); this.hurt -= dt; const bar = ["chi", "niku", "mi", "ikari", "mamo"].includes(this.add); paint(g, { demo: 1, floor, an: this.an, w: 7, h: 5, world: f, cols: this.cols, t: f.t, me: 0, king: -1, graves: [...f.g].map((c) => [c % 7, Math.floor(c / 7)]), pools: f.pools, mines: f.mines.map((m) => ({ ...m, on: m.t > 0.7 })), lobs: f.lobs, lanes: f.lanes, men: f.men.map((m) => { const q = f.p[1 - m.by]; return { ...m, rush: m.rush > 0, f: Math.atan2(q.y - m.y, q.x - m.x) }; }), st: f.p.map((p) => p.s), b: f.b, who: f.p.map((p) => ({ i: p.i, x: p.x, y: p.y, dummy: p.i === 1 && p.cd > 1e6, flash: p.i ? this.hurt : 0, f: p.i ? Math.PI : p.dash > 0 ? p.da : ["ashi", "jirai"].includes(this.add) ? p.f : 0, run: p.a !== null, dash: p.dash > 0, po: p.po > 0, slow: p.slow, inv: p.inv > 0, sh: p.sh, s: p.s, max: p.max, swing: this.cuts.reduce((n, c) => (p.i === 0 ? Math.max(n, c.t) : n), 0), hp: bar && !p.i ? p.hp : undefined })) }, time, dt);
     this.cuts = slash(g, this.cuts, dt); this.rings = halo(g, this.rings, dt); this.fx.draw(g, dt);
   }
 }

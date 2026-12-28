@@ -98,6 +98,11 @@ test("魂撃ち: 奥義は戦うとたまり、次の戦へ持ち越す。どの
   const f = duo("gun"); f.hurt(f.p[1], 60, 0, 0); assert.ok(f.p[0].ou > f.p[1].ou && f.p[1].ou > 0, "当てた方が多く、受けた方も少したまる");
   const g = new Tama({ seats: [{}, {}], seed: 4 }); g.input(0, { t: "cls", c: "gun" }); g.input(1, { t: "cls", c: "rei" }); for (let k = 0; k < 60; k++) g.tick(1 / 30); while (g.ph !== "fight") g.tick(1 / 30); g.f.p[0].ou = 0.6; g.input(0, { t: "ult" }); assert.equal(g.f.p[0].ult, 0); g.f.hurt(g.f.p[1], 9999, 0, 0); g.f.p[0].ou = 0.7; for (let k = 0; k < 30 * 40 && g.n < 2; k++) g.tick(1 / 30); assert.equal(g.n, 2); assert.equal(g.f.p[0].ou, 0.7);
 });
+test("魂撃ち: 3戦ごとの金の夜は、自分のリーダーの合体技が並び、取ると2つの力がそろう", () => {
+  for (const cls of KIND) { const g = new Tama({ seats: [{}, {}], seed: 7 }); g.cls = [cls, "gun"]; g.c = [{}, {}]; const o = g.feast(0); assert.equal(o.length, 3); assert.equal(new Set(o).size, 3); assert.ok(o.every((k) => k[0] === "*" && COMBO[k.slice(1)].need.every((q) => !CARDS[q].cls || CARDS[q].cls === cls)));
+    g.ph = "pick"; g.u[0].picks = 1; g.u[0].offer = o; g.input(0, { t: "pick", n: 0 }); assert.ok(combos(g.c[0]).includes(o[0].slice(1))); assert.ok(!g.feast(0).includes(o[0]), "持っている合体技は、もう出ない"); }
+  const f = new Tama({ seats: [{}, {}], seed: 7 }); f.cls = ["gun", "rei"]; f.c = [Object.fromEntries(pool("gun").map((k) => [k, CARDS[k].max - 1 || 1])), {}]; assert.ok(f.feast(0).every((k) => k[0] !== "*"), "全部そろったら、ふつうの力");
+});
 test("魂撃ち: クラスを選んでから始まり、不正な操作は通らない", () => {
   const step = (g, n) => { for (let k = 0; k < n; k++) g.tick(1 / 30); }, g = new Tama({ seats: [{}, {}, {}], seed: 4 }); for (const m of [{ t: "cls", c: "x" }, { t: "cls", c: "__proto__" }, { t: "cls" }, { t: "mv", a: 1 }, { t: "dash" }, { t: "pick", n: 0 }]) g.input(0, m); assert.deepEqual(g.cls, [null, null, null]); assert.equal(g.f, null); assert.ok(g.frame(0));
   g.input(0, { t: "cls", c: "kama" }); g.input(0, { t: "cls", c: "bomb" }); g.input(1, { t: "cls", c: "bomb" }); step(g, 60); assert.equal(g.ph, "class", "全員そろうまで待つ"); g.seats[2].away = true; step(g, 40); assert.equal(g.ph, "ready"); assert.deepEqual(g.cls.slice(0, 2), ["bomb", "bomb"]); assert.ok(KIND.includes(g.cls[2])); g.input(0, { t: "cls", c: "rei" }); assert.equal(g.cls[0], "bomb");

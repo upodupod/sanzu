@@ -2,7 +2,7 @@
 import { GOAL, CARDS, CLASS, COMBO, STAGES, Field, combos, fogAt, pool } from "../public/tama-core.js";
 import { place, spots } from "./maps.js";
 import { rng, r2 } from "./rng.js";
-const PICK = 20, CHOOSE = 30, KINDS = Object.keys(CLASS), PLACES = Object.keys(STAGES);
+const GOLD = 3, PICK = 20, CHOOSE = 30, KINDS = Object.keys(CLASS), PLACES = Object.keys(STAGES);
 const LONG = 0.3; // 6戦目から1戦ごとに増える体力の割合。力が重なっても一瞬で終わらないように
 export class Tama {
   static id = "tama"; static fps = 30;
@@ -26,10 +26,12 @@ export class Tama {
     };
     pull((k) => CARDS[k].cls); pull((k) => !CARDS[k].cls); const own = this.r() < 0.6; pull((k) => !!CARDS[k].cls === own); while (out.length < Math.min(3, all.length)) pull(() => true); return this.mix(out);
   }
+  // 金の夜: 自分のリーダーの合体技が、まるごと並ぶ。もう持っているものの代わりには、ふつうの力
+  feast(i) { const c = this.c[i], out = Object.keys(COMBO).filter((k) => COMBO[k].need.some((q) => CARDS[q].cls === this.cls[i]) && !COMBO[k].need.every((q) => c[q])).map((k) => `*${k}`); return this.mix([...out, ...this.deal(i)]).sort((a, b) => (b[0] === "*") - (a[0] === "*")).slice(0, 3); }
   input(i, m) {
     const u = this.u[i];
     if (m.t === "cls" && this.ph === "class" && Object.hasOwn(CLASS, m.c) && this.cls[i] !== m.c) { this.cls[i] = m.c; this.v++; }
-    else if (m.t === "pick" && this.ph === "pick" && u.picks > 0 && u.offer[m.n | 0]) { const k = u.offer[m.n | 0]; this.c[i][k] = (this.c[i][k] || 0) + 1; u.got.push(k); u.picks--; u.offer = u.picks ? this.deal(i) : []; if (!u.offer.length) u.picks = 0; this.v++; }
+    else if (m.t === "pick" && this.ph === "pick" && u.picks > 0 && u.offer[m.n | 0]) { const k = u.offer[m.n | 0], c = this.c[i]; for (const q of k[0] === "*" ? COMBO[k.slice(1)].need : [k]) if ((c[q] || 0) < CARDS[q].max) { c[q] = (c[q] || 0) + 1; u.got.push(q); } u.picks--; u.offer = u.picks ? this.deal(i) : []; if (!u.offer.length) u.picks = 0; this.v++; }
     else if ((m.t === "mv" || m.t === "dash" || m.t === "ult") && this.f) { const f = this.f.p[i]; u.q = m.q | 0; u.qk = 0; if (m.t === "mv") f.a = Number.isFinite(m.a) ? m.a : null; else if (this.ph === "fight") m.t === "ult" ? this.f.burst(i) : this.f.rush(i); }
   }
   tick(dt) {
@@ -50,13 +52,13 @@ export class Tama {
     const top = this.top(), live = f.p.filter((p) => p.alive);
     if (this.ph === "fight") { if (top >= 0) { this.won = top; this.to("end", 2.6); } else if (live.length <= 1) { this.won = live[0]?.i ?? -1; this.to("end", 2.6); } }
     else { if (hit && was < 0) { this.won = top >= 0 ? top : live[0]?.i ?? -1; if (top >= 0) this.t = Math.max(this.t, 1.4); }
-      if (this.t <= 0) { f.kills.forEach((n, i) => (this.ks[i] += n)); this.ou = f.p.map((p) => p.ou); if (top >= 0) return this.finish(); this.u.forEach((u, i) => { u.two = !f.kills[i]; u.got = []; u.offer = this.deal(i); u.picks = u.offer.length ? (u.two ? 2 : 1) : 0; }); this.to("pick", PICK); } }
+      if (this.t <= 0) { f.kills.forEach((n, i) => (this.ks[i] += n)); this.ou = f.p.map((p) => p.ou); if (top >= 0) return this.finish(); this.gold = this.n % GOLD === 0; this.u.forEach((u, i) => { u.two = !f.kills[i]; u.got = []; u.offer = this.gold ? this.feast(i) : this.deal(i); u.picks = u.offer.length ? (u.two ? 2 : 1) : 0; }); this.to("pick", PICK); } }
   }
   // 決めた点数に届いた人。同時なら、点の多い人、生き残っている人の順
   top() { const L = this.sc.flatMap((n, i) => (n >= this.goal ? [i] : [])); return L.length ? L.sort((a, b) => this.sc[b] - this.sc[a] || this.f.p[b].alive - this.f.p[a].alive)[0] : -1; }
   finish() { const w = this.won, o = this.sc.map((n, i) => ({ i, n: Math.min(n, this.goal) })).sort((a, b) => (b.i === w) - (a.i === w) || b.n - a.n); this.over = { win: w, rank: o.map(({ i, n }) => ({ i, v: `${n}点`, sub: this.best(i) })), cards: this.c, cls: this.cls }; }
   best(i) { const c = this.c[i], m = combos(c), s = m.length ? m.slice(0, 2).map((k) => COMBO[k].name).join("・") : Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 1).map((k) => CARDS[k].name).join(""); return [`撃破${this.ks[i]}`, s].filter(Boolean).join("　"); }
-  round() { return { n: this.n, ph: this.ph, won: this.won, m: this.m, stage: this.stage, cls: this.cls, king: this.king, c: this.c, sc: this.sc.map((n) => Math.min(n, this.goal)), goal: this.goal, k: this.f?.kills, wait: this.u.map((u) => u.picks > 0), got: this.u.map((u) => u.got) }; }
+  round() { return { n: this.n, ph: this.ph, gold: this.gold && this.ph === "pick" ? 1 : 0, won: this.won, m: this.m, stage: this.stage, cls: this.cls, king: this.king, c: this.c, sc: this.sc.map((n) => Math.min(n, this.goal)), goal: this.goal, k: this.f?.kills, wait: this.u.map((u) => u.picks > 0), got: this.u.map((u) => u.got) }; }
   intro() { this.v++; return { r: this.round() }; }
   shot() {
     const f = this.f, i5 = (n) => Math.round(n * 50), o = { k: this.k, l: r2(this.t) }; if (this.v !== this.sent) { this.sent = this.v; o.r = this.round(); } if (!f) return o;
