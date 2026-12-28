@@ -74,6 +74,23 @@ function lane(g, L, w, h, time) {
   else { const a = (L.t - L.T) / 0.4, u = ease(a * 5), thin = 1 - ease((a - 0.2) / 0.8), X = len * u, Y = W2 * 1.12 * thin, blade = (z, c, o = 0) => { g.fillStyle = c; g.beginPath(); g.moveTo(-0.9, Y * 0.2 * z); g.quadraticCurveTo(X * 0.5, Y * z + o, X * 0.96, -Y * 0.35 * z); g.lineTo(X, -Y * z); g.quadraticCurveTo(X * 0.5, -Y * z * 0.9, -0.9, -Y * 0.35 * z); g.fill(); }; blade(1.16, INK); blade(1, "#5fe0ff"); blade(0.74, "#fff"); g.lineWidth = 0.09 * thin; g.strokeStyle = "#8fa3b0"; g.beginPath(); g.moveTo(0, -Y * 0.1); g.quadraticCurveTo(X * 0.5, Y * 0.2, X * 0.94, -Y * 0.6); g.stroke(); }
   g.restore();
 }
+// 鞍馬の羽。投げた人の色で、芯は白。その場で回る時は風車のようになる
+const QUILL = new Path2D("M-0.62 0 L-0.3 -0.06 Q-0.1 -0.3 0.62 -0.03 L0.62 0.03 Q-0.1 0.3 -0.3 0.06Z");
+function quill(g, b, c, time) {
+  const v = Math.hypot(b.vx, b.vy), k = b.r / 0.24, spin = v < 1.5, a = spin ? time * 24 : Math.atan2(b.vy, b.vx); g.save(); g.translate(b.x, b.y);
+  if (!spin) { g.rotate(a); g.globalAlpha *= 0.4; g.fillStyle = c; const L = v * 0.13; g.beginPath(); g.moveTo(0, -0.13 * k); g.lineTo(-L, 0); g.lineTo(0, 0.13 * k); g.fill(); g.globalAlpha /= 0.4; g.rotate(Math.sin(time * 26 + b.x) * 0.14); } else { g.lineWidth = 0.07; g.strokeStyle = "rgba(255,255,255,.7)"; g.beginPath(); g.arc(0, 0, 0.62 * k, a, a + 2); g.moveTo(-0.62 * k * Math.cos(a), -0.62 * k * Math.sin(a)); g.arc(0, 0, 0.62 * k, a + 3.14, a + 5.14); g.stroke(); }
+  g.scale(k, k); g.lineJoin = "round"; for (let n = 0; n < (spin ? 3 : 1); n++) { g.save(); g.rotate(spin ? a + n * 2.094 : 0); if (spin) g.translate(0.34, 0); g.lineWidth = 0.17; g.strokeStyle = INK; g.stroke(QUILL); g.fillStyle = c; g.fill(QUILL); g.fillStyle = "#fff"; g.beginPath(); g.moveTo(-0.52, 0); g.lineTo(0.56, -0.045); g.lineTo(0.56, 0.045); g.fill(); g.restore(); } g.restore();
+}
+// 天狗颪。床をけずって進む竜巻
+export function twister(g, x, y, r, time, c) {
+  const N = 7, H = 2.5; g.fillStyle = "rgba(11,5,7,.45)"; g.beginPath(); g.ellipse(x, y + 0.12, r * 1.05, r * 0.46, 0, 0, TAU); g.fill(); g.lineCap = "round";
+  for (const back of [1, 0]) for (let i = 0; i < N; i++) { const k = i / (N - 1), R = r * (0.34 + 0.96 * k ** 1.2), X = x + Math.sin(time * 8 - k * 4 + x) * 0.16 * k, Y = y + 0.1 - k * H * r, a = time * (15 - k * 6) + i * 1.9; for (const [lw, col] of [[0.27, INK], [0.16, back ? "#0f7f64" : i % 2 ? "#fff" : c]]) { g.lineWidth = lw; g.strokeStyle = col; g.beginPath(); g.ellipse(X, Y, R, R * 0.3, 0, back ? Math.PI : 0, back ? TAU : Math.PI); g.stroke(); } if (!back) { g.lineWidth = 0.06; g.strokeStyle = "#5dffd0"; g.beginPath(); g.ellipse(X, Y, R * 0.93, R * 0.27, 0, a % 2.4, (a % 2.4) + 0.7); g.stroke(); } }
+  g.lineWidth = 0.09; g.strokeStyle = "#fff"; for (let i = 0; i < 3; i++) { const a = time * 9 + i * 2.1; g.beginPath(); g.ellipse(x, y + 0.12, r * 1.25, r * 0.5, 0, a, a + 0.8); g.stroke(); }
+}
+// 着地の風。床に渦が広がる
+export const swirl = (g, L, dt) => L.filter((q) => {
+  if ((q.t += dt) > 0.36) return false; const k = q.t / 0.36, r = q.r * (0.45 + ease(k * 1.4) * 0.65), w = 1 - k; g.save(); g.translate(q.x, q.y); g.scale(1, 0.82); g.lineCap = "round"; for (let i = 0; i < 4; i++) { const a = i * 1.571 + q.x + k * 3.2; for (const [lw, c, z] of [[0.46, INK, 0], [0.32, q.col, 0], [0.13, "#fff", 0.04]]) { g.lineWidth = lw * w; g.strokeStyle = c; g.beginPath(); for (let n = 0; n <= 8; n++) { const u = n / 8; g.lineTo(Math.cos(a + u * 1.5) * (r * (0.55 + 0.45 * u) - z), Math.sin(a + u * 1.5) * (r * (0.55 + 0.45 * u) - z)); } g.stroke(); } } g.restore(); return true;
+});
 // S: 場の全部。who は人、men はお供、b は弾、lobs は投げた爆弾、mines は地雷、pools は床に残るもの。an は動きの覚え
 export function paint(g, S, time, dt = 0.016) {
   const { w, h, cols } = S, F0 = S.floor; g.drawImage(F0.c, -F0.M, -F0.M, w + F0.M * 2, h + F0.M * 2); S.fans?.(); if (S.world.river) water(g, S, time); S.under?.(); const V = S.world.hell ? vents(S.world, S.t) : [];
@@ -99,6 +116,7 @@ export function paint(g, S, time, dt = 0.016) {
   for (const p of S.who) for (const [x, y] of orbs(p, S.t, p.s.wa)) wisp(g, x, y, 0.21, cols[p.i], time + x);
   for (const b of S.b) {
     const s = S.st[b.by], c = cols[b.by], a = Math.atan2(b.vy, b.vx), tint = s.doku ? "#9dff2e" : s.koori ? "#c5f4ff" : c;
+    if (s.cls === "ten" && b.kind) { b.ult ? twister(g, b.x, b.y, b.r, time, c) : quill(g, b, tint, time); continue; }
     if (b.ult) { wisp(g, b.x, b.y, b.r * 1.5, "#ff6a00", time + b.x, a + Math.PI); wisp(g, b.x, b.y, b.r * 0.85, GOLD, time + b.y, a + Math.PI); continue; }
     if (b.kind) { g.save(); g.translate(b.x, b.y); g.rotate(a); for (const [z, col] of [[1.24, INK], [1, tint], [0.58, "#fff"]]) { g.fillStyle = col; g.beginPath(); const R = b.r * 1.5; g.arc(-b.r * 0.7, 0, R + (z - 0.6) * 0.16, -1.1, 1.1); g.quadraticCurveTo(R * (0.95 - z * 0.45), 0, -b.r * 0.7 + Math.cos(1.1) * R, -Math.sin(1.1) * R); g.fill(); } g.restore(); continue; }
     const r = b.r + 0.05; g.save(); g.translate(b.x, b.y); g.rotate(a); for (const [z, col, l] of [[1.42, INK, 4.4], [1, tint, 4], [0.55, "#fff", 2.2]]) { const q = r * z; g.fillStyle = col; g.beginPath(); g.moveTo(-r * l, Math.sin(time * 30 + b.x) * 0.05); g.quadraticCurveTo(-q * 0.8, -q * 1.1, 0, -q); g.arc(0, 0, q, -Math.PI / 2, Math.PI / 2); g.quadraticCurveTo(-q * 0.8, q * 1.1, -r * l, 0); g.fill(); } g.restore();
