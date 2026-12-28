@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { Kenka } from "../src/kenka.js";
 import { kenka as brain } from "../src/kenka-brain.js";
 import { rng } from "../src/rng.js";
-import { CARDS, Duel, GOAL, HAND, KI, LEADER, RELIC, axes, cost, deck, fit, fresh, gain, suits, tell } from "../public/kenka-core.js";
+import { CARDS, Duel, GOAL, HAND, KI, LEADER, RELIC, axes, cost, deck, fit, fresh, gain, omens, suits, tell } from "../public/kenka-core.js";
+const PLACE = ["sai", "torii", "kama", "yoi", "enma"];
 const ALL = Object.keys(LEADER), DT = 1 / Kenka.fps;
 function play(seed, { cls = [], goal = GOAL, cpu = [true, true], max = 1800, each } = {}) {
   const g = Object.assign(new Kenka({ seats: cpu.map((c) => ({ cpu: c })), seed, goal }), brain); let t = 0; cls.forEach((c, i) => c && g.input(i, { t: "cls", c }));
@@ -27,6 +28,18 @@ test("喧嘩札: 札も護符も全部使え、どれにも説明がある", () 
   for (const id of Object.keys(RELIC)) { const r = rng(2), d = new Duel([{ cls: "oni", deck: deck("oni"), rel: [id] }, { cls: "kumo", deck: deck("kumo"), rel: [] }], r, 1); for (let n = 0; n < 6 && d.over < 0; n++) { for (const i of [0, 1]) for (const c of [...d.sd[i].hand]) d.use(i, c.u); d.land(); if (d.over < 0) d.open(); } for (const x of d.sd) for (const k of ["hp", "tate", "ki", "doku", "next"]) assert.ok(Number.isFinite(x[k]), `${id} ${k}`); }
   for (const [id, q] of Object.entries(LEADER)) { assert.ok(q.name && q.trait && q.line && q.way, id); const d = duel(id, "oni", 4); d.sd[0].ult = 99; assert.ok(d.burst(0), id); assert.equal(d.burst(0), null); }
 });
+
+test("喧嘩札: 護符は書いてある通りに効く。使い道のない護符は出さない", () => {
+  const pit = (cls, rel, o = "oni") => { const r = rng(4); return new Duel([{ cls, deck: deck(cls), rel: [rel] }, { cls: o, deck: deck(o), rel: [] }], r, 1); }, give = (d, L) => { d.sd[0].hand = L.map((id) => fresh(id)); d.sd[0].ki = 9; }, all = (d) => { for (const c of [...d.sd[0].hand]) d.use(0, c.u); };
+  { const d = pit("oni", "rokumon"), x = d.sd[0]; x.inc = 999; d.land(); assert.equal(x.hp, 1); assert.equal(d.over, -1); d.open(); x.inc = 999; d.land(); assert.equal(d.over, 1, "2度目はない"); assert.equal(new Duel([{ cls: "oni", deck: deck("oni"), rel: ["rokumon"], paid: 1 }, { cls: "oni", deck: deck("oni"), rel: [] }], rng(1), 1).sd[0].paid, 1); }
+  { const d = pit("oni", "hannya"), x = d.sd[0], a = d.blow(0, 5, 1)[0]; x.hp = Math.floor(x.max / 2); assert.equal(d.blow(0, 5, 1)[0], a + 4); } { const d = pit("oni", "tessen"), a = d.blow(0, 5, 1)[0]; d.sd[0].tate = 12; assert.equal(d.blow(0, 5, 1)[0], a + 4); }
+  { const d = pit("oni", "soroban"); d.sd[0].ki = 2; d.land(); d.open(); assert.equal(d.sd[0].ki, KI + 2); } { const d = pit("mukuro", "neko"); give(d, ["kiru", "kiru", "kiru", "kiru"]); all(d); const plain = pit("mukuro", "kame"); give(plain, ["kiru", "kiru", "kiru", "kiru"]); all(plain); assert.equal(d.sd[1].next - plain.sd[1].next, 8, "8は毎番1度だけ"); }
+  { const d = pit("kumo", "koro"); d.sd[1].doku = 12; d.land(); d.open(); assert.equal(d.sd[0].ki, KI + 1); } { const d = pit("kumo", "shita"); d.sd[1].doku = 0; d.venom(0, 2); d.venom(0, 2); assert.equal(d.sd[1].doku, 5); }
+  { const d = pit("tengu", "furin"); assert.equal(d.sd[0].kaze, 2); } { const d = pit("tengu", "uchiwa"); d.sd[0].kaze = 9; d.run(0, [["wr", 0]], null, []); assert.equal(d.sd[0].kaze, 3); }
+  for (const cls of ALL) for (let s = 0; s < 40; s++) { const r = rng(s + 1), L = Object.keys(RELIC).map((k) => [r(), k]).sort((a, b) => a[0] - b[0]).map((q) => q[1]), [a, b] = omens(deck(cls), L); assert.ok(RELIC[a] && RELIC[b] && a !== b); assert.ok(![a, b].some((k) => ["furin", "uchiwa"].includes(k)) || cls === "tengu"); assert.ok(![a, b].some((k) => ["koro", "shita"].includes(k)) || cls === "kumo", `${cls} ${a} ${b}`); }
+});
+
+test("喧嘩札: 場所は決闘ごとに変わり、あと1勝どうしなら閻魔の庁", () => { const seen = new Set(); for (let s = 1; s < 9; s++) { let was = null, n = 0; play(s, { goal: 3, each(g) { if (!g.n || g.n === n) return; n = g.n; const at = g.state(0).at; assert.ok(PLACE.includes(at)); assert.notEqual(at, was); assert.equal(at === "enma", g.pl.every((p) => p.wins === 2)); was = at; seen.add(at); } }); } assert.equal(seen.size, 5); });
 
 test("喧嘩札: 札を足しても、山札はふくらまない", () => { for (const cls of ALL) { const D = deck(cls), n = D.length, L = Object.values(CARDS).filter((c) => c.r !== "s" && (c.cls === cls || c.cls === "-")).map((c) => c.id); for (const id of L.slice(0, 6)) gain(D, id); assert.ok(D.length <= n + 1, `${cls} ${n}→${D.length}`); } });
 
