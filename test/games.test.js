@@ -104,6 +104,11 @@ test("魂撃ち: 3戦ごとの金の夜は、自分のリーダーの合体技�
     g.ph = "pick"; g.u[0].picks = 1; g.u[0].offer = o; g.input(0, { t: "pick", n: 0 }); assert.ok(combos(g.c[0]).includes(o[0].slice(1))); assert.ok(!g.feast(0).includes(o[0]), "持っている合体技は、もう出ない"); }
   const f = new Tama({ seats: [{}, {}], seed: 7 }); f.cls = ["gun", "rei"]; f.c = [Object.fromEntries(pool("gun").map((k) => [k, CARDS[k].max - 1 || 1])), {}]; assert.ok(f.feast(0).every((k) => k[0] !== "*"), "全部そろったら、ふつうの力");
 });
+test("魂撃ち: CPUは強さを上げるほど勝ち、頭の中で先を試しても本番には響かない", (t) => {
+  const { g } = play(Tama, 3, 40, 3); assert.ok(g.f); g.f.ev = []; const was = JSON.stringify(g.f); g.dream(g.f.p[0], 1, 1); g.dream(g.f.p[1], null); assert.equal(JSON.stringify(g.f), was);
+  const up = (lo, hi) => { let w = 0; for (let s = 0; s < 12; s++) { const me = s % 2, g = Object.assign(new Tama({ seats: [0, 1].map((i) => ({ cpu: true, wit: i === me ? hi : lo })), seed: s * 41 + 9, goal: 5 }), bots.tama); for (let k = 0; k < 40000 && !g.over; k++) { g.drive(1 / 30); g.tick(1 / 30); } if (g.over?.win === me) w++; } return w; };
+  const a = up(0, 1), b = up(1, 2); t.diagnostic(`12戦中 弱いにふつうが${a}勝、ふつうに強いが${b}勝`); assert.ok(a >= 7 && b >= 7);
+});
 test("称号は1人に1つ、同じものは2人につかず、目立ったところから選ばれる", () => {
   const A = [9, 1, 1], B = [5, 6, 0], L = [["甲", (i) => A[i], 3], ["乙", (i) => B[i], 3], ["丙", () => 1, 1], ["丁", () => 1, 1]]; assert.deepEqual(honor(3, L, [0, 1, 2]), ["甲", "乙", "丙"]); assert.deepEqual(honor(3, L, [2, 1, 0]), ["甲", "乙", "丙"]);
   for (const seed of [1, 2, 3]) { const g = Object.assign(new Tama({ seats: Array.from({ length: 4 }, () => ({ cpu: true })), seed, goal: 3 }), bots.tama); for (let n = 0; n < 30 * 900 && !g.over; n++) { g.drive(1 / 30); g.tick(1 / 30); g.frame(0); } const T = g.over.rank.map((q) => q.title); assert.ok(T.every(Boolean)); assert.equal(new Set(T).size, 4); const [k, d, b] = g.over.stats.map((q) => q[1]); assert.ok(k.reduce((a, n) => a + n, 0) >= 3); assert.ok(d.every((n, i) => n >= b[i] && b[i] >= 0)); }

@@ -85,6 +85,8 @@ export class Field {
     this.p = who.map(({ cls, cards }, i) => { const s = stats(cls, cards), [x, y] = spots[i]; s.hp = Math.round(s.hp * tough); return { i, s, x, y, a: null, f: Math.atan2(h / 2 - y, w / 2 - x), v: s.spd, max: s.hp, hp: s.hp, alive: true, dash: 0, dv: CLASS[cls].dash?.[1] || 0, rest: 0, ch: s.ch, cd: 0.5 + rnd() * 0.3, po: 0, pt: 0, pby: -1, cold: 0, ice: 0, inv: 0, mi: s.mi, sh: s.tate ? 1 : 0, st: 0, by: -1, at: -9, vx: 0, vy: 0, n: 0, nage: 1, ft: 0, hot: {}, born: 0, mine: 1.5, burn: -1, ou: ou[i] || 0, ult: 0, uw: 0, ua: 0 }; });
     for (const f of this.p) for (let k = 0; k < f.s.men; k++) this.raise(f);
   }
+  // 頭の中で先を試すための写し。元の戦いには何も起きない
+  copy(r = () => 0.5) { const c = Object.create(Field.prototype); Object.assign(c, this, { r, ev: [], kills: [...this.kills], pts: [...this.pts], out: [...this.out], heart: this.heart && { ...this.heart } }); for (const k of ["b", "lobs", "mines", "pools", "men", "late", "lanes"]) c[k] = this[k].map((o) => ({ ...o })); c.p = this.p.map((f) => ({ ...f, hot: { ...f.hot }, ram: f.ram && new Set(f.ram) })); return c; }
   foes(i) { return this.p.filter((o) => o.i !== i && o.alive); }
   near(i, x, y) { let b = null, bd = 1e9; for (const o of this.foes(i)) { const d = Math.hypot(o.x - x, o.y - y); if (d < bd) { bd = d; b = o; } } return b; }
   aim(f) { let b = null, bd = 1e9; for (const o of this.foes(f.i)) { const d = far(o, f) + (sees(this, f, o) ? 0 : f.s.wild ? 30 : 1e9); if (d < bd) { bd = d; b = o; } } return b; }

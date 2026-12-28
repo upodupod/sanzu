@@ -108,8 +108,8 @@ function render() {
   $("games").replaceChildren(...GAMES.map((q) => {
     const b = document.createElement("button"), add = (t, s) => b.append(Object.assign(document.createElement(t), { textContent: s })); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", q.id === pick);
     add("em", q.mark); add("b", q.name); add("p", q.desc); if (q.max) add("i", `${q.max}人用`); b.onclick = () => { if (pick !== q.id) { snd.wake(); snd.card(); } pick = q.id; render(); }; return b;
-  })); const goal = room.goals[pick]; $("opts").hidden = !goal; $("stage").hidden = $("size").hidden = pick !== "tama"; $("goalN").textContent = `${goal}${q.unit || "点"}`; $("less").disabled = goal <= 1; $("more").disabled = goal >= (q.top || 20);
-  seg("stage", [["rand", "ランダム"], ...Object.entries(STAGES).map(([k, s]) => [k, s.name])], room.stage); seg("size", SIZES.map((s, k) => [k, s.name]), room.size);
+  })); const goal = room.goals[pick]; $("opts").hidden = !goal; $("stage").hidden = $("size").hidden = pick !== "tama"; $("wit").hidden = !["tama", "kenka"].includes(pick) || people === n; $("goalN").textContent = `${goal}${q.unit || "点"}`; $("less").disabled = goal <= 1; $("more").disabled = goal >= (q.top || 20);
+  seg("stage", [["rand", "ランダム"], ...Object.entries(STAGES).map(([k, s]) => [k, s.name])], room.stage); seg("size", SIZES.map((s, k) => [k, s.name]), room.size); seg("wit", [[0, "弱い"], [1, "ふつう"], [2, "強い"]], room.wit);
   const over = q.max && people > q.max; $("start").disabled = n < 2 || over; $("start").textContent = over ? `このゲームは${q.max}人まで` : n < 2 ? "友達を呼ぶか、CPUを入れる" : "戦う";
 }
 function seg(key, L, now) { $(key).replaceChildren(...L.map(([v, s]) => { const b = Object.assign(document.createElement("button"), { type: "button", textContent: s }); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", v === now); b.onclick = () => { snd.wake(); snd.tick(); send({ t: "set", [key]: v }); }; return b; })); }

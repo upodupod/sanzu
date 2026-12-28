@@ -108,6 +108,10 @@ export const wana = {
 export const RUN = { slow: 0.13, slip: 0.5 }; // 考える間隔(秒)と、時間の読みちがいの幅(秒)
 // 弾や爆弾をよけながら、クラスに合った間合いを保つ。角度を12個ためして、いちばん良いほうへ動く
 export const tama = {
+  // 強いCPUだけ: a へ動いた(act なら必殺も使った)あとの約0.6秒を頭の中で試し、おたがいの命の変わり方で比べる
+  dream(p, a, act) {
+    const g = this.f.copy(), q = g.p[p.i], sum = () => { let v = q.alive ? q.hp / q.max : -0.5; for (const o of g.p) if (o.i !== p.i) v -= (o.alive ? o.hp / o.max : -0.4) / (g.p.length > 2 ? 2 : 1); return v; }, was = sum(); q.a = a; if (act) g.rush(p.i); for (let n = 0; n < 9; n++) g.step(1 / 15); return sum() - was;
+  },
   think(p, b) {
     const f = this.f, foes = f.foes(p.i), s = p.s, cls = s.cls; if (!foes.length) return (p.a = null);
     let T = null, bd = 1e9; for (const o of foes) { const d = Math.hypot(o.x - p.x, o.y - p.y) + o.hp * 0.02 - (o.i === f.king ? 1.5 : 0); if (d < bd) { bd = d; T = o; } }
@@ -117,15 +121,16 @@ export const tama = {
     const near = f.b.filter((q) => q.by !== p.i && Math.hypot(q.x - p.x, q.y - p.y) < 4), lobs = f.lobs.filter((q) => q.by !== p.i && Math.hypot(q.x - p.x, q.y - p.y) < q.r + 1.6), men = f.men.filter((m) => m.by !== p.i && Math.hypot(m.x - p.x, m.y - p.y) < 2.6), kama = foes.filter((o) => o.s.cls === "kama" && cls !== "kama");
     // その場所にいたら、すぐ当たりそうな弾の数
     const risk = (x, y) => near.reduce((n, q) => { const rx = x - q.x, ry = y - q.y, v = q.vx * q.vx + q.vy * q.vy, t = Math.max(0, Math.min(0.7, (rx * q.vx + ry * q.vy) / v)), m = Math.hypot(rx - q.vx * t, ry - q.vy * t); return n + (m < R + q.r + 0.12 ? 1.3 - t : 0); }, 0) + lobs.reduce((n, q) => n + Math.max(0, 1 - Math.hypot(q.x - x, q.y - y) / (q.r + R)) * 2, 0) + men.reduce((n, m) => n + Math.max(0, 1.3 - Math.hypot(m.x - x, m.y - y)) * 0.8, 0);
-    let best = null, bs = -1e9;
+    let best = null, bs = -1e9; const all = [];
     for (let k = 0; k <= 12; k++) {
       const a = k === 12 ? null : (k / 12) * Math.PI * 2, x = p.x + (a === null ? 0 : Math.cos(a) * 0.9), y = p.y + (a === null ? 0 : Math.sin(a) * 0.9); let v = this.r() * 0.5;
       if (a !== null) { v += (cls === "kama" ? 0.3 : 0.6) * Math.cos(a - to - (b.side * Math.PI) / 2) + (wall ? Math.max(-1, Math.min(1, (d - want) * 0.6)) : 1.1) * Math.cos(a - to); if (x < R || y < R || x > f.W - R || y > f.H - R || shut(f, x, y)) v -= 2.5; if (d > 2 && shut(f, p.x + Math.cos(a) * 1.7, p.y + Math.sin(a) * 1.7)) v -= 0.7; } else v -= 0.4;
       for (const o of kama) v -= Math.max(0, 2.3 - Math.hypot(o.x - x, o.y - y)) * 0.8;
       if (Math.hypot(x - cx, y - cy) > fog - 0.6) v -= 3 + Math.hypot(x - cx, y - cy) - fog; v -= risk(x, y) * b.wary * (cls === "kama" ? 0.7 : 1); if (f.pools.some((c) => c.by !== p.i && Math.hypot(c.x - x, c.y - y) < c.r + 0.3)) v -= 1.5; if (f.mines.some((c) => c.by !== p.i && Math.hypot(c.x - x, c.y - y) < 0.9)) v -= 1.2; if (fire.some((c) => Math.hypot(c[0] - x, c[1] - y) < c[2] + 0.35)) v -= 2.2; for (const L of f.lanes) if (L.by !== p.i && L.t < L.T && b.wary > 0.2) { const c = Math.cos(L.a), n = Math.sin(L.a), q = Math.abs((y - L.y) * c - (x - L.x) * n); if ((x - L.x) * c + (y - L.y) * n > -0.6 && q < L.w + R) v -= 3 * (1.4 - q / (L.w + R)); }
-      if (f.heart && p.hp < p.max - 20) v += (Math.hypot(f.heart.x - p.x, f.heart.y - p.y) - Math.hypot(f.heart.x - x, f.heart.y - y)) * 1.6; if (v > bs) { bs = v; best = a; }
+      if (f.heart && p.hp < p.max - 20) v += (Math.hypot(f.heart.x - p.x, f.heart.y - p.y) - Math.hypot(f.heart.x - x, f.heart.y - y)) * 1.6; all.push([v, a]); if (v > bs) { bs = v; best = a; }
     }
-    p.a = best; if (p.ou >= 1 && T.dash <= 0 && this.r() < (T.slow ? 0.6 : 0.22) && d < { gun: 8, kama: 5.5, bomb: 8, rei: 8 }[cls]) f.burst(p.i); if (p.ch < 1) return; const scare = this.r() < b.nerve && near.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 1.5) && risk(p.x, p.y) > 0.9, clear = open && T.dash <= 0;
+    if (b.look) { all.sort((x, y) => y[0] - x[0]); const L = all.slice(0, b.look).map(([v, a]) => [v * 0.12 + this.dream(p, a) * 6, a, 0]), top = L.reduce((x, y) => (y[0] > x[0] ? y : x)); if (p.ch >= 1 && p.dash <= 0) for (const a of new Set([top[1], to, to + Math.PI / 2, to - Math.PI / 2])) L.push([bs * 0.12 - 0.35 + this.dream(p, a, 1) * 6, a, 1]); const go = L.reduce((x, y) => (y[0] > x[0] ? y : x)); p.a = go[1]; if (go[2]) f.rush(p.i); if (p.ou >= 1 && T.dash <= 0 && this.r() < (T.slow ? 0.8 : 0.3) && d < { gun: 7, kama: 4.5, bomb: 7, rei: 7 }[cls]) f.burst(p.i); return; }
+    p.a = best; if (p.ou >= 1 && T.dash <= 0 && this.r() < (T.slow ? 0.6 : 0.22) * b.late && d < { gun: 8, kama: 5.5, bomb: 8, rei: 8 }[cls]) f.burst(p.i); if (p.ch < 1) return; const scare = this.r() < b.nerve && near.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 1.5) && risk(p.x, p.y) > 0.9, clear = open && T.dash <= 0;
     if (cls === "gun") { if (scare) f.rush(p.i); else if (d < 2.6 && clear && (T.hp < 26 ? this.r() < 0.35 : this.r() < 0.04)) { p.a = to; f.rush(p.i); } else if (s.maki && d < 5 && this.r() < 0.06) f.rush(p.i); }
     else if (cls === "kama") { if (clear && d > 1.7 && d < 4.6 && this.r() < 0.42) { p.a = to; f.rush(p.i); } else if (scare) f.rush(p.i); }
     else if (cls === "bomb") { if (d < 2 * (1 + 0.3 * s.fuku) ? this.r() < 0.5 : scare) f.rush(p.i); }
@@ -133,12 +138,12 @@ export const tama = {
   },
   drive(dt) {
     this.seats.forEach((seat, i) => {
-      if (!seat.cpu) return; const u = this.u[i], b = (u.b ||= { w: 0, flip: 0, side: 1, wary: CPU.wary, nerve: CPU.nerve, wait: 0.7 + this.r() * 1.6 });
+      if (!seat.cpu) return; const u = this.u[i], b = (u.b ||= { w: 0, flip: 0, side: 1, ...CPU[seat.wit ?? 1], wait: 0.7 + this.r() * 1.6 });
       if (this.ph === "class") { if (!this.cls[i] && (b.wait -= dt) <= 0) { const K = Object.keys(CLASS), F = K.filter((k) => !this.cls.includes(k)), L = F.length ? F : K; this.input(i, { t: "cls", c: L[Math.floor(this.r() * L.length)] }); } return; }
-      if (this.ph === "pick" && u.picks > 0) { if (b.n !== this.n * 9 + u.picks) { b.n = this.n * 9 + u.picks; b.wait = 0.8 + this.r() * 1.8; } if ((b.wait -= dt) <= 0) { const c = this.c[i], w = u.offer.map((k) => k[0] === "*" ? 3 + this.r() + COMBO[k.slice(1)].need.filter((q) => c[q]).length * 0.4 : this.r() * 1.6 + (c[k] ? 0.25 : 0) + (Object.values(COMBO).some((q) => q.need.includes(k) && !c[k] && q.need.some((o) => o !== k && c[o])) ? 0.5 : 0)); this.input(i, { t: "pick", n: w.indexOf(Math.max(...w)) }); } }
-      const p = this.f.p[i]; if (this.ph !== "fight" || !p.alive) return; if ((b.w -= dt) <= 0) { b.w = CPU.slow + this.r() * 0.2; this.think(p, b); }
+      if (this.ph === "pick" && u.picks > 0) { if (b.n !== this.n * 9 + u.picks) { b.n = this.n * 9 + u.picks; b.wait = 0.8 + this.r() * 1.8; } if ((b.wait -= dt) <= 0) { const c = this.c[i], w = u.offer.map((k) => k[0] === "*" ? 3 + this.r() + COMBO[k.slice(1)].need.filter((q) => c[q]).length * 0.4 : this.r() * 1.6 + (c[k] ? 0.25 : 0) + (Object.values(COMBO).some((q) => q.need.includes(k) && !c[k] && q.need.some((o) => o !== k && c[o])) ? 0.5 + (b.wise || 0) : 0)); this.input(i, { t: "pick", n: w.indexOf(Math.max(...w)) }); } }
+      const p = this.f.p[i]; if (this.ph !== "fight" || !p.alive) return; if ((b.w -= dt) <= 0) { b.w = b.slow * (1 + this.r() * 0.66); if (this.r() < b.lazy) p.a = null; else this.think(p, b); }
     });
   },
 };
-// 強さ。反応の間隔(秒)、弾を避けたがる度合い、必殺でよける確率
-export const CPU = { slow: 0.3, wary: 0.45, nerve: 0.05 };
+// 強さ。弱い、ふつう、強い。反応の間隔(秒)、弾を避けたがる度合い、必殺でよける確率、奥義の使いそびれ、棒立ちになる確率
+export const CPU = [{ slow: 0.5, wary: 0.12, nerve: 0, late: 0.35, lazy: 0.22 }, { slow: 0.3, wary: 0.45, nerve: 0.05, late: 1, lazy: 0 }, { slow: 0.1, wary: 0.7, nerve: 0.4, late: 1.6, lazy: 0, wise: 1.6, look: 6 }];

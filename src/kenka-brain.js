@@ -1,6 +1,7 @@
 // 喧嘩札のCPU。手札の使い方をいくつも試し、いちばんよくなる順に使う
 import { CARDS, LEADER } from "../public/kenka-core.js";
-export const WIT = { slow: [0.8, 1.5], blur: 18, deep: 20, miss: 0.25 }; // 札を使う間隔(秒)、見こみちがいの幅、試す手の数、うっかり適当に使う割合。強くしすぎると、初めての人が勝てない
+// 強さ。弱い、ふつう、強い
+export const WIT = [{ slow: [1, 1.8], blur: 30, deep: 6, miss: 0.5 }, { slow: [0.8, 1.5], blur: 18, deep: 20, miss: 0.25 }, { slow: [0.6, 1.1], blur: 4, deep: 60, miss: 0 }]; // 札を使う間隔(秒)、見こみちがいの幅、試す手の数、うっかり適当に使う割合。強くしすぎると、初めての人が勝てない
 const PW = { g: 14, i: 16, d: 16, p: 22, t: 14 };
 // i から見た、いまの有利さ
 export function gauge(d, i) {
@@ -10,7 +11,7 @@ export function gauge(d, i) {
 }
 const clone = (d, r) => { const c = Object.create(Object.getPrototypeOf(d)); Object.assign(c, d, { r, sd: d.sd.map((x) => ({ ...x, pw: { ...x.pw }, hand: [...x.hand], deck: [...x.deck], disc: [...x.disc] })) }); for (const x of c.sd) c.mix(x.deck); return c; };
 // 次に使う札の番号。"ult" は奥義、null は番を終える
-export function think(d, i, r, wit = WIT) {
+export function think(d, i, r, wit = WIT[1]) {
   const any = d.sd[i].hand.filter((c) => d.can(i, c.u)); if (any.length && r() < (wit.miss || 0)) return any[Math.floor(r() * any.length)].u;
   let best = gauge(d, i), step = null, n = wit.deep; const ids = (q) => { const S = new Set(), L = []; for (const c of q.sd[i].hand) { const k = c.id + c.up; if (!S.has(k) && q.can(i, c.u)) { S.add(k); L.push(c.u); } } if (q.sd[i].ult >= q.need[i]) L.push("ult"); return L; };
   const go = (q, first, dep) => { const L = ids(q); for (let k = L.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [L[k], L[j]] = [L[j], L[k]]; } for (const u of L) { if (n-- <= 0) return; const w = clone(q, r); if (u === "ult") w.burst(i); else w.use(i, u); const v = gauge(w, i) + (r() - 0.5) * wit.blur; if (v > best) { best = v; step = first ?? u; } if (dep < 5) go(w, first ?? u, dep + 1); } };
@@ -25,7 +26,7 @@ export const kenka = {
     this.pl.forEach((p, i) => {
       if (!this.seats[i].cpu) return; const top = (L) => L.map((v, n) => [v + this.r(), n]).sort((a, b) => b[0] - a[0]).map((q) => q[1]);
       if (this.ph === "class") { if (!p.cls && this.t < 37) { const F = Object.keys(LEADER).filter((k) => k !== this.pl[1 - i].cls); this.input(i, { t: "cls", c: F[Math.floor(this.r() * F.length)] }); } return; }
-      if (this.ph === "play") { const x = this.d.sd[i]; if (x.done) return; const [a, b] = WIT.slow, gap = () => a + this.r() * (b - a); x.wt = (x.wt ?? gap()) - dt; if (x.wt > 0) return; x.wt = gap(); const u = think(this.d, i, () => this.r()); return this.input(i, u === null ? { t: "done" } : u === "ult" ? { t: "ult" } : { t: "use", u }); }
+      if (this.ph === "play") { const x = this.d.sd[i]; if (x.done) return; const wit = WIT[this.seats[i].wit ?? 1], [a, b] = wit.slow, gap = () => a + this.r() * (b - a); x.wt = (x.wt ?? gap()) - dt; if (x.wt > 0) return; x.wt = gap(); const u = think(this.d, i, () => this.r(), wit); return this.input(i, u === null ? { t: "done" } : u === "ult" ? { t: "ult" } : { t: "use", u }); }
       if (p.st !== "card" && p.st !== "boon") return; p.wt = (p.wt ?? 2.5 + this.r() * 3) - dt; if (p.wt > 0) return; p.wt = null;
       if (p.st === "card") this.input(i, { t: "take", n: top(p.offer.map((id) => taste(id, p.cls))).slice(0, p.picks) }); else { const n = top(p.boon.map(([k, x]) => (k === "kiwami" ? taste(x, p.cls) : k === "mamori" ? 4 : 3)))[0]; this.input(i, { t: "boon", n, a: top(p.deck.map((c) => (c.up ? -9 : taste(c.id, p.cls))))[0] }); }
     });
