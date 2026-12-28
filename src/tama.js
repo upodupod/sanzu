@@ -5,9 +5,9 @@ import { rng, r2 } from "./rng.js";
 import { honor, table } from "./honor.js";
 import { apart } from "../public/skin.js";
 const GOLD = 3, PICK = 20, CHOOSE = 30, KINDS = Object.keys(CLASS), PLACES = Object.keys(STAGES);
-const LONG = 0.3; // 6戦目から1戦ごとに増える体力の割合。力が重なっても一瞬で終わらないように
+const LONG = [0, 0, 0, 0.25, 0.75, 1.05, 1.35, 1.65, 1.95, 2.25]; // 何戦目かごとの、増える体力の割合。力が重なっても一瞬で終わらないように
 // 人数で変わる有利不利を、命と攻撃の量でならす。大勢だと、近づいて戦う骸は囲まれ、まとめて当てる羅刹は得をする
-const CROWD = { 2: { bomb: 1.165, kama: 0.83, gun: 1.075, rei: 1.04, ten: 1.035 }, 3: { kama: 0.99, gun: 1.065, rei: 0.965, bomb: 0.945, ten: 1.045 }, 4: { kama: 0.955, gun: 1.1, rei: 1.04, bomb: 0.97, ten: 1.085 }, duo: { kama: 0.645, gun: 1.15, bomb: 1.19, rei: 1.17, ten: 1.02 } };
+const CROWD = { 2: { bomb: 1.125, kama: 0.805, gun: 1.09, rei: 1.115, ten: 1.02 }, 3: { kama: 1.015, gun: 1.04, rei: 1.005, bomb: 0.92, ten: 1.04 }, 4: { kama: 0.94, gun: 1.155, rei: 1.12, bomb: 0.95, ten: 1.065 }, duo: { kama: 0.63, gun: 1.19, bomb: 1.14, rei: 1.36, ten: 0.985 } };
 export class Tama {
   static id = "tama"; static fps = 30;
   wait = 0.1; over = null;
@@ -20,7 +20,7 @@ export class Tama {
     // 賞金首: ひとりだけ先頭の人。倒すと2点
     const top = Math.max(...this.sc), L = this.sc.flatMap((n, i) => (n === top ? [i] : [])); this.king = top > 0 && L.length === 1 ? L[0] : -1;
     if (this.team) { const T = this.seats.map((_, i) => this.sum(i)), b = Math.max(...T), A = this.seats.flatMap((_, i) => (T[i] === b ? [i] : [])); this.king = A.length === 2 ? A.reduce((x, y) => (this.sc[y] > this.sc[x] || (this.sc[y] === this.sc[x] && this.n % 2) ? y : x)) : -1; }
-    this.f = new Field({ ...this.m, who: this.cls.map((cls, i) => ({ cls, cards: this.c[i], hard: CROWD[this.team ? "duo" : this.seats.length]?.[cls] || 1 })), spots: this.team ? S : this.seats.map((_, i) => S[(i + this.n) % S.length]), team: this.team, rnd: this.r, king: this.king, ou: this.ou, tough: (this.team ? 1.8 : this.seats.length === 2 ? 1.75 : 1.4) * (1 + LONG * Math.max(0, this.n - 5)) }); this.won = null; this.to("ready", this.n === 1 ? 4.3 : 2.4);
+    this.f = new Field({ ...this.m, who: this.cls.map((cls, i) => ({ cls, cards: this.c[i], hard: CROWD[this.team ? "duo" : this.seats.length]?.[cls] || 1 })), spots: this.team ? S : this.seats.map((_, i) => S[(i + this.n) % S.length]), team: this.team, rnd: this.r, king: this.king, ou: this.ou, tough: (this.team ? 1.8 : this.seats.length === 2 ? 1.75 : 1.4) * (1 + LONG[Math.min(this.n, 9)]) }); this.won = null; this.to("ready", this.n === 1 ? 4.3 : 2.4);
   }
   ally(a, b) { return a === b || (!!this.team && a >= 0 && b >= 0 && this.team[a] === this.team[b]); }
   // 組の点。組がなければ、その人の点

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Kenka } from "../src/kenka.js";
 import { kenka as brain } from "../src/kenka-brain.js";
 import { rng } from "../src/rng.js";
-import { CARDS, Duel, GOAL, GOKUI, HAND, KI, LEADER, RELIC, axes, cost, deck, fit, fresh, gain, mastery, omens, paired, suits, tell, WAZA } from "../public/kenka-core.js";
+import { CARDS, Duel, GOAL, GOKUI, HAND, KI, LEADER, RELIC, axes, cost, deck, fit, fresh, gain, live, mastery, omens, ops, paired, suits, tell, WAZA } from "../public/kenka-core.js";
 const PLACE = ["sai", "torii", "kama", "yoi", "enma"];
 const ALL = Object.keys(LEADER), DT = 1 / Kenka.fps;
 function play(seed, { cls = [], goal = GOAL, cpu = [true, true], max = 1800, each } = {}) {
@@ -95,4 +95,12 @@ test("喧嘩札: 合わせ技は、決まった2枚を同じ番に使うと、�
 });
 test("喧嘩札: もらう札は、上限までの好きな枚数。0枚でもよい", () => {
   for (const [n, want] of [[[], 0], [[2], 1], [[1, 3], 2], [[0, 1, 2, 3, 4], 3], [[1, 1, 9, -1, "x"], 2]]) { const k = new Kenka({ seats: [{}, {}], seed: 4, goal: 3 }); k.input(0, { t: "cls", c: "oni" }); k.input(1, { t: "cls", c: "kumo" }); while (k.ph !== "play") k.tick(0.1); k.d.sd[0].hp = 1; k.d.sd[0].inc = 99; k.shut(0); k.shut(1); while (k.ph !== "grow") k.tick(0.1); const p = k.pl[0], had = p.deck.map((c) => c.u), of = [...p.offer]; assert.equal(p.picks, 3); k.input(0, { t: "take", n }); const got = p.deck.filter((c) => !had.includes(c.u)); assert.equal(got.length, want, JSON.stringify(n)); assert.ok(got.every((c) => of.includes(c.id))); assert.equal(p.st, "boon"); }
+});
+test("喧嘩札: 点検で見つかった不具合が戻らない", () => {
+  const duel = (cls, rel, extra = [], n = 1, seed = 5) => new Duel([{ cls, deck: [...deck(cls), ...extra.map((id) => fresh(id))], rel }, { cls: "mukuro", deck: deck("mukuro"), rel: [] }], rng(seed), n);
+  { const d = duel("oni", ["neko"]), x = d.sd[0]; x.ki = 9; x.hand = ["kiru", "kiru", "kiru"].map((id) => fresh(id)); d.use(0, x.hand[0].u); d.use(0, x.hand[0].u); x.ult = 99; assert.deepEqual(d.burst(0).ev.at(-1).slice(0, 2), ["a", 8], "奥義が3度目でも、猫の爪が出る"); assert.equal(d.use(0, x.hand[0].u).ev.length, 1); }
+  { const d = duel("kumo", ["shita"]), x = d.sd[0]; x.ki = 9; x.hand = ["dokuga", "dokuga"].map((id) => fresh(id)); for (const add of [1, 0]) { const c = x.hand[0], show = live(d, 0, c)[0][1], had = d.sd[1].doku; assert.equal(show, 3 + add); d.use(0, c.u); assert.equal(d.sd[1].doku - had, show, "札の数と、与えた毒が同じ"); } }
+  for (let s = 1; s < 60; s++) { const d = duel("oni", [], ["ashura", "ashura"], 6, s), top = d.sd[0]; const seen = [...top.hand, ...top.deck.slice(-HAND)].filter((c) => c.id === "ashura").length; assert.equal(seen, 2, "極が2枚でも、2番目までに来る"); }
+  for (const c of Object.values(CARDS)) assert.ok(cost({ id: c.id, up: 1 }) < cost({ id: c.id, up: 0 }) || JSON.stringify(ops({ id: c.id, up: 1 })) !== JSON.stringify(ops({ id: c.id, up: 0 })), `${c.name}も、鍛えて強くなる`);
+  { const k = new Kenka({ seats: [{}, {}], seed: 4, goal: 3 }); k.input(0, { t: "cls", c: "oni" }); k.input(1, { t: "cls", c: "kumo" }); k.still = 3; while (k.ph !== "play") k.tick(0.1); assert.equal(k.still, 0, "放置の数えは、決闘ごとに初めから"); }
 });

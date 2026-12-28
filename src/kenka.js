@@ -12,7 +12,7 @@ export class Kenka {
   mix(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   bump() { this.v++; }
   begin() { const K = Object.keys(LEADER); for (const p of this.pl) { if (!p.cls) { const F = K.filter((k) => !this.pl.some((q) => q.cls === k)); p.cls = F[Math.floor(this.r() * F.length)]; } p.deck = deck(p.cls); } apart(this.pl.map((p) => p.cls), this.pl.map((p) => p.skin)).forEach((k, i) => (this.pl[i].skin = k)); this.duel(); }
-  duel() { this.n++; this.gold = this.n % 3 !== 2 && this.r() < 0.35; this.at = this.pl.every((p) => p.wins === this.goal - 1) ? "enma" : this.road[(this.n - 1) % 4]; this.d = new Duel(this.pl, () => this.r(), this.n); this.ph = "vs"; this.t = VS; this.act = []; this.a = 0; for (const p of this.pl) { p.now = note(); p.st = "duel"; p.won = null; p.wt = null; } this.bump(); }
+  duel() { this.n++; this.still = 0; this.gold = this.n % 3 !== 2 && this.r() < 0.35; this.at = this.pl.every((p) => p.wins === this.goal - 1) ? "enma" : this.road[(this.n - 1) % 4]; this.d = new Duel(this.pl, () => this.r(), this.n); this.ph = "vs"; this.t = VS; this.act = []; this.a = 0; for (const p of this.pl) { p.now = note(); p.st = "duel"; p.won = null; p.wt = null; } this.bump(); }
   input(i, m) {
     const p = this.pl[i]; if (m.t === "cls" && this.ph === "class" && Object.hasOwn(LEADER, m.c)) { p.cls = m.c; p.skin = [1, 2, 3].includes(m.k) ? m.k : 0; p.dan = [1, 2, 3, 4, 5, 6].includes(m.g) ? m.g : 0; return this.bump(); }
     if (m.t === "yell") { if (p.hush > this.k || !["vs", "play", "land"].includes(this.ph)) return; p.hush = this.k + 25; p.yells++; return this.bump(); } // 挑発。2.5秒に1回まで
