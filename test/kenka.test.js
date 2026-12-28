@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Kenka } from "../src/kenka.js";
 import { kenka as brain } from "../src/kenka-brain.js";
 import { rng } from "../src/rng.js";
-import { CARDS, Duel, GOAL, HAND, KI, LEADER, RELIC, axes, cost, deck, fit, fresh, gain, omens, suits, tell } from "../public/kenka-core.js";
+import { CARDS, Duel, GOAL, GOKUI, HAND, KI, LEADER, RELIC, axes, cost, deck, fit, fresh, gain, mastery, omens, suits, tell } from "../public/kenka-core.js";
 const PLACE = ["sai", "torii", "kama", "yoi", "enma"];
 const ALL = Object.keys(LEADER), DT = 1 / Kenka.fps;
 function play(seed, { cls = [], goal = GOAL, cpu = [true, true], max = 1800, each } = {}) {
@@ -67,6 +67,10 @@ test("喧嘩札: 2人とも放置しても、いつか終わる", () => { const 
 
 test("山札の型: 仕込み3枚と決め手2枚でそろう", () => {
   const D = deck("oni"), A = axes(D, "oni")[0]; assert.deepEqual([A.k, A.on, A.full, A.lack], ["i", 3, false, "決め手がほしい"]); gain(D, "hyaku"); assert.equal(axes(D, "oni")[0].on, 4); gain(D, "renda"); const B = axes(D, "oni")[0]; assert.ok(B.full && B.on === 5 && !B.lack);
+  // 満ちると極意が働く
+  const pit = (D, cls) => new Duel([{ cls, deck: D, rel: [] }, { cls: "oni", deck: deck("oni"), rel: [] }], rng(3), 2), d = pit(D, "oni"); assert.equal(d.sd[0].gok, "i"); assert.equal(d.sd[0].ikari, GOKUI.i[3]); assert.equal(d.sd[1].gok, null); assert.equal(d.sd[1].ikari, 0);
+  const full = { kitsune: ["kurenai", "kage", "hayate", "hayate"], mukuro: ["baizo", "oshi", "teppeki", "teppeki"], kumo: ["moudoku", "tokasu", "nuru", "nuru"], tengu: ["tatsumaki", "kazakiri", "habataki", "habataki"] };
+  for (const [c, L] of Object.entries(full)) { const D = deck(c); for (const id of L) gain(D, id); const k = mastery(D, c); assert.ok(k, c); const q = pit(D, c).sd[0]; assert.equal(q.gok, k); assert.equal(q.pw[GOKUI[k][2]], GOKUI[k][3], c); }
   for (const c in LEADER) { const L = axes(deck(c), c); assert.equal(L.length, 5); assert.equal(L[0].k, { oni: "i", kitsune: "z", mukuro: "g", kumo: "p", tengu: "w" }[c], c); assert.ok(!L[0].full, c); }
 });
 

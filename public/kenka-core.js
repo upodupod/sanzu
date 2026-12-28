@@ -5,11 +5,11 @@ export const KI = 3, HAND = 5, GOAL = 3, ULT = 9, MOON = 7;
 // hv:来る攻撃を半分 no:来る攻撃を消す tw:次の札が2回 fr:手札が0気 ret:受けきれば攻撃 st:相手の札をへらす pw:構え x:使い切り
 // w:風(ためておける) wr:風を全部放つ攻撃(風+数) wv:風を全部放つ攻撃(風の2倍) wg:風+数の盾(風は残る) wx:風を倍 bl:相手の盾と、自分の毒を半分に
 export const LEADER = {
-  oni: { name: "羅刹", en: "RASETSU", bars: [5, 2, 3], hp: [57, 23], kana: "らせつ", col: "#ff2e2e", way: "怒り", line: "殴られるほど、重くなる", trait: "傷を受けるたび、怒り+1", yell: ["その程度か?", "もっと殴れ!", "ぬるいわ!", "次で潰す"], ult: { name: "阿修羅連撃", ops: "a4x5" }, start: ["otake", "otake", "rensen"] },
-  kitsune: { name: "玉藻", en: "TAMAMO", bars: [3, 2, 5], hp: [60, 14], kana: "たまも", col: "#ff9a1f", way: "手数", line: "札をつなげて、一気に燃やす", trait: "毎番3枚目の札は、2回はたらく", yell: ["遅い遅い!", "燃えちゃえ", "まだやるの?", "化かしてあげる"], ult: { name: "九尾の狐火", ops: "d2 a9" }, start: ["kitsunebi", "kitsunebi", "obarai"] },
-  mukuro: { name: "骸", en: "MUKURO", bars: [3, 5, 2], hp: [53, 27], kana: "むくろ", col: "#7fd6ff", way: "盾", line: "守りを積み上げ、その盾で殴る", trait: "盾が、次の番も残る", yell: ["効かぬ", "墓は用意した", "骨身にしみたか", "ここは通さん"], ult: { name: "がしゃどくろ", ops: "g10 as" }, start: ["honetate", "honetate", "tateuchi"] },
-  kumo: { name: "絡新婦", en: "JOROGUMO", bars: [2, 4, 3], hp: [55, 27], kana: "じょろうぐも", col: "#b7ff3c", way: "毒", line: "毒は消えない。待てば勝てる", trait: "与えた毒が、へらない", yell: ["もう手遅れよ", "おいしそう", "逃げられないわ", "顔色が悪いね"], ult: { name: "奈落の巣", ops: "p5 hv" }, start: ["dokuga", "dokuga", "ito"] },
-  tengu: { name: "鞍馬", en: "KURAMA", bars: [5, 3, 1], hp: [57, 24], kana: "くらま", col: "#19e0a8", way: "風", line: "嵐は、待つほど大きくなる", trait: "風をためて、一気に放つ。残した風は毎番1.5倍", yell: ["まだ、そよ風だ", "吹き飛べ!", "羽より軽いな", "嵐が来るぞ"], ult: { name: "天狗颪", ops: "wr12" }, start: ["hane", "hane", "kamaitachi"] },
+  oni: { name: "羅刹", en: "RASETSU", bars: [5, 2, 3], hp: [55, 22], kana: "らせつ", col: "#ff2e2e", way: "怒り", line: "殴られるほど、重くなる", trait: "傷を受けるたび、怒り+1", yell: ["その程度か?", "もっと殴れ!", "ぬるいわ!", "次で潰す"], ult: { name: "阿修羅連撃", ops: "a4x5" }, start: ["otake", "otake", "rensen"] },
+  kitsune: { name: "玉藻", en: "TAMAMO", bars: [3, 2, 5], hp: [61, 16], kana: "たまも", col: "#ff9a1f", way: "手数", line: "札をつなげて、一気に燃やす", trait: "毎番3枚目の札は、2回はたらく", yell: ["遅い遅い!", "燃えちゃえ", "まだやるの?", "化かしてあげる"], ult: { name: "九尾の狐火", ops: "d2 a9" }, start: ["kitsunebi", "kitsunebi", "obarai"] },
+  mukuro: { name: "骸", en: "MUKURO", bars: [3, 5, 2], hp: [50, 26], kana: "むくろ", col: "#7fd6ff", way: "盾", line: "守りを積み上げ、その盾で殴る", trait: "盾が、次の番も残る", yell: ["効かぬ", "墓は用意した", "骨身にしみたか", "ここは通さん"], ult: { name: "がしゃどくろ", ops: "g10 as" }, start: ["honetate", "honetate", "tateuchi"] },
+  kumo: { name: "絡新婦", en: "JOROGUMO", bars: [2, 4, 3], hp: [58, 30], kana: "じょろうぐも", col: "#b7ff3c", way: "毒", line: "毒は消えない。待てば勝てる", trait: "与えた毒が、へらない", yell: ["もう手遅れよ", "おいしそう", "逃げられないわ", "顔色が悪いね"], ult: { name: "奈落の巣", ops: "p5 hv" }, start: ["dokuga", "dokuga", "ito"] },
+  tengu: { name: "鞍馬", en: "KURAMA", bars: [5, 3, 1], hp: [58, 26], kana: "くらま", col: "#19e0a8", way: "風", line: "嵐は、待つほど大きくなる", trait: "風をためて、一気に放つ。残した風は毎番1.5倍", yell: ["まだ、そよ風だ", "吹き飛べ!", "羽より軽いな", "嵐が来るぞ"], ult: { name: "天狗颪", ops: "wr12" }, start: ["hane", "hane", "kamaitachi"] },
 };
 const T = `kiru|斬る|-||1|a6
 mamoru|守る|-||1|g6
@@ -140,17 +140,20 @@ const SRC = {
   w: (q) => q.ops.some(([k, n]) => (k === "w" && n > 2) || k === "pww"),
   z: (q) => (!q.cost && !q.ops.some(([k]) => k === "x")) || q.ops.some(([k, n]) => k === "pwd" || (k === "d" && n > 1)),
 }, PAY = {
-  i: (q) => q.ops.some(([k, , h]) => k === "ix" || (k === "a" && h > 3)), p: (q) => q.ops.some(([k]) => k === "px" || k === "ap"), g: (q) => q.ops.some(([k, n]) => k === "as" || k === "gx" || (k === "ret" && n > 7)), z: (q) => q.ops.some(([k]) => k === "ac" || k === "tw"), w: (q) => q.ops.some(([k]) => k === "wr" || k === "wv" || k === "wx"),
+  i: (q) => q.ops.some(([k, , h]) => k === "ix" || (k === "a" && h > 3)), p: (q) => q.ops.some(([k]) => k === "px" || k === "ap"), g: (q) => q.ops.some(([k, n]) => k === "as" || k === "gx" || (k === "ret" && n > 8)), z: (q) => q.ops.some(([k]) => k === "ac" || k === "tw"), w: (q) => q.ops.some(([k]) => k === "wr" || k === "wv" || k === "wx"),
 }, WHY = { i: "怒りは、1発ごとに乗る", p: "毒をためるほど、効く", g: "盾が多いほど、強い", z: "札をたくさん使うほど、強い", w: "風をためるほど、強い" };
-const OWN = { oni: "i", kumo: "p", mukuro: "g", kitsune: "z", tengu: "w" }; // リーダーの持ち味も、1枚ぶんに数える
+const OWN = { oni: "i", kumo: "p", mukuro: "g", kitsune: "z", tengu: "w" }; // リーダーの持ち味も、1枚ぶんに数える。玉藻だけは決め手のほう
 export function fit(D, id, cls) {
   const q = CARDS[id], L = [...new Set(D.map((c) => c.id))].map((k) => CARDS[k]).filter((c) => c.id !== id), pick = (f) => L.filter(f).sort((a, b) => "snrg".indexOf(b.r) - "snrg".indexOf(a.r))[0];
   for (const k in PAY) { if (PAY[k](q) && D.filter((c) => SRC[k](CARDS[c.id])).length + (OWN[cls] === k) > 2) { const o = pick(SRC[k]); if (o) return [o.name, WHY[k]]; } if (SRC[k](q)) { const o = pick((c) => PAY[k](c) && !SRC[k](c)); if (o) return [o.name, WHY[k]]; } } return null;
 }
 // 山札がどの型に育っているか。仕込み(ためる札)3つと決め手(ためた分を使う札)2つで満ちる。強い順
 export function axes(D, cls) {
-  const L = D.map((c) => CARDS[c.id]); return ["i", "z", "g", "p", "w"].map((k) => { const src = L.filter(SRC[k]).length + (OWN[cls] === k), pay = L.filter(PAY[k]).length; return { k, src, pay, on: Math.min(3, src) + Math.min(2, pay), full: src > 2 && pay > 1, lack: src > 2 ? (pay > 1 ? "" : pay ? "決め手がもう1枚" : "決め手がほしい") : "仕込みがほしい" }; }).sort((a, b) => b.on - a.on || (OWN[cls] === b.k) - (OWN[cls] === a.k) || b.src + b.pay - a.src - a.pay);
+  const L = D.map((c) => CARDS[c.id]); return ["i", "z", "g", "p", "w"].map((k) => { const own = OWN[cls] === k, src = L.filter(SRC[k]).length + (own && k !== "z"), pay = L.filter(PAY[k]).length + (own && k === "z"); return { k, src, pay, on: Math.min(3, src) + Math.min(2, pay), full: src > 2 && pay > 1, lack: src > 2 ? (pay > 1 ? "" : pay ? "決め手がもう1枚" : "決め手がほしい") : "仕込みがほしい" }; }).sort((a, b) => b.on - a.on || (OWN[cls] === b.k) - (OWN[cls] === a.k) || b.src + b.pay - a.src - a.pay);
 }
+// 極意: 型が満ちた人が、決闘でもらえる力。[名, 説明, 構えの印か、始めからある物, 数]
+export const GOKUI = { i: ["修羅の極意", "はじめに、怒り+2", "ikari", 2], z: ["神速の極意", "毎番、引く札+1", "d", 1], g: ["不動の極意", "毎番、盾+3", "g", 3], p: ["蟲毒の極意", "毎番、相手に毒1", "p", 1], w: ["嵐の極意", "毎番、風+3", "w", 3] };
+export const mastery = (D, cls) => { const A = axes(D, cls)[0]; return A.full ? A.k : null; };
 const CHARMS = { hiuchi: [(q) => PAY.i(q), 1], tsubo: [(q) => PAY.p(q), 1], kote: [(q) => q.ops.some(([k]) => k === "g"), 7], toishi: [(q) => q.ops.some(([k, , h]) => k === "a" && h > 2), 2], men: [(q) => q.ops.some(([k, , h]) => k === "a" && h > 1), 3], shita: [(q) => q.ops.some(([k]) => k === "p"), 4], juzu: [(q) => SRC.z(q), 4], kagami: [(q) => SRC.g(q), 3], keppan: [(q) => q.ops.some(([k]) => k === "b"), 1], kasa: [(q) => !q.cost && q.ops.some(([k]) => k === "a"), 2], bokuto: [(q) => q.id === "kiru" || q.id === "mamoru", 5], neko: [(q) => q.ops.some(([k]) => k === "a"), 8], tessen: [(q) => SRC.g(q), 3], koro: [(q) => SRC.p(q), 3], furin: [(q) => PAY.w(q), 1], uchiwa: [(q) => q.ops.some(([k]) => k === "wr" || k === "wv"), 2] };
 // 出す護符2つ。使い道のない物は出さず、1つはなるべく山札に合う物にする。L: まぜた護符
 export function omens(D, L) { const F = L.filter((id) => !CHARMS[id] || D.some((c) => CHARMS[id][0](CARDS[c.id]))), a = F.find((id) => suits(D, id)) || F[0]; return [a, F.find((id) => id !== a)]; }
@@ -164,13 +167,13 @@ export const live = (d, i, c) => { const x = d.sd[i], o = d.sd[1 - i], n1 = x.us
 
 export const moon = (turn) => (turn < MOON ? 1 : turn - MOON + 2);
 // ひとりぶんの戦い
-const side = (p, r) => ({ cls: p.cls, rel: p.rel || [], hp: 0, max: 0, ki: 0, tate: 0, ikari: 0, doku: 0, kaze: 0, inc: 0, next: 0, hits: 0, nhits: 0, used: 0, atk: 0, ult: 0, tw: 0, free: false, ret: 0, st: 0, paid: p.paid || 0, sip: 0, pw: {}, hand: [], deck: p.deck.map((c) => ({ ...c })), disc: [], done: false, r });
+const side = (p, r) => ({ cls: p.cls, rel: p.rel || [], hp: 0, max: 0, ki: 0, tate: 0, ikari: 0, doku: 0, kaze: 0, inc: 0, next: 0, hits: 0, nhits: 0, used: 0, atk: 0, ult: 0, tw: 0, free: false, ret: 0, st: 0, paid: p.paid || 0, sip: 0, pw: {}, gok: null, hand: [], deck: p.deck.map((c) => ({ ...c })), disc: [], done: false, r });
 export class Duel {
   // P: [{cls, deck, rel}] r: 乱数。sd[i].inc が、i の頭の上にある「この番のおわりに当たる攻撃」。sd[i].next は次の番に当たるぶん
   // n: 何回目の決闘か。あとの決闘ほど、おたがいの命が多い
   constructor(P, r, n = 1) {
     this.r = r; this.turn = 0; this.over = -1; this.log = []; this.sd = P.map((p) => side(p, r)); this.need = this.sd.map((x) => ULT - (x.rel.includes("kozuchi") ? 2 : 0));
-    for (const [i, x] of this.sd.entries()) { x.max = x.hp = LEADER[x.cls].hp[0] + LEADER[x.cls].hp[1] * Math.min(5, n - 1) + (x.rel.includes("ema") ? 15 : 0); this.mix(x.deck); const o = this.sd[1 - i]; if (x.rel.includes("hiuchi")) x.ikari += 2; if (x.rel.includes("tsubo")) o.doku += 3; const g = x.deck.findIndex((c) => CARDS[c.id].r === "g"), at = x.deck.length - 1 - Math.floor(r() * 8); if (g >= 0 && g < at) x.deck.splice(Math.max(0, at), 0, x.deck.splice(g, 1)[0]); } // 極の札は2番目までに必ず来る
+    for (const [i, x] of this.sd.entries()) { x.max = x.hp = LEADER[x.cls].hp[0] + LEADER[x.cls].hp[1] * Math.min(5, n - 1) + (x.rel.includes("ema") ? 15 : 0); this.mix(x.deck); const o = this.sd[1 - i]; x.gok = mastery(P[i].deck, x.cls); if (x.gok) { const [, , k, v] = GOKUI[x.gok]; if (k === "ikari") x.ikari += v; else x.pw[k] = (x.pw[k] || 0) + v; } if (x.rel.includes("hiuchi")) x.ikari += 2; if (x.rel.includes("tsubo")) o.doku += 3; const g = x.deck.findIndex((c) => CARDS[c.id].r === "g"), at = x.deck.length - 1 - Math.floor(r() * 8); if (g >= 0 && g < at) x.deck.splice(Math.max(0, at), 0, x.deck.splice(g, 1)[0]); } // 極の札は2番目までに必ず来る
     this.open(); for (const x of this.sd) if (x.rel.includes("kame")) x.tate += 10;
   }
   mix(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
