@@ -130,6 +130,7 @@ npm run deploy
 - `public/wana-core.js` `public/wana-art.js` … 罠の道の罠・力・走る計算、絵。サーバー、先読み、見本、CPUが同じ計算を使う
 - `public/kenka-core.js` … 喧嘩札の札・護符・リーダーの一覧と、決闘の計算。サーバー、画面の先読み、CPUで同じものを使う
 - `public/kenka-card.js` … 札の絵
+- `public/tama-place.js` … 魂撃ちの場所ごとの床の模様と、灯籠流しや火の粉などの空気
 - `public/cover.js` … ロビーに並ぶ、魂撃ちと喧嘩札の絵
 - `public/kenka-fx.js` … 極の札と奥義の、1つずつ専用の演出（どれも1秒ほどで、操作は止めない）
 - `public/scene.js` … 喧嘩札の舞台5つ（賽の河原、千本鳥居、大釜地獄、宵の縁日、閻魔の庁）。決闘ごとに変わり、あと1勝どうしの決闘は閻魔の庁になる
