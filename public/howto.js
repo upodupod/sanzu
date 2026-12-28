@@ -3,6 +3,7 @@ import { SOUL, spirit, flame } from "./art.js";
 import { face, back, cup } from "./doku.js";
 import { crown } from "./tama-art.js";
 import { Demo as Flick } from "./hajiki.js";
+import { Demo as Trap } from "./wana.js";
 const [A, B, Z] = SOUL, INK = "#1b1f27", ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, lerp = (a, b, k) => a + (b - a) * ease(k);
 // 横12 × 縦8 の場面を描く
 const floor = (g) => { g.fillStyle = INK; g.fillRect(0, 0, 12, 8); g.fillStyle = "#222732"; for (let y = -4; y < 12; y++) for (let x = (y & 1) - 4; x < 16; x += 2) g.fillRect(x, y, 1, 1); };
@@ -19,6 +20,7 @@ function flick(scene, o) {
   let d; return (g, t, dt) => { if (!d) { d = new Flick(o.c, null, SOUL[0]); d.add = scene; d.reset(); } const f = d.f; if (o.crack && d.st < 2) { for (let y = 0; y < 5; y++) for (let x = 0; x < 7; x++) if (!x || !y || y > 3 || x > 5) f.cr[y * 8 + x] = 1; d.crack(); } for (let n = Math.min(4, Math.round(dt * 90)); n > 0; n--) d.step(1 / 90);
     const m = g.getTransform(), w = g.canvas.width, h = g.canvas.height; g.setTransform(1, 0, 0, 1, 0, 0); d.show(g, w, h, t, dt); if (o.pull && d.st === 0) { const k = Math.min(1, d.T / 0.45), u = w / 8.2; g.fillStyle = "#e6dfd0"; g.globalAlpha = 0.9; g.beginPath(); g.arc(w * 0.34 - k * u * 1.1, h * 0.78, u * 0.5, 0, 7); g.fill(); g.globalAlpha = 1; } g.setTransform(m); };
 }
+const trap = (scene, c = {}, over) => { let d; return (g, t, dt) => { if (!d) { d = new Trap(c, null, SOUL[0]); d.add = scene; d.reset(); } for (let n = Math.min(4, Math.round(dt * 90)); n > 0; n--) d.step(1 / 90); const m = g.getTransform(), w = g.canvas.width, h = g.canvas.height; g.setTransform(1, 0, 0, 1, 0, 0); d.show(g, w, h, t, dt); g.setTransform(m); over?.(g, d); }; };
 export const HOW = {
   tama: [
     ["指で動く。\n攻撃は勝手に出る", (g, t) => { floor(g); const a = t * 1.7, x = 3.4 + Math.cos(a) * 1.2, y = 2.6 + Math.sin(a) * 1.2, T = [10, 2.6 + Math.sin(t) * 1.2]; for (let n = 0; n < 2; n++) { const k = (t * 1.2 + n * 0.5) % 1; shot(g, x + (T[0] - x) * k, y + (T[1] - y) * k, A); } spirit(g, ...T, 2, Z, t, { dx: -1 }); spirit(g, x, y, 2, A, t, { dx: 1, run: 1 }); finger(g, 6, 6.1, -Math.sin(a) * 0.8, Math.cos(a) * 0.8); }],
@@ -33,6 +35,12 @@ export const HOW = {
     ["髑髏を割るほど\n大きく、重くなる", flick("futo", { c: { futo: 1 } })],
     ["床はふちから落ちる。\nひびの上は危ない", flick("ana", { c: {}, crack: 1 })],
     ["落とすと1点\n残っても1点\n先に{n}点で勝ち", flick("omo", { c: { haya: 1 } })],
+  ],
+  wana: [
+    ["罠を1つ選んで\n道に置く", trap("put")],
+    ["指で走る。\n穴と刃は、とぶ", trap("solo", {}, (g, d) => button(g, 9.4, 6, "とぶ", d.f.p[0].air > 0.35, A))],
+    ["自分の罠で倒すと\n1点。冠なら2点", trap("foe")],
+    ["1着は2点\n着けば1点\n先に{n}点で勝ち", (g, t) => { floor(g); const k = t % 2.8; const q = g.createLinearGradient(0, 0, 0, 3); q.addColorStop(0, "#ffd75e"); q.addColorStop(1, "rgba(255,215,94,0)"); g.fillStyle = q; g.fillRect(0, 0, 12, 3); g.fillStyle = "#fff3cf"; g.font = "1.3px Zen,serif"; g.textAlign = "center"; g.fillText("出口", 6, 1.5); for (const [x, c, v, s] of [[3.6, A, 3.4, "2点"], [8.4, Z, 2.4, "1点"]]) { const y = Math.max(1.6, 7.2 - k * v); if (y > 1.6) spirit(g, x, y, 2.2, c, t, { dy: -1, run: 1 }); else { g.fillStyle = c; g.font = "1.9px Zen,serif"; g.fillText(s, x, 4.2); } } }],
   ],
   kage: [
     ["指の向きに進み続ける", (g, t) => { floor(g); const a = t * 1.3, x = 6 + Math.cos(a) * 3.4, y = 2.9 + Math.sin(a) * 1.5; spirit(g, x, y, 1.9, A, t, { dx: -Math.sin(a), dy: Math.cos(a), run: 1 }); finger(g, 6, 6.2, -Math.sin(a) * 0.8, Math.cos(a) * 0.8); }],

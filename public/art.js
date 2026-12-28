@@ -73,7 +73,7 @@ export function flame(g, x, y, s, col, power, time) {
 // 魂の姿。頭巾の中に髑髏。col は席の色
 export function spirit(g, x, y, s, col, time, o = {}) {
   const { dx = 0, dy = 0, run = 0, ghost = 0 } = o, sw = Math.sin(time * (run ? 13 : 3) + x) * (run ? 0.07 : 0.02), up = run ? Math.abs(Math.sin(time * 13)) * 0.07 : 0;
-  g.save(); g.translate(x, y); g.fillStyle = "rgba(0,0,0,.45)"; g.beginPath(); g.ellipse(0, s * 0.52, s * 0.46, s * 0.16, 0, 0, 7); g.fill();
+  g.save(); g.translate(x, y); if (!o.air) { g.fillStyle = "rgba(0,0,0,.45)"; g.beginPath(); g.ellipse(0, s * 0.52, s * 0.46, s * 0.16, 0, 0, 7); g.fill(); }
   if (ghost) g.globalAlpha *= 0.45 + Math.sin(time * 18) * 0.2;
   g.translate(0, -up * s); g.rotate(sw + dx * 0.08); g.scale(s, s);
   g.beginPath(); g.moveTo(0, -0.62); g.bezierCurveTo(0.5, -0.62, 0.5, -0.1, 0.52, 0.42); // 頭巾から裾

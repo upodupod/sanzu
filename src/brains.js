@@ -1,6 +1,7 @@
 // CPUの考え方。席の cpu が付いた人だけを動かす（テストでは全員をこれで戦わせる）
 import { KAGE } from "../public/shared.js";
 import { DRAG, VMAX } from "../public/hajiki-core.js";
+import { DIR, H, START, TRAPS, W, fits, jump, route, stride } from "../public/wana-core.js";
 import { CLASS, COMBO, R, ring, shut, sees, vents } from "../public/tama-core.js";
 const { N } = KAGE, A = N * N;
 
@@ -80,6 +81,31 @@ export const hajiki = {
 function choose(i, b, dt) {
   const u = this.u[i]; if (!u.picks) return; if (b.n !== this.n * 9 + u.picks) { b.n = this.n * 9 + u.picks; b.wait = 0.8 + this.r() * 1.8; } if ((b.wait -= dt) > 0) return; const c = this.c[i], w = u.offer.map((k) => this.r() * 1.6 + (c[k] ? 0.25 : 0) + (Object.values(this.combo).some((q) => q.need.includes(k) && !c[k] && q.need.some((o) => o !== k && c[o])) ? 0.5 : 0)); this.input(i, { t: "pick", n: w.indexOf(Math.max(...w)) });
 }
+// 少し先までためし走りして、生きて出口に近づく道を選ぶ。時間を読みちがえるので、ときどき引っかかる
+export const wana = {
+  think(p, b) {
+    const f = this.f, w = this.w, i = p.i, s = p.s, far = Math.max(1, Math.min(4, Math.floor(s.v * s.air * (1 + Math.min(2, s.hops) * 0.85) - 0.35))); if (b.ver !== w.ver) { b.ver = w.ver; const g = w.fl.slice(); for (const [c, t] of w.broke) if (t <= 0) g[c] = 0; b.way = route(g, far); }
+    const near = (x, y) => { let v = 99; const X = Math.floor(x), Y = Math.floor(y); for (let j = Y - 1; j <= Y + 1; j++) for (let k = X - 1; k <= X + 1; k++) if (k >= 0 && j >= 0 && k < W && j < H && b.way[j * W + k] >= 0) v = Math.min(v, b.way[j * W + k] + Math.hypot(k + 0.5 - x, j + 0.5 - y)); return v; }, T = f.time + b.slip, dt = 1 / 15, N = 12 + Math.round(s.air * 6); // slip: 読みちがい
+    const here = near(p.x, p.y); if (!(here > b.far - 0.7) || b.run !== this.n) { b.far = here; b.run = this.n; b.stay = f.time; } const z = Math.max(0, Math.min(0.95, (f.time - b.stay - 1.2) / 3.5)); // z: 進めないまま待つほど、思いきって突っこむ
+    const trial = (a, when) => { const q = { ...p, a }; let n = 0, soft = 0; for (let k = 0; k < N; k++) { if (k === when) jump(q); stride(q, dt, w, i); const c = w.cell(q.x, q.y); if (q.y < 1) return 60 - k; if (q.air <= 0 && (w.hole(c) || (w.kuzu.has(c) && !w.mine(w.kuzu.get(c), i) && ++soft > 5))) n = 1; else if (!f.veiled(p) && (w.hit(T + k * dt, q, i, b.shy) || (q.air <= 0 && q.y < START && f.ghosts.some((g) => !w.mine(g.t, i) && Math.hypot(g.x - q.x, g.y - q.y) < 0.7)) || (q.air <= 0 && f.fires.some((g) => g.by !== i && g.t > k * dt && Math.hypot(g.x - q.x, g.y - q.y) < g.r + 0.25)))) n = 1; if (n) return (k * 1.6 - 30) * (1 - z) - 2 * z - near(q.x, q.y) * (0.3 + 0.7 * z); } return -near(q.x, q.y); };
+    let best = null, bs = -1e9, now = false; const air = p.air > 0; for (let n = 0; n <= 12; n++) { const a = n === 12 ? null : (n / 12) * 6.28319; for (const when of n === 12 ? [-1] : air && p.hop < 1 ? [-1] : [-1, 0, 3]) { const v = trial(a, when) + this.r() * 0.35 - (when === 0 ? 0.25 : 0); if (v > bs) { bs = v; best = a; now = when === 0; } } }
+    p.a = best; if (now) f.hop(i);
+  },
+  // 人が通りそうな道の上に置く
+  lay(i) {
+    const u = this.u[i], w = this.w, n = Math.floor(this.r() * u.hand.length), k = u.hand[n]; if (k === "kowa") { const t = this.traps.filter((t) => t.by !== i)[0]; if (t) return { n, x: t.x, y: t.y, d: 0 }; }
+    for (let q = 0; q < 60; q++) { let c = START * W + Math.floor(this.r() * W); const L = []; for (let m = 0; m < 60 && c >= W; m++) { let nb = -1; for (const [x, y] of this.mix(DIR)) for (const e of [1, 2]) { const X = (c % W) + x * e, Y = ((c / W) | 0) + y * e, o = Y * W + X; if (X >= 0 && Y >= 0 && X < W && Y < H && w.way[o] >= 0 && w.way[o] < w.way[c] && nb < 0) nb = o; } if (nb < 0) break; c = nb; L.push(c); } const o = L[Math.floor(this.r() * L.length)]; if (o === undefined) continue; const x = o % W, y = (o / W) | 0, d = TRAPS[k].turn ? Math.floor(this.r() * 4) : 0; if (fits(w, k, x, y, d)) return { n, x, y, d }; }
+    return null;
+  },
+  drive(dt) {
+    this.seats.forEach((seat, i) => {
+      if (!seat.cpu) return; const u = this.u[i], b = (u.b ||= { w: 0, slip: 0, shy: 0.1 }), p = this.f?.p[i]; if (this.ph === "pick") return choose.call(this, i, b, dt);
+      if (this.ph === "place") { if (!u.left) return; if (b.v !== this.n * 9 + u.left) { b.v = this.n * 9 + u.left; b.w = 1.5 + this.r() * 3.5; } if ((b.w -= dt) <= 0) { const m = this.lay(i); if (m) this.input(i, { t: "trap", ...m }); b.w = 0.5; } return; }
+      if (!p?.on || (this.ph !== "run" && this.ph !== "ready") || !this.f.ready(p)) return; if ((b.w -= dt) <= 0) { b.w = RUN.slow + this.r() * 0.12; if (this.r() < 0.3) { b.slip = (this.r() - 0.5) * RUN.slip; b.shy = this.r() * 0.16; } this.think(p, b); }
+    });
+  },
+};
+export const RUN = { slow: 0.13, slip: 0.5 }; // 考える間隔(秒)と、時間の読みちがいの幅(秒)
 // 弾や爆弾をよけながら、クラスに合った間合いを保つ。角度を12個ためして、いちばん良いほうへ動く
 export const tama = {
   think(p, b) {

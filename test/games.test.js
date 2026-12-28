@@ -4,6 +4,8 @@ import { Kage } from "../src/kage.js";
 import { Hajiki } from "../src/hajiki.js";
 import { Doku } from "../src/doku.js";
 import * as HJ from "../public/hajiki-core.js";
+import { Wana } from "../src/wana.js";
+import * as WN from "../public/wana-core.js";
 import * as bots from "../src/brains.js";
 import { Tama } from "../src/tama.js";
 import { CARDS, CLASS, COMBO, STAGES, SIZES, Field, combos, fogAt, pool, ring, stride, vents } from "../public/tama-core.js";
@@ -131,4 +133,31 @@ test("奈落はじき: 力はどれも効き、合体技もすべて起きる", 
 });
 test("奈落はじき: 放置しても、抜けても止まらない", () => {
   const g = new Hajiki({ seats: [{}, {}, {}], seed: 5 }); for (let n = 0; n < 30 * 2400 && !g.over; n++) g.tick(1 / 30); assert.ok(g.over || g.n > 3); const h = new Hajiki({ seats: [{}, {}, {}], seed: 6 }); h.seats[1].away = true; for (let n = 0; n < 30 * 5; n++) h.tick(1 / 30); assert.equal(h.f.p[1].alive, false);
+});
+// 罠の道: 平らな道に罠を並べて、右へ走らせる
+const trail = ({ cards = [{}, {}], spots, traps = [], holes = [], T = 3, go, hop, king = -1 }) => { const base = new Uint8Array(WN.W * WN.H).fill(1); for (const [x, y] of holes) base[y * WN.W + x] = 0; const st = cards.map(WN.stats), w = new WN.World(base, traps.map((t, id) => ({ d: 0, ph: 0, id, ...t })), st), f = new WN.Race(w, st, spots, king); const ev = []; for (let n = 0; n < T * 120; n++) { f.p.forEach((p, i) => { p.a = go?.[i] === undefined ? 0 : go[i]; if (hop?.[i]?.(p, f)) f.hop(i); }); f.step(1 / 120); ev.push(...f.ev); f.ev = []; } return { f, ev, has: (k) => ev.some((e) => e[0] === k), dead: (i) => ev.find((e) => e[0] === "die" && e[1] === i) }; };
+test("罠の道: 最後まで決着し、点と順位が合う", (t) => {
+  for (const n of [2, 3, 4]) { const rs = Array.from({ length: 5 }, (_, s) => play(Wana, s * 17 + n, 1500, n)); assert.ok(rs.every((r) => r.g.over && r.g.over.rank[0].i === r.g.over.win && r.g.sc[r.g.over.win] >= 5)); t.diagnostic(`${n}人 ${avg(rs, (r) => r.t)}秒 ${avg(rs, (r) => r.g.n)}戦 席${tally(rs, n)}`); }
+});
+test("罠の道: 道はいつも出口まで続き、罠でふさげない", () => {
+  for (let s = 1; s < 60; s++) { const r = dice(s), base = WN.path(r), w = new WN.World(base, [], [WN.stats({ dekai: 3 })]), open = () => WN.route(w.fl).slice(WN.START * WN.W).some((v) => v >= 0); assert.ok(open(), `道${s}`); const L = []; for (let n = 0; n < 200 && L.length < 20; n++) { const t = { k: "ana", x: Math.floor(r() * WN.W), y: Math.floor(r() * WN.H), d: Math.floor(r() * 4), by: 0, ph: 0, id: n }; if (!WN.fits(w, t.k, t.x, t.y, t.d)) continue; L.push(t); w.set([...L]); assert.ok(open(), `道${s} 穴${L.length}`); } }
+  const w = new WN.World(new Uint8Array(WN.W * WN.H).fill(1), [], [WN.stats({})]); for (const [x, y] of [[-1, 5], [3, 0], [3, WN.START], [3, WN.START - 1], [WN.W, 4]]) assert.ok(!WN.fits(w, "ha", x, y, 0)); assert.ok(WN.fits(w, "ha", 3, 5, 0));
+});
+test("罠の道: どの罠も効き、倒した人の点になる", () => {
+  const S = [[0.5, 6.5], [0.5, 13]], stay = [0, null]; for (const [k, d] of [["ha", 0], ["noko", 0], ["ya", 3], ["hi", 0], ["iwa", 3], ["tama", 0], ["ana", 1], ["kuzu", 0]]) { let hit = 0; for (let ph = 0; ph < 1; ph += 0.05) { const r = trail({ spots: S, traps: [{ k, x: 5, y: 6, d, by: 1, ph }], go: stay, T: 4 }), e = r.dead(0); if (e) { hit++; assert.equal(e[2], 1); assert.equal(r.f.gain[1], 1); } } assert.ok(hit > 0, k); }
+  const x = (k, c = {}) => trail({ cards: [c, {}], spots: S, traps: k ? [{ k, x: 3, y: 6, d: 1, by: 1 }] : [], go: stay, T: 2 }).f.p[0]; assert.ok(x("te").x < x().x - 0.8, "手"); assert.ok(x("kaze").x > x().x + 1, "風"); const ice = trail({ spots: S, traps: [{ k: "kori", x: 3, y: 6, by: 1 }], go: [0, null], T: 1, hop: [(p) => ((p.a = p.x > 3 ? Math.PI : 0), false)] }); assert.ok(ice.f.p[0].x > 0);
+  const k2 = trail({ spots: S, traps: [{ k: "ha", x: 5, y: 6, by: 1 }], go: stay, king: 0 }); assert.equal(k2.f.gain[1], 2, "賞金首"); const own = trail({ spots: S, traps: [{ k: "ha", x: 5, y: 6, by: 0 }], go: stay }); assert.ok(own.dead(0)); assert.deepEqual(own.f.gain, [0, 0], "自分の罠は点にならない");
+  const goal = trail({ spots: [[3, 1.6], [6, 2.4]], go: [-Math.PI / 2, -Math.PI / 2] }); assert.deepEqual(goal.f.gain, [2, 1], "1着2点、着けば1点");
+});
+test("罠の道: 力はどれも効き、合体技もすべて起きる", () => {
+  const S = [[0.5, 6.5], [0.5, 13]], stay = [0, null], gap = (n) => Array.from({ length: n * WN.H }, (_, q) => [3 + (q % n), Math.floor(q / n)]), jump = (p) => (p.x > 2.7 && p.x < 3 && p.air <= 0) || (p.x > 4.2 && p.air > 0.05 && p.hop > 0), far = (c, n) => trail({ cards: [c, {}], spots: S, holes: gap(n), go: stay, hop: [jump] }).f.p[0].on; assert.ok(far({}, 1) && !far({}, 3) && far({ nidan: 1 }, 3) && far({ haba: 1 }, 2));
+  const v = (c) => trail({ cards: [c, {}], spots: S, go: stay, T: 1 }).f.p[0].x; assert.ok(v({ hashi: 1 }) > v({}) + 0.3); const early = new WN.Race(new WN.World(new Uint8Array(WN.W * WN.H).fill(1), [], [WN.stats({ hayade: 1 }), WN.stats({})]), [WN.stats({ hayade: 1 }), WN.stats({})], S, -1, -1); early.p[0].a = early.p[1].a = 0; for (let n = 0; n < 119; n++) early.step(1 / 120); assert.ok(early.p[0].x > 1 && early.p[1].x === 0.5);
+  const ha = [{ k: "ha", x: 5, y: 6, by: 1 }], my = [{ k: "ha", x: 5, y: 6, by: 0 }], on = (c, traps) => trail({ cards: [c, {}], spots: S, traps, go: stay }); assert.ok(on({ mi: 1 }, ha).has("save")); assert.ok(on({ mi: 1, shi: 1 }, ha).has("blast")); assert.ok(!on({ kiku: 1 }, my).dead(0)); assert.ok(on({ shi: 1 }, ha).has("blast")); assert.ok(WN.stats({ chi: 1 }).r < WN.stats({}).r);
+  const chase = trail({ cards: [{ ashi: 1 }, {}], spots: [[2, 6.5], [0.5, 6.5]] }); assert.equal(chase.dead(1)?.[2], 0); assert.equal(chase.dead(1)?.[5], 3); const push = trail({ cards: [{ ushi: 1 }, {}], spots: [[1, 6.5], [3.8, 6.5]], go: [0, null], holes: gap(3).map(([x, y]) => [x + 2, y]), T: 1.2 }); assert.equal(push.dead(1)?.[2], 0, "突き落とすと1点"); assert.equal(push.f.gain[0], 1);
+  const w = (c) => new WN.World(new Uint8Array(WN.W * WN.H).fill(1), [], [WN.stats(c)]), t = { k: "ha", x: 5, y: 6, d: 0, by: 0, ph: 0 }; assert.ok(w({ dekai: 1 }).shapes(t, 0)[0].x2 > w({}).shapes(t, 0)[0].x2 + 0.4); assert.notEqual(w({ hayai: 1 }).shapes(t, 1)[0].x2, w({}).shapes(t, 1)[0].x2); assert.equal(w({ dekai: 1, hayai: 1 }).shapes(t, 0).length, 4); assert.equal(on({}, ha).f.grow.length, 0); assert.equal(trail({ cards: [{}, { fue: 1 }], spots: S, traps: ha, go: stay }).f.grow.length, 1); assert.equal(trail({ cards: [{}, { fue: 1, dekai: 1 }], spots: S, traps: ha, go: stay }).f.grow.length, 3);
+  const g = new Wana({ seats: [{}, {}, {}], seed: 3 }); g.c[1] = { futa: 1 }; g.plan(); assert.deepEqual(g.u.map((u) => u.left), [1, 2, 1]); for (const c of Object.values(WN.COMBO)) for (const q of c.need) assert.ok(WN.CARDS[q], q); for (const [k, c] of Object.entries(WN.COMBO)) assert.equal(WN.stats(Object.fromEntries(c.need.map((q) => [q, 1])))[k], 1, c.name);
+});
+test("罠の道: 罠は走る直前まで本人にしか見えず、放置しても抜けても止まらない", () => {
+  const g = new Wana({ seats: [{}, {}, {}], seed: 5 }), k = g.u[0].hand[0]; let put; for (let x = 0; x < WN.W && !put; x++) for (let y = 1; y < WN.START - 1 && !put; y++) if (WN.fits(g.w, k, x, y, 0)) put = [x, y]; g.input(0, { t: "trap", n: 0, x: put[0], y: put[1], d: 0 }); g.tick(1 / 30); const a = g.frame(0), b = g.frame(1); assert.equal(a.mine.length, 1); assert.equal(b.mine.length, 0); assert.ok(!JSON.stringify(b.r?.traps || []).includes(k)); g.input(0, { t: "trap", n: 0, x: 0, y: 0, d: 0 }); assert.equal(g.new.length, 1, "1つしか置けない"); g.input(1, { t: "trap", n: 9, x: "a", y: null }); g.input(1, { t: "mv", a: "x" }); g.input(1, { t: "jump" });
+  for (let n = 0; n < 30 * 1500 && !g.over && g.n < 5; n++) g.tick(1 / 30); assert.ok(g.over || g.n >= 5); const h = new Wana({ seats: [{}, {}, {}], seed: 6 }); h.seats[1].away = true; for (let n = 0; n < 30 * 40; n++) h.tick(1 / 30); assert.equal(h.f?.p[1].on ?? false, false); g.traps = []; for (let n = 0; n < 60; n++) g.add({ k: "ya", x: n % WN.W, y: 2 + (n % 9), d: 0, by: 0 }, 3); assert.ok(g.traps.length <= 26);
 });

@@ -9,15 +9,15 @@ export function skull(g, x, y, s, col = "#e9e1cf") {
 let bone; const sprite = () => { if (bone) return bone; bone = sheet(96, 96); const g = bone.getContext("2d"); g.translate(48, 44); skull(g, 0, 0, 68); return bone; };
 // 床は変わったときだけ描き直す
 export class Floor {
-  constructor() { this.key = ""; }
+  constructor(tone = ["#565160", "#5d5867", "#4f4a59", "#625c6b"], edge = "#2c2833") { this.key = ""; this.tone = tone; this.edge = edge; }
   draw(g, F, S) {
     const k = [F.v, S.toFixed(2)].join(), U = Math.min(64, S * Math.min(2, devicePixelRatio || 1)), { w, h } = F, at = (x, y) => x >= 0 && y >= 0 && x < w && y < h && F.g[y * w + x] !== "0"; // S: 1マスの大きさ
     if (k !== this.key) {
       this.key = k; const c = (this.c = sheet((w + 0.4) * U, (h + 1.3) * U)), q = c.getContext("2d"); q.setTransform(U, 0, 0, U, 0.2 * U, 0.2 * U); const ice = new Set(F.i);
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (at(x, y) && !at(x, y + 1)) { const r = rnd(x * 7 + y * 3); const l = q.createLinearGradient(0, y + 0.9, 0, y + 2); l.addColorStop(0, "#3a3541"); l.addColorStop(1, "rgba(20,14,22,0)"); q.fillStyle = l; q.beginPath(); q.moveTo(x - 0.01, y + 0.9); q.lineTo(x + 1.01, y + 0.9); q.lineTo(x + 0.82, y + 1.45 + r * 0.4); q.lineTo(x + 0.45, y + 1.6 + r * 0.35); q.lineTo(x + 0.15, y + 1.35 + r * 0.3); q.fill(); }
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-        if (!at(x, y)) continue; const c = y * w + x, r = rnd(c + 1), n = [!at(x - 1, y) && !at(x, y - 1), !at(x + 1, y) && !at(x, y - 1), !at(x + 1, y) && !at(x, y + 1), !at(x - 1, y) && !at(x, y + 1)].map((v) => (v ? 0.34 : 0.05)), L = ["#565160", "#5d5867", "#4f4a59", "#625c6b"][Math.floor(r * 4)];
-        q.fillStyle = "#2c2833"; q.beginPath(); q.roundRect(x - 0.01, y - 0.01, 1.02, 1.02, n); q.fill(); q.fillStyle = L; q.beginPath(); q.roundRect(x + 0.03, y + 0.02, 0.94, 0.9, n); q.fill(); q.fillStyle = "rgba(255,240,225,.09)"; q.beginPath(); q.roundRect(x + 0.07, y + 0.05, 0.86, 0.13, 0.05); q.fill();
+        if (!at(x, y)) continue; const c = y * w + x, r = rnd(c + 1), n = [!at(x - 1, y) && !at(x, y - 1), !at(x + 1, y) && !at(x, y - 1), !at(x + 1, y) && !at(x, y + 1), !at(x - 1, y) && !at(x, y + 1)].map((v) => (v ? 0.34 : 0.05)), L = this.tone[Math.floor(r * 4)];
+        q.fillStyle = this.edge; q.beginPath(); q.roundRect(x - 0.01, y - 0.01, 1.02, 1.02, n); q.fill(); q.fillStyle = L; q.beginPath(); q.roundRect(x + 0.03, y + 0.02, 0.94, 0.9, n); q.fill(); q.fillStyle = "rgba(255,240,225,.09)"; q.beginPath(); q.roundRect(x + 0.07, y + 0.05, 0.86, 0.13, 0.05); q.fill();
         if (ice.has(c)) { q.fillStyle = "rgba(168,226,255,.62)"; q.beginPath(); q.roundRect(x, y, 1, 0.96, n); q.fill(); q.strokeStyle = "rgba(255,255,255,.75)"; q.lineWidth = 0.05; q.beginPath(); q.moveTo(x + 0.2, y + 0.65); q.lineTo(x + 0.55, y + 0.25); q.moveTo(x + 0.5, y + 0.72); q.lineTo(x + 0.72, y + 0.46); q.stroke(); }
         if (F.g[c] === "2") { q.fillStyle = "rgba(255,70,30,.26)"; q.beginPath(); q.roundRect(x + 0.03, y + 0.02, 0.94, 0.9, n); q.fill(); q.strokeStyle = "#150b0e"; q.lineWidth = 0.075; q.lineJoin = "round"; q.beginPath(); q.moveTo(x + 0.1 + r * 0.2, y); q.lineTo(x + 0.45, y + 0.35 + r * 0.15); q.lineTo(x + 0.3 + r * 0.2, y + 0.6); q.lineTo(x + 0.55, y + 0.95); q.moveTo(x + 0.45, y + 0.38 + r * 0.12); q.lineTo(x + 0.75, y + 0.3); q.lineTo(x + 1, y + 0.45 + r * 0.2); q.stroke(); q.strokeStyle = "rgba(255,120,60,.55)"; q.lineWidth = 0.025; q.stroke(); }
       }
@@ -26,9 +26,9 @@ export class Floor {
   }
 }
 // 奈落。底で赤い霧がゆっくり動く
-export function abyss(g, w, h, time) {
-  g.fillStyle = "#08060a"; g.fillRect(0, 0, w, h); const q = g.createRadialGradient(w / 2, h * 0.56, 10, w / 2, h * 0.56, h * 0.62); q.addColorStop(0, "#5a1a1c"); q.addColorStop(0.5, "#2a0f16"); q.addColorStop(1, "rgba(8,6,10,0)"); g.fillStyle = q; g.fillRect(0, 0, w, h);
-  for (let n = 0; n < 7; n++) { const x = w * (0.5 + 0.55 * Math.sin(time * 0.11 + n * 2.1)), y = h * (0.5 + 0.45 * Math.cos(time * 0.09 + n * 1.7)), r = 70 + 45 * rnd(n), m = g.createRadialGradient(x, y, 0, x, y, r); m.addColorStop(0, "rgba(214,72,46,.17)"); m.addColorStop(1, "rgba(214,72,46,0)"); g.fillStyle = m; g.fillRect(x - r, y - r, r * 2, r * 2); }
+export function abyss(g, w, h, time, [near, mid, fog] = ["#5a1a1c", "#2a0f16", "214,72,46"]) {
+  g.fillStyle = "#08060a"; g.fillRect(0, 0, w, h); const q = g.createRadialGradient(w / 2, h * 0.56, 10, w / 2, h * 0.56, h * 0.62); q.addColorStop(0, near); q.addColorStop(0.5, mid); q.addColorStop(1, "rgba(8,6,10,0)"); g.fillStyle = q; g.fillRect(0, 0, w, h);
+  for (let n = 0; n < 7; n++) { const x = w * (0.5 + 0.55 * Math.sin(time * 0.11 + n * 2.1)), y = h * (0.5 + 0.45 * Math.cos(time * 0.09 + n * 1.7)), r = 70 + 45 * rnd(n), m = g.createRadialGradient(x, y, 0, x, y, r); m.addColorStop(0, `rgba(${fog},.17)`); m.addColorStop(1, `rgba(${fog},0)`); g.fillStyle = m; g.fillRect(x - r, y - r, r * 2, r * 2); }
 }
 // 落ちていく床と魂
 export function sink(g, L, dt, time) {

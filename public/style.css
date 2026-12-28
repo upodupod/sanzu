@@ -69,6 +69,10 @@ input::placeholder{color:#8b877c}
 [data-game=kage] #pads,[data-game=hajiki] #pads{display:none}
 #bomb{width:clamp(118px,19vh,150px);aspect-ratio:1;border-radius:50%;background:var(--c);color:var(--ink);font:400 38px/1 var(--zen);touch-action:none;box-shadow:0 7px 0 rgba(255,255,255,.14)}
 #bomb:active{transform:translateY(5px);box-shadow:0 2px 0 rgba(255,255,255,.14)}
+#tray{position:absolute;inset:0 10px max(8px,env(safe-area-inset-bottom));display:grid;grid-template:auto minmax(0,1fr)/repeat(3,minmax(0,1fr)) 78px;gap:5px 7px;touch-action:manipulation}
+#tray p{grid-column:1/-1;text-align:center;font-size:15px;line-height:1.5;white-space:nowrap;overflow:hidden}#tray p b{color:var(--c);font-weight:400;font-family:var(--zen);font-size:18px;margin-right:.6em}
+#tray .t{background:#191c22;border-radius:16px;padding:4px 4px 6px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:3px;font-size:14px;line-height:1.2;white-space:nowrap;box-shadow:inset 0 0 0 2px #3a3e48;overflow:hidden}#tray .t canvas{width:100%;height:100%;min-height:0;border-radius:12px;display:block}#tray .t[aria-checked=true]{box-shadow:inset 0 0 0 3px var(--c)}
+#tray .do{display:grid;grid-template-rows:1fr 1.35fr;gap:7px}#tray .do button{border-radius:16px;font:400 20px/1 var(--zen)}#tray .rot{background:#2b2f38}#tray .rot:disabled{opacity:.25}#tray .ok{background:var(--c);color:var(--ink);font-size:25px!important}#tray .ok:disabled{background:#2a2c32;color:#8f897c}#tray.done{place-content:center;grid-template:auto/1fr}#tray.done p{font-size:17px;color:var(--dim)}
 #stick{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
 #stick:before{content:"";position:absolute;left:-54px;top:-54px;width:108px;height:108px;border-radius:50%;background:rgba(230,223,208,.1);box-shadow:inset 0 0 0 2px rgba(230,223,208,.38)}
 #stick i{position:absolute;left:-25px;top:-25px;width:50px;height:50px;border-radius:50%;background:rgba(230,223,208,.78)}
@@ -76,7 +80,7 @@ input::placeholder{color:#8b877c}
 .veil b{font:400 min(56px,13vw)/1.15 var(--zen)}.veil b.s{font-size:min(34px,8.6vw);line-height:1.35}
 .veil p{font-size:19px;line-height:1.6}.veil p,.veil b,.sheet h2{text-wrap:balance;word-break:auto-phrase}
 #say b,#say p{text-shadow:0 0 5px #07080a,0 0 12px #07080a,0 0 22px #07080a,0 2px 3px #07080a}
-[data-game=hajiki] #say p{background:rgba(7,8,10,.86);border-radius:16px;padding:7px 18px;margin-bottom:-4px}[data-game=hajiki] #say:not(:has(b:not(:empty))){place-content:end center;padding-bottom:max(26px,env(safe-area-inset-bottom))}
+[data-game=wana] #pads{height:clamp(150px,23vh,200px);padding-bottom:max(8px,env(safe-area-inset-bottom))}[data-game=wana] #bomb{width:clamp(112px,17.5vh,140px)}[data-game=wana] #say p,[data-game=hajiki] #say p{background:rgba(7,8,10,.86);border-radius:16px;padding:7px 18px;margin-bottom:-4px}[data-game=wana] #say:not(:has(b:not(:empty))){place-content:end start;justify-items:start;text-align:left;padding:0 calc(clamp(112px,17.5vh,140px) + 30px) max(34px,env(safe-area-inset-bottom)) 14px}[data-game=wana] #pads:has(#tray:not([hidden]))~#say{place-content:end center!important;justify-items:center!important;text-align:center!important;padding:0 10px calc(clamp(150px,23vh,200px) + 10px)!important}[data-game=hajiki] #say:not(:has(b:not(:empty))){place-content:end center;padding-bottom:max(26px,env(safe-area-inset-bottom))}
 .even{padding-bottom:24px;white-space:pre-line;background:rgba(7,8,10,.9)}.hit{pointer-events:auto;z-index:4;background:rgba(7,8,10,.965)}#wait{pointer-events:auto;z-index:5}
 @keyframes up{from{opacity:0;transform:translateY(40px)}}
 h2{font:400 34px/1.25 var(--zen)}
@@ -146,3 +150,4 @@ q{quotes:none;position:absolute;left:50%;top:calc(100% - 8px);transform:translat
 @media (max-width:360px){#rank:has(li:nth-child(4)) b{font-size:18px}#rank:has(li:nth-child(4)) .top b{font-size:20px;line-height:.94}#acts .main{font-size:17px!important;white-space:nowrap}}
 #result:has(li:nth-child(4)){padding-top:60px}#result:has(li:nth-child(4)) #crown{width:92px;height:92px}@media (max-height:640px){#result:has(li:nth-child(4)) #crown{display:none}#result:has(li:nth-child(4)) #places{gap:5px;margin-bottom:10px}#result:has(li:nth-child(4)) #places li{padding-block:5px}}
 #lobby footer #start:disabled{font-size:min(20px,5vw);white-space:nowrap}
+@media (max-width:360px){#tray{grid-template-columns:repeat(3,minmax(0,1fr)) 70px;gap:5px}#tray .t{font-size:12.5px;padding-inline:3px}#tray .ok{font-size:22px!important}#tray .rot{font-size:17px!important}}
