@@ -7,7 +7,7 @@ import { apart } from "../public/skin.js";
 const GOLD = 3, PICK = 20, CHOOSE = 30, KINDS = Object.keys(CLASS), PLACES = Object.keys(STAGES);
 const LONG = 0.3; // 6戦目から1戦ごとに増える体力の割合。力が重なっても一瞬で終わらないように
 // 人数で変わる有利不利を、命と攻撃の量でならす。大勢だと、近づいて戦う骸は囲まれ、まとめて当てる羅刹は得をする
-const CROWD = { 2: { bomb: 1.03, kama: 0.98 }, 3: { kama: 1.06, gun: 1.01, rei: 0.97, bomb: 0.98 }, 4: { kama: 1.04, gun: 1.02, rei: 0.98 }, duo: { kama: 0.88, gun: 1.12, bomb: 1.07 } };
+const CROWD = { 2: { bomb: 1.03, kama: 0.98 }, 3: { kama: 1.06, gun: 1.01, rei: 0.97, bomb: 0.98 }, 4: { kama: 1.04, gun: 1.02, rei: 0.98 }, duo: { kama: 0.86, gun: 1.1, bomb: 1.06, rei: 1.04 } };
 export class Tama {
   static id = "tama"; static fps = 30;
   wait = 0.1; over = null;
@@ -41,6 +41,7 @@ export class Tama {
     const u = this.u[i];
     if (m.t === "cls" && this.ph === "class" && Object.hasOwn(CLASS, m.c)) { const k = [1, 2, 3].includes(m.k) ? m.k : 0; if (this.cls[i] !== m.c || this.skin[i] !== k) { this.cls[i] = m.c; this.skin[i] = k; this.v++; } }
     else if (m.t === "pick" && this.ph === "pick" && u.picks > 0 && u.offer[m.n | 0]) { const k = u.offer[m.n | 0], c = this.c[i]; for (const q of k[0] === "*" ? COMBO[k.slice(1)].need : [k]) if ((c[q] || 0) < CARDS[q].max) { c[q] = (c[q] || 0) + 1; u.got.push(q); } u.picks--; u.offer = u.picks ? this.deal(i) : []; if (!u.offer.length) u.picks = 0; this.v++; }
+    else if (m.t === "yell") { if (!this.f || this.k < (u.hush || 0) || !["ready", "fight", "end"].includes(this.ph)) return; u.hush = this.k + 60; u.yells = (u.yells || 0) + 1; this.f.say("yell", i, u.yells); } // 挑発。2秒に1回まで
     else if ((m.t === "mv" || m.t === "dash" || m.t === "ult") && this.f) { const f = this.f.p[i]; u.q = m.q | 0; u.qk = 0; if (m.t === "mv") f.a = Number.isFinite(m.a) ? m.a : null; else if (this.ph === "fight") m.t === "ult" ? this.f.burst(i) : this.f.rush(i); }
   }
   tick(dt) {

@@ -205,3 +205,7 @@ test("魂撃ち 2対2: 味方には当たらず、点は合計、倒れた味方
   for (const n of [2, 3]) assert.equal(new Tama({ seats: Array(n).fill({}), seed: 1, duo: 1 }).team, null, "4人の時だけ");
   let rise = 0, n = 0; for (let seed = 1; seed < 6; seed++) { const q = Object.assign(new Tama({ seats: Array.from({ length: 4 }, () => ({ cpu: true })), seed, goal: 8, size: 1, duo: 1 + (seed % 3) }), bots.tama); for (let k = 0; k < 30 * 900 && !q.over; k++) { q.drive(1 / 30); q.tick(1 / 30); if (q.f) { rise += q.f.ev.filter((e) => e[0] === "rise").length; q.frame(0); q.f.ev = []; } } assert.ok(q.over, "最後まで進む"); n += q.n; assert.ok(q.sum(q.over.win) >= 8); } t.diagnostic(`CPUどうし5試合 ${n}戦 助け起こし${rise}回`); assert.ok(rise > 0);
 });
+test("魂撃ち: 挑発は2秒に1回まで。選ぶ画面では使えず、倒れていても使える", () => {
+  const g = new Tama({ seats: [{}, {}], seed: 3, goal: 3 }), n = () => g.f.ev.filter((e) => e[0] === "yell").length; g.input(0, { t: "yell" }); assert.equal(g.f, null); for (const i of [0, 1]) g.input(i, { t: "cls", c: "gun" }); while (g.ph !== "fight") g.tick(1 / 30); for (const p of g.f.p) p.cd = 1e9;
+  g.input(0, { t: "yell" }); g.input(0, { t: "yell" }); g.input(1, { t: "yell" }); assert.equal(n(), 2); for (let k = 0; k < 61; k++) g.tick(1 / 30); g.f.p[0].alive = false; g.input(0, { t: "yell" }); assert.equal(n(), 3); assert.deepEqual(g.f.ev.at(-1), ["yell", 0, 2]);
+});

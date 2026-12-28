@@ -31,8 +31,11 @@ export async function music(k, again) {
   if (k === want && !again) return; want = k; if (!k) return hush(); if (!ac || level > 0) return; const f = FILE[k] || k; if (song?.f === f) return;
   if (!songs.has(f)) songs.set(f, get(f).then(decode).catch(() => { songs.delete(f); return null; })); const b = await songs.get(f); if (!b || want !== k || level > 0 || song?.f === f) return; hush();
   for (const o of songs.keys()) if (songs.size > 3 && o !== f) songs.delete(o); // 広げた曲は大きいので、持つのは3つまで
-  const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime + 0.03, L = LOOP[f]; s.buffer = b; s.loop = true; s.loopStart = 0.05; s.loopEnd = 0.05 + L; g.gain.value = 0; g.gain.setTargetAtTime(1, t, CLOCK.has(k) ? 0.2 : 0.01); s.connect(g).connect(songBus); s.start(t, CLOCK.has(k) ? 0.05 + ((Date.now() / 1000) % L) : 0.1); song = { s, g, f };
+  const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime + 0.03, L = LOOP[f]; s.buffer = b; s.loop = true; if (!CLOCK.has(k)) s.playbackRate.value = hot; s.loopStart = 0.05; s.loopEnd = 0.05 + L; g.gain.value = 0; g.gain.setTargetAtTime(1, t, CLOCK.has(k) ? 0.2 : 0.01); s.connect(g).connect(songBus); s.start(t, CLOCK.has(k) ? 0.05 + ((Date.now() / 1000) % L) : 0.1); song = { s, g, f };
 }
+// 山場では、曲を少し速く、高くする
+let hot = 1;
+export function heat(v = 1) { hot = v; if (song && !CLOCK.has(want)) song.s.playbackRate.setTargetAtTime(v, ac.currentTime, 0.25); }
 function hush() { if (!song) return; const { s, g } = song, t = ac.currentTime; song = null; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.09); s.stop(t + 0.6); }
 export const ready = (...L) => { if (ac && level < 1) for (const k of L) { const f = FILE[k] || k; if (!songs.has(f) && songs.size < 3) songs.set(f, get(f).then(decode).catch(() => { songs.delete(f); return null; })); } };
 document.addEventListener("visibilitychange", () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
