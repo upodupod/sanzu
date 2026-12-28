@@ -1,6 +1,7 @@
 // 魂撃ちの中身。サーバーの本番、スマホの先読み、カードの見本は、すべてこの同じ計算で動く
 export const GOAL = 5, R = 0.4, ORB = 1.25, SIZES = [{ name: "小", w: 11, h: 13 }, { name: "中", w: 15, h: 18 }, { name: "大", w: 19, h: 23 }];
 export const STAGES = { haka: { name: "墓地", text: "墓に隠れられる" }, kawa: { name: "三途の川", text: "流れに乗ると、反対側へ出る" }, goku: { name: "地獄", text: "床から火柱がふき出す" }, torii: { name: "鳥居", text: "くぐると、もう一つの鳥居へ出る" }, hozuki: { name: "鬼灯", text: "攻撃を当てると爆ぜる" } };
+export const GEM = 6; // 宝珠: まんなかに現れる時刻。取ると奥義がすぐ打てる
 export const GATE = { r: 0.5, shot: 0.42 }, POT = { r: 1.7, d: 27, back: 7 }; // 鳥居: 人と弾が入る広さ。鬼灯: 爆ぜる広さ、傷、また実るまでの秒
 // リーダー。role は武器、bars は射程・威力・動きの目安。act はボタンの名前、dash は [秒, 速さ]
 export const CLASS = {
@@ -93,8 +94,8 @@ export function sees(w, a, b) { const d = far(a, b), n = Math.ceil(d / 0.25); fo
 // 傷の種類 kind 0:攻撃 1:毒 2:爆発 3:体当たり 4:霧 5:火柱 8:奥義
 export const HELP = { r: 1.4, t: 1.6, hp: 0.45 }; // 助け起こし: 届く広さ、かかる秒、戻る命の割合
 export class Field {
-  constructor({ w = 11, h = 13, graves = [], river = null, hell = 0, gate = null, pots = [], who, spots, rnd = Math.random, hearts = true, tough = 1, king = -1, ou = [], team = null }) {
-    Object.assign(this, { team, W: w, H: h, g: new Set(graves.map(([x, y]) => y * w + x)), river, hell, gate, pots: pots.map(([x, y]) => ({ x, y, t: 0 })), r: rnd, hearts, king, tough, lanes: [], t: 0, k: 0, ev: [], b: [], lobs: [], mines: [], pools: [], men: [], late: [], heart: null, nh: 6, id: 0, kills: who.map(() => 0), pts: who.map(() => 0), out: [] });
+  constructor({ w = 11, h = 13, graves = [], river = null, hell = 0, gate = null, pots = [], gem = null, who, spots, rnd = Math.random, hearts = true, tough = 1, king = -1, ou = [], team = null }) {
+    Object.assign(this, { team, W: w, H: h, g: new Set(graves.map(([x, y]) => y * w + x)), river, hell, gate, pots: pots.map(([x, y]) => ({ x, y, t: 0 })), r: rnd, hearts, king, tough, lanes: [], t: 0, k: 0, ev: [], b: [], lobs: [], mines: [], pools: [], men: [], late: [], heart: null, gem: gem && [...gem], nh: 6, id: 0, kills: who.map(() => 0), pts: who.map(() => 0), out: [] });
     this.p = who.map(({ cls, cards, hard = 1 }, i) => { const s = stats(cls, cards), [x, y] = spots[i]; s.hp = Math.round(s.hp * tough * hard); s.dmg *= hard; if (s.mdmg) s.mdmg *= hard; return { i, s, x, y, a: null, f: Math.atan2(h / 2 - y, w / 2 - x), v: s.spd, max: s.hp, hp: s.hp, alive: true, dash: 0, dv: CLASS[cls].dash?.[1] || 0, over: CLASS[cls].dash?.[2] || 0, rest: 0, ch: s.ch, cd: 0.5 + rnd() * 0.3, po: 0, pt: 0, pby: -1, cold: 0, ice: 0, inv: 0, mi: s.mi, sh: s.tate ? 1 : 0, st: 0, by: -1, at: -9, vx: 0, vy: 0, n: 0, nage: 1, ft: 0, hot: {}, born: 0, mine: 1.5, burn: -1, ou: ou[i] || 0, ult: 0, uw: 0, ua: 0, up: team ? 1 : 0, re: 0 }; });
     for (const f of this.p) for (let k = 0; k < f.s.men; k++) this.raise(f);
   }
@@ -266,6 +267,7 @@ export class Field {
     }
     this.b = this.b.filter((b) => !b.dead);
     this.pools = this.pools.filter((c) => (c.t -= dt) > 0); if (this.k % 12 === 0) for (const o of this.p) if (o.alive && o.dash <= 0) for (const kind of [0, 1, 2]) { const c = this.pools.find((q) => !this.mate(q.by, o.i) && q.kind === kind && far(q, o) < q.r + 0.15 && (kind < 2 || q.t < ULT.rei.t - ULT.rei.arm)); if (!c) continue; if (kind === 2) { this.touch(o, ULT.rei.d * this.tough, this.p[c.by], 8, 0.3); o.cold = Math.max(o.cold, 0.55); } else if (kind) this.touch(o, 5, this.p[c.by], 0, 0.3); else { o.po = Math.min(12, o.po + 1.4); o.pby = c.by; } }
+    if (this.gem && this.t >= GEM) for (const f of this.p) if (f.alive && Math.hypot(f.x - this.gem[0], f.y - this.gem[1]) < 0.75) { f.ou = 1; this.gem = null; this.say("gem", f.i); break; }
     if (this.hearts) { if (!this.heart && this.t > this.nh) for (let k = 0; k < 30; k++) { const x = 2 + this.r() * (this.W - 4), y = 3 + this.r() * (this.H - 6); if (shut(this, x, y) || inRiver(this, y) || [...this.g].some((c) => Math.hypot((c % this.W) + 0.5 - x, Math.floor(c / this.W) + 0.5 - y) < 1.1)) continue; this.heart = { x, y }; break; }
       if (this.heart) for (const f of this.p) if (f.alive && far(f, this.heart) < 0.8) { f.hp = Math.min(f.max, f.hp + 30); this.say("heart", f.i); this.heart = null; this.nh = this.t + 6; break; } }
   }

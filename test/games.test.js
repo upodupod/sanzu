@@ -8,7 +8,7 @@ import { Wana } from "../src/wana.js";
 import * as WN from "../public/wana-core.js";
 import * as bots from "../src/brains.js";
 import { Tama } from "../src/tama.js";
-import { CARDS, CLASS, COMBO, STAGES, SIZES, Field, combos, fogAt, pool, ring, stride, vents } from "../public/tama-core.js";
+import { GEM, CARDS, CLASS, COMBO, STAGES, SIZES, Field, combos, fogAt, pool, ring, stride, vents } from "../public/tama-core.js";
 import { place, spots } from "../src/maps.js";
 import { honor } from "../src/honor.js";
 import { Kenka } from "../src/kenka.js";
@@ -79,12 +79,16 @@ test("魂撃ち: 三途の川は流され、端から反対側へ出る。火柱
 });
 test("魂撃ち: 鳥居は人も弾も対の鳥居へ出し、行ったり来たりしない。鬼灯は敵にだけ爆ぜて、また実る", () => {
   const rnd = dice(21); for (let size = 0; size < 3; size++) for (let k = 0; k < 30; k++) { const m = place("torii", size, 2 + (k % 3), rnd), P = m.gate.flatMap(([a, b, c, d]) => [[a, b], [c, d]]); assert.equal(m.gate.length, size ? 2 : 1); for (const [x, y] of P) { assert.ok(P.some(([a, b]) => Math.abs(a - (m.w - x)) < 1e-9 && Math.abs(b - (m.h - y)) < 1e-9)); assert.ok(m.graves.every(([a, b]) => Math.hypot(a + 0.5 - x, b + 0.5 - y) > 1.4)); }
-    const h = place("hozuki", size, 2 + (k % 3), rnd); assert.ok(h.pots.length >= 5 && h.pots.length <= 1 + 4 * (size + 1)); for (const [x, y] of h.pots) { assert.ok(h.pots.some(([a, b]) => a === h.w - x && b === y) && h.pots.some(([a, b]) => a === x && b === h.h - y)); assert.ok(h.graves.every(([a, b]) => Math.hypot(a + 0.5 - x, b + 0.5 - y) > 1) && spots(4, h.w, h.h).every(([a, b]) => Math.hypot(a - x, b - y) > 2)); } }
+    const h = place("hozuki", size, 2 + (k % 3), rnd); assert.ok(h.pots.length >= 6 && h.pots.length <= 2 + 4 * (size + 1)); for (const [x, y] of h.pots) { assert.ok(h.pots.some(([a, b]) => a === h.w - x && b === y) && h.pots.some(([a, b]) => a === x && b === h.h - y)); assert.ok(h.graves.every(([a, b]) => Math.hypot(a + 0.5 - x, b + 0.5 - y) > 1) && spots(4, h.w, h.h).every(([a, b]) => Math.hypot(a - x, b - y) > 2)); } }
   const G = [[1.5, 6.5, 9.5, 6.5]], w = { W: 11, H: 13, g: new Set(), gate: G }; for (const [x, a] of [[3, Math.PI], [8, 0], [0.4, 0], [10.6, Math.PI]]) { const p = { x, y: 6.5, a, v: 4.5 }; let jump = 0; for (let k = 0; k < 40; k++) { const q = p.x; stride(p, 1 / 30, w); if (Math.abs(p.x - q) > 2) jump++; } assert.equal(jump, 1, `${x}から1回だけ`); assert.equal(p.a, a); }
   { const p = { x: 3, y: 6.5, a: null, v: 4.5, dash: 0.4, da: Math.PI, dv: 10, over: 1 }; for (let k = 0; k < 20; k++) stride(p, 1 / 30, w); assert.ok(p.x < 3, "飛んでいる間は、くぐらない"); }
   const f = new Field({ gate: G, who: [{ cls: "gun", cards: {} }, { cls: "gun", cards: {} }], spots: [[4, 6.5], [6.5, 6.5]], hearts: false, rnd }), hp = f.p[1].hp; f.p[0].cd = f.p[1].cd = 1e9; f.shoot(f.p[0], 4, 6.5, Math.PI, 1); for (let k = 0; k < 40; k++) f.step(1 / 30); assert.ok(f.p[1].hp < hp, "弾も鳥居をぬけて、うしろから当たる");
   f.p[0].a = Math.PI; for (let k = 0; k < 30; k++) f.step(1 / 30); assert.equal(f.ev.filter((e) => e[0] === "gate").length, 1);
   const h = new Field({ pots: [[5, 6], [6.2, 6]], who: ["gun", "kama", "rei"].map((cls) => ({ cls, cards: {} })), spots: [[4.3, 6], [7, 6], [1, 1]], hearts: false, rnd }), H = h.p.map((p) => p.hp); h.men = []; for (const p of h.p) { p.cd = 1e9; p.born = 1e9; } h.shoot(h.p[0], 4.4, 6, 0, 1); for (let k = 0; k < 12; k++) h.step(1 / 30); assert.equal(h.p[0].hp, H[0], "当てた人は平気"); assert.ok(h.p[1].hp < H[1], "となりの実にも火がうつる"); assert.ok(h.pots.every((q) => q.t > 0)); assert.equal(h.ev.filter((e) => e[0] === "pot").length, 2); h.light(h.pots[0], 0); assert.equal(h.ev.filter((e) => e[0] === "pot").length, 2, "実る前は爆ぜない"); for (let k = 0; k < 30 * 7.2; k++) h.step(1 / 30); assert.ok(h.pots.every((q) => q.t <= 0));
+});
+test("魂撃ち: 宝珠はまんなかに決まった時刻に現れ、取った人の奥義がすぐ満ちる", () => {
+  const rnd = dice(5); for (const st of Object.keys(STAGES)) for (let k = 0; k < 24; k++) { const m = place(st, k % 3, 2 + (k % 3), rnd); assert.deepEqual(m.gem, [m.w / 2, m.h / 2]); assert.ok(m.graves.every(([x, y]) => Math.hypot(x + 0.5 - m.gem[0], y + 0.5 - m.gem[1]) >= 1.35), "まわりに壁がない"); assert.ok((m.pots || []).every(([x, y]) => Math.hypot(x - m.gem[0], y - m.gem[1]) > 2)); }
+  const f = new Field({ gem: [5.5, 6.5], who: [{ cls: "gun", cards: {} }, { cls: "gun", cards: {} }], spots: [[5.5, 6.5], [1.2, 1.4]], hearts: false, rnd }); for (const p of f.p) p.cd = 1e9; const ou = f.p[0].ou; for (let k = 0; k < GEM * 30 - 5; k++) f.step(1 / 30); assert.ok(f.gem && f.p[0].ou < 1, "時刻までは取れない"); for (let k = 0; k < 10; k++) f.step(1 / 30); assert.equal(f.gem, null); assert.equal(f.p[0].ou, 1); assert.ok(f.p[1].ou < 1); assert.equal(f.ev.filter((e) => e[0] === "gem").length, 1); assert.ok(f.burst(0) !== false && ou < 1);
 });
 test("魂撃ち: どのクラスのどの力も効き、全部のせでも止まらない", () => {
   const rnd = dice(5), all = (cls) => Object.fromEntries(pool(cls).map((k) => [k, CARDS[k].max])); for (const c of KIND) { assert.ok(pool(c).length >= 18); assert.ok(pool(c).every((k) => !CARDS[k].cls || CARDS[k].cls === c)); } assert.equal(KIND.reduce((n, c) => n + combos(all(c)).length, 0), Object.keys(COMBO).length);

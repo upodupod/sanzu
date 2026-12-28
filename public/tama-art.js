@@ -1,5 +1,5 @@
 // 魂撃ちの絵。本番も、力の見本も、同じものを描く
-import { ULT, fogAt, orbs, ring, vents } from "./tama-core.js";
+import { GEM, ULT, fogAt, orbs, ring, vents } from "./tama-core.js";
 import { LEAD, chibi, dummy, drum, mite, wisp } from "./chibi.js";
 import { look } from "./skin.js";
 import { face } from "./leaders.js";
@@ -26,6 +26,12 @@ function gateway(g, x, y, k, time) {
   const [c, d] = WARP[k % 2]; g.save(); g.translate(x, y); g.fillStyle = "rgba(11,5,7,.5)"; g.beginPath(); g.ellipse(0, 0.14, 0.95, 0.34, 0, 0, TAU); g.fill(); g.lineWidth = 0.08; g.strokeStyle = c; g.setLineDash([0.3, 0.18]); g.lineDashOffset = -time * 1.6; g.beginPath(); g.ellipse(0, 0.12, 0.82, 0.3, 0, 0, TAU); g.stroke(); g.setLineDash([]);
   g.save(); g.beginPath(); g.rect(-0.5, -1.36, 1, 1.5); g.clip(); g.fillStyle = d; g.fillRect(-0.5, -1.4, 1, 1.6); g.translate(0, -0.6); g.lineCap = "round"; for (const [w, q, o] of [[0.2, c, 0], [0.08, "#fff", 0.35]]) { g.lineWidth = w; g.strokeStyle = q; for (let i = 0; i < 3; i++) { g.beginPath(); for (let n = 0; n <= 12; n++) { const u = n / 12, a = u * 3.6 + i * 2.094 - time * 4 + o; g.lineTo(Math.cos(a) * u * 0.8, Math.sin(a) * u * 1.05); } g.stroke(); } } g.restore();
   const V = "#f0301f", S = "#a8160f"; for (const s of [-1, 1]) { poly(g, [[s * 0.5 - 0.1, -1.42], [s * 0.5 + 0.1, -1.42], [s * 0.58 + 0.12, 0.16], [s * 0.58 - 0.12, 0.16]], V, 0.13); poly(g, [[s * 0.57 - 0.13, -0.02], [s * 0.57 + 0.13, -0.02], [s * 0.58 + 0.15, 0.2], [s * 0.58 - 0.15, 0.2]], INK); } poly(g, [[-0.7, -1.24], [0.7, -1.24], [0.7, -1.06], [-0.7, -1.06]], V, 0.13); poly(g, [[-1, -1.76], [-0.4, -1.64], [0.4, -1.64], [1, -1.76], [0.9, -1.42], [-0.9, -1.42]], V, 0.14); poly(g, [[-0.96, -1.6], [-0.4, -1.5], [0.4, -1.5], [0.96, -1.6], [0.9, -1.42], [-0.9, -1.42]], S); poly(g, [[-1.04, -1.86], [-0.4, -1.74], [0.4, -1.74], [1.04, -1.86], [1, -1.7], [0.4, -1.6], [-0.4, -1.6], [-1, -1.7]], INK); poly(g, [[-0.15, -1.46], [0.15, -1.46], [0.13, -1.02], [-0.13, -1.02]], GOLD, 0.08); g.restore();
+}
+// 宝珠。left はあと何秒で現れるか。0なら取れる
+function jewel(g, x, y, left, time) {
+  const on = left <= 0, k = on ? 1 : Math.max(0, 1 - left / GEM); g.save(); g.translate(x, y); g.fillStyle = "rgba(11,5,7,.5)"; g.beginPath(); g.ellipse(0, 0.32, 0.62, 0.24, 0, 0, TAU); g.fill(); if (on) { g.fillStyle = "rgba(255,210,31,.2)"; disc(g, 0, 0, 1.05 + Math.sin(time * 6) * 0.1); g.save(); g.rotate(time * 0.7); g.fillStyle = "rgba(255,240,170,.55)"; for (let i = 0; i < 8; i++) { g.rotate(TAU / 8); g.beginPath(); g.moveTo(-0.07, -0.5); g.lineTo(0, -1.2 - (i % 2) * 0.25); g.lineTo(0.07, -0.5); g.fill(); } g.restore(); }
+  g.lineCap = "butt"; for (const [w, c, q] of [[0.26, INK, 1], [0.13, "rgba(255,255,255,.25)", 1], [0.13, GOLD, k]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.arc(0, 0, 0.74, -Math.PI / 2, -Math.PI / 2 + TAU * q); g.stroke(); }
+  g.translate(0, on ? -0.1 + Math.sin(time * 4) * 0.07 : 0); const z = on ? 1 : 0.55 + k * 0.25; g.scale(z, z); g.globalAlpha = on ? 1 : 0.5 + k * 0.3; const L = () => { g.beginPath(); g.moveTo(0, -0.62); g.bezierCurveTo(0.12, -0.36, 0.42, -0.26, 0.42, 0.08); g.bezierCurveTo(0.42, 0.34, 0.22, 0.46, 0, 0.46); g.bezierCurveTo(-0.22, 0.46, -0.42, 0.34, -0.42, 0.08); g.bezierCurveTo(-0.42, -0.26, -0.12, -0.36, 0, -0.62); }; g.lineJoin = "round"; L(); g.lineWidth = 0.3; g.strokeStyle = INK; g.stroke(); if (on) { g.lineWidth = 0.14; g.strokeStyle = "#fff"; g.stroke(); } g.fillStyle = on ? "#ff2ea8" : "#7a5a86"; g.fill(); g.save(); L(); g.clip(); g.fillStyle = on ? "#7a2bff" : "#4c3a5c"; g.beginPath(); g.ellipse(0.16, 0.3, 0.42, 0.34, 0, 0, TAU); g.fill(); g.fillStyle = on ? GOLD : "#a89ab0"; g.beginPath(); g.moveTo(-0.5, 0.2); g.quadraticCurveTo(-0.1, -0.1, 0.5, 0.04); g.quadraticCurveTo(0, 0.1, -0.5, 0.34); g.fill(); g.restore(); g.fillStyle = "#fff"; g.beginPath(); g.ellipse(-0.16, -0.12, 0.07, 0.15, 0.5, 0, TAU); g.fill(); g.restore();
 }
 // 鬼灯。k は実り具合。1で当てると爆ぜる
 function lamp(g, x, y, k, time) {
@@ -118,6 +124,7 @@ export function paint(g, S, time, dt = 0.016) {
   // 爆弾が落ちる場所は、投げた瞬間から床に見える
   for (const q of S.souls || []) soul(g, q.x, q.y, q.k, cols[q.i], S.ours(q.i), S.helpR, time);
   for (const b of S.lobs) { const k = Math.min(1, b.t / b.T), c = b.by === S.me ? "#fff" : S.ours?.(b.by) ? cols[b.by] : "#ff3a1f"; g.globalAlpha = 0.16; g.fillStyle = c; disc(g, b.x, b.y, b.r); g.globalAlpha = 0.34; disc(g, b.x, b.y, b.r * k); g.globalAlpha = 1; g.strokeStyle = b.ult ? GOLD : cols[b.by]; g.lineWidth = b.ult ? 0.14 : 0.1; g.setLineDash([0.4, 0.22]); g.lineDashOffset = -time * 2; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 7); g.stroke(); g.setLineDash([]); }
+  if (S.gem) jewel(g, ...S.gem, time);
   if (S.heart) { const [x, y] = S.heart, k = 0.4 * (1 + Math.max(0, Math.sin(time * 6)) * 0.18); g.fillStyle = "#fff"; spike(g, x, y, k * 2, 12, 0.76, time); g.fill(); g.fillStyle = INK; const H = (z) => { g.beginPath(); g.moveTo(x, y + z * 1.1); g.bezierCurveTo(x - z * 2, y - z * 0.2, x - z * 0.9, y - z * 1.5, x, y - z * 0.45); g.bezierCurveTo(x + z * 0.9, y - z * 1.5, x + z * 2, y - z * 0.2, x, y + z * 1.1); g.fill(); }; H(k * 1.22); g.fillStyle = RED; H(k * 0.9); }
   // 糸。絡新婦と子蜘蛛をつなぐ
   g.lineWidth = 0.035; g.strokeStyle = "rgba(255,255,255,.35)"; for (const m of S.men) { const p = S.who.find((p) => p.i === m.by); if (p && Math.hypot(p.x - m.x, p.y - m.y) < 7) { g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(m.x, m.y); g.stroke(); } }

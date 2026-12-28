@@ -2,7 +2,7 @@
 import { KAGE } from "../public/shared.js";
 import { DRAG, VMAX } from "../public/hajiki-core.js";
 import { DIR, H, START, TRAPS, W, fits, jump, route, stride } from "../public/wana-core.js";
-import { CLASS, COMBO, R, ring, shut, sees, vents } from "../public/tama-core.js";
+import { CLASS, COMBO, GEM, R, ring, shut, sees, vents } from "../public/tama-core.js";
 const { N } = KAGE, A = N * N;
 
 export const kage = {
@@ -129,7 +129,7 @@ export const tama = {
       if (a !== null) { v += (cls === "kama" ? 0.3 : 0.6) * Math.cos(a - to - (b.side * Math.PI) / 2) + (wall ? Math.max(-1, Math.min(1, (d - want) * 0.6)) : 1.1) * Math.cos(a - to); if (x < R || y < R || x > f.W - R || y > f.H - R || shut(f, x, y)) v -= 2.5; if (d > 2 && shut(f, p.x + Math.cos(a) * 1.7, p.y + Math.sin(a) * 1.7)) v -= 0.7; } else v -= 0.4;
       for (const o of kama) v -= Math.max(0, 2.3 - Math.hypot(o.x - x, o.y - y)) * 0.8;
       if (Math.hypot(x - cx, y - cy) > fog - 0.6) v -= 3 + Math.hypot(x - cx, y - cy) - fog; v -= risk(x, y) * b.wary * (cls === "kama" ? 0.7 : 1); if (f.pools.some((c) => !f.mate(c.by, p.i) && Math.hypot(c.x - x, c.y - y) < c.r + 0.3)) v -= 1.5; if (f.mines.some((c) => !f.mate(c.by, p.i) && Math.hypot(c.x - x, c.y - y) < 0.9)) v -= 1.2; if (f.pots.some((c) => c.t <= 0 && Math.hypot(c.x - x, c.y - y) < 1.6)) v -= b.wary * 0.8; if (fire.some((c) => Math.hypot(c[0] - x, c[1] - y) < c[2] + 0.35)) v -= 2.2; for (const L of f.lanes) if (!f.mate(L.by, p.i) && L.t < L.T && b.wary > 0.2) { const c = Math.cos(L.a), n = Math.sin(L.a), q = Math.abs((y - L.y) * c - (x - L.x) * n); if ((x - L.x) * c + (y - L.y) * n > -0.6 && q < L.w + R) v -= 3 * (1.4 - q / (L.w + R)); }
-      if (f.heart && p.hp < p.max - 20) v += (Math.hypot(f.heart.x - p.x, f.heart.y - p.y) - Math.hypot(f.heart.x - x, f.heart.y - y)) * 1.6; if (safe) v += (sd(p.x, p.y) - sd(x, y)) * safe; all.push([v, a]); if (v > bs) { bs = v; best = a; }
+      if (f.gem && p.ou < 1 && f.t > GEM - 1.6) v += (Math.hypot(f.gem[0] - p.x, f.gem[1] - p.y) - Math.hypot(f.gem[0] - x, f.gem[1] - y)) * (f.t > GEM ? 1.3 : 0.6); if (f.heart && p.hp < p.max - 20) v += (Math.hypot(f.heart.x - p.x, f.heart.y - p.y) - Math.hypot(f.heart.x - x, f.heart.y - y)) * 1.6; if (safe) v += (sd(p.x, p.y) - sd(x, y)) * safe; all.push([v, a]); if (v > bs) { bs = v; best = a; }
     }
     if (b.look) { all.sort((x, y) => y[0] - x[0]); const L = all.slice(0, b.look).map(([v, a]) => [v * 0.12 + this.dream(p, a) * 6, a, 0]), top = L.reduce((x, y) => (y[0] > x[0] ? y : x)); if (p.ch >= 1 && p.dash <= 0) for (const a of new Set([top[1], to, to + Math.PI / 2, to - Math.PI / 2])) L.push([bs * 0.12 - 0.35 + this.dream(p, a, 1) * 6, a, 1]); const go = L.reduce((x, y) => (y[0] > x[0] ? y : x)); p.a = go[1]; if (go[2]) f.rush(p.i); if (p.ou >= 1 && T.dash <= 0 && this.r() < (T.slow ? 0.8 : 0.3) && d < { gun: 7, kama: 4.5, bomb: 7, rei: 7, ten: 5.5 }[cls]) f.burst(p.i); return; }
     p.a = best; if (p.ou >= 1 && T.dash <= 0 && this.r() < (T.slow ? 0.6 : 0.22) * b.late && d < { gun: 8, kama: 5.5, bomb: 8, rei: 8, ten: 6 }[cls]) f.burst(p.i); if (p.ch < 1) return; const scare = this.r() < b.nerve && near.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 1.5) && risk(p.x, p.y) > 0.9, clear = open && T.dash <= 0;
