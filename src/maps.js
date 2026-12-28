@@ -2,6 +2,8 @@
 import { SIZES } from "../public/tama-core.js";
 const SHAPE = [[[0, 0]], [[0, 0], [1, 0]], [[0, 0], [0, 1]], [[0, 0], [1, 0], [0, 1]], [[0, 0], [0, 1], [0, 2]], [[0, 0], [1, 0], [1, 1]]];
 export const spots = (n, w, h) => (n === 2 ? [[1.2, 1.4], [w - 1.2, h - 1.4]] : n === 3 ? [[1.2, 1.4], [w - 1.2, 1.4], [w / 2, h - 1.4]] : [[1.2, 1.4], [w - 1.2, h - 1.4], [w - 1.2, 1.4], [1.2, h - 1.4]]);
+// 2人ずつの組は、上と下に分かれて始まる
+export const camps = (team, n, w, h) => { const S = spots(4, w, h), side = [[S[0], S[2]], [S[3], S[1]]], c = [0, 0]; return team.map((t) => side[(t + n) % 2][(c[t]++ + (n >> 1)) % 2]); };
 export function place(stage, size, n, r) {
   const { w, h } = SIZES[size], half = stage === "kawa" ? 1.5 + size * 0.5 : 0, river = half ? [h / 2 - half, h / 2 + half, (r() < 0.5 ? -1 : 1) * 2.1] : null, S = [...spots(n, w, h), ...spots(4, w, h)], used = new Set(), at = (x, y) => y * w + x, unit = [];
   const want = Math.round(((w * h) / 143) * { haka: 1.55, kawa: 1.1, goku: 0.9 }[stage] + r() * 0.8);
