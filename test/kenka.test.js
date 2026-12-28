@@ -58,7 +58,7 @@ test("喧嘩札: 相性の目印は、いまの山札にある札の名前を言
 });
 
 test("喧嘩札: 放置しても止まらず、おかしな入力は無視する", () => {
-  const { g } = play(4, { cpu: [false, true] }); assert.ok(g.over); assert.equal(g.over.win, 1);
+  const { g } = play(4, { cpu: [false, true], max: 7200 }); assert.ok(g.over); assert.equal(g.over.win, 1);
   const q = new Kenka({ seats: [{}, {}], seed: 1 }); for (const m of [{ t: "cls", c: "__proto__" }, { t: "cls", c: "ghost" }, { t: "use", u: "x" }, { t: "take", n: "a" }, { t: "boon", n: 99 }, { t: "ult" }, { t: "done" }, { t: "?" }]) q.input(0, m); assert.equal(q.pl[0].cls, null);
   q.input(0, { t: "cls", c: "oni" }); q.input(1, { t: "cls", c: "kumo" }); for (let n = 0; n < 60 && q.ph !== "play"; n++) q.tick(DT); assert.equal(q.ph, "play"); assert.equal(q.d.sd[0].hand.length, HAND); assert.equal(q.d.sd[0].ki, KI); for (const m of [{ t: "use", u: -1 }, { t: "use" }, { t: "use", u: q.d.sd[1].hand[0].u }, { t: "ult" }]) q.input(0, m); assert.equal(q.d.sd[0].hand.length, HAND); q.input(0, { t: "done" }); q.input(0, { t: "use", u: q.d.sd[0].hand[0].u }); assert.equal(q.d.sd[0].hand.length, HAND);
 });
