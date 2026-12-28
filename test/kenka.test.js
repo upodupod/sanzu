@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Kenka } from "../src/kenka.js";
 import { kenka as brain } from "../src/kenka-brain.js";
 import { rng } from "../src/rng.js";
-import { CARDS, Duel, GOAL, HAND, KI, LEADER, RELIC, cost, deck, fresh, gain, tell } from "../public/kenka-core.js";
+import { CARDS, Duel, GOAL, HAND, KI, LEADER, RELIC, cost, deck, fit, fresh, gain, suits, tell } from "../public/kenka-core.js";
 const ALL = Object.keys(LEADER), DT = 1 / Kenka.fps;
 function play(seed, { cls = [], goal = GOAL, cpu = [true, true], max = 1800, each } = {}) {
   const g = Object.assign(new Kenka({ seats: cpu.map((c) => ({ cpu: c })), seed, goal }), brain); let t = 0; cls.forEach((c, i) => c && g.input(i, { t: "cls", c }));
@@ -32,6 +32,16 @@ test("喧嘩札: 札を足しても、山札はふくらまない", () => { for 
 
 test("喧嘩札: 相手の手札と、相手が選ぶ札は送らない", () => {
   let seen = 0; play(9, { goal: 2, each(g) { for (const i of [0, 1]) { const s = g.state(i), o = g.pl[1 - i]; if (s.duel) { assert.equal("hand" in s.duel.sd[1], false); assert.equal(s.duel.sd[1].cards, g.d.sd[1 - i].hand.length); const mine = new Set(s.duel.hand.map((c) => c.u)); assert.ok(g.d.sd[1 - i].hand.every((c) => !mine.has(c.u))); seen++; } if (s.offer) assert.equal(s.offer, g.pl[i].offer); if (s.ph === "grow") assert.equal(JSON.stringify(s).includes('"foe":"' + o.st), true); } } }); assert.ok(seen > 100);
+});
+
+test("喧嘩札: 山札の中身は自分のぶんだけ見え、来る順はわからない。挑発は続けて出せない", () => {
+  let seen = 0, mixed = 0; play(11, { goal: 1, each(g) { if (g.ph !== "play") return; const s = g.state(0).duel, D = g.d.sd[0], ids = D.deck.map((c) => c.id); assert.deepEqual(s.pile[0].map((c) => c[0]), [...ids].sort()); assert.equal(s.pile[1].length, D.disc.length); assert.equal("pile" in s.sd[1] || "deckIds" in s.sd[1], false); if ([...ids].sort().join() !== ids.join()) mixed++; seen++; } }); assert.ok(seen > 50 && mixed > 20);
+  const q = new Kenka({ seats: [{}, {}], seed: 1 }); q.input(0, { t: "yell" }); assert.equal(q.pl[0].yells, 0); q.input(0, { t: "cls", c: "oni" }); q.input(1, { t: "cls", c: "kumo" }); for (let n = 0; n < 60 && q.ph !== "play"; n++) q.tick(DT); for (let n = 0; n < 9; n++) q.input(0, { t: "yell" }); assert.deepEqual([q.state(0).yell, q.state(1).yell], [[1, 0], [0, 1]]); for (let n = 0; n < 30; n++) q.tick(DT); q.input(0, { t: "yell" }); assert.equal(q.pl[0].yells, 2); for (const k of ALL) assert.ok(LEADER[k].yell.length > 2);
+});
+
+test("喧嘩札: 相性の目印は、いまの山札にある札の名前を言う", () => {
+  let n = 0; for (const cls of ALL) for (const extra of [[], ["hyaku", "kiri"], ["soude", "tateuchi", "tokasu"]]) { const D = deck(cls); for (const id of extra) gain(D, id); const own = new Set(D.map((c) => CARDS[c.id].name)); for (const id in CARDS) { const f = fit(D, id, cls); if (!f) continue; n++; assert.ok(own.has(f[0]) && f[0] !== CARDS[id].name && f[1], `${id} ${f}`); } for (const id in RELIC) { const f = suits(D, id); if (f) assert.ok(own.has(f[0]), id); } } assert.ok(n > 40);
+  assert.ok(fit(deck("oni"), "hyaku", "oni")); assert.equal(fit(deck("kumo"), "hyaku", "kumo"), null); assert.ok(fit(deck("kumo"), "moudoku", "kumo"));
 });
 
 test("喧嘩札: 放置しても止まらず、おかしな入力は無視する", () => {

@@ -4,10 +4,10 @@ export const KI = 3, HAND = 5, GOAL = 3, ULT = 9, MOON = 7;
 // 技の働き。a:攻撃 g:盾 d:札を引く k:気 i:怒り p:毒 b:命を払う h:命をもどす ac:使った枚数ぶんの攻撃 as:盾の数の攻撃 ap:毒の数の攻撃 gx:盾を倍 ix:怒りを倍 px:毒を倍
 // hv:来る攻撃を半分 no:来る攻撃を消す tw:次の札が2回 fr:手札が0気 ret:受けきれば攻撃 st:相手の札をへらす pw:構え x:使い切り
 export const LEADER = {
-  oni: { name: "羅刹", en: "RASETSU", bars: [5, 2, 3], hp: [58, 23], kana: "らせつ", col: "#ff2e2e", way: "怒り", line: "殴られるほど、重くなる", trait: "傷を受けるたび、怒り+1", ult: { name: "阿修羅連撃", ops: "a4x5" }, start: ["otake", "otake", "rensen"] },
-  kitsune: { name: "玉藻", en: "TAMAMO", bars: [3, 2, 5], hp: [59, 14], kana: "たまも", col: "#ff9a1f", way: "手数", line: "札をつなげて、一気に燃やす", trait: "毎番3枚目の札は、2回はたらく", ult: { name: "九尾の狐火", ops: "d2 k1 a8" }, start: ["kitsunebi", "kitsunebi", "obarai"] },
-  mukuro: { name: "骸", en: "MUKURO", bars: [3, 5, 2], hp: [51, 28], kana: "むくろ", col: "#7fd6ff", way: "盾", line: "守りを積み上げ、その盾で殴る", trait: "盾が、次の番も残る", ult: { name: "がしゃどくろ", ops: "g10 as" }, start: ["honetate", "honetate", "tateuchi"] },
-  kumo: { name: "絡新婦", en: "JOROGUMO", bars: [2, 4, 3], hp: [55, 27], kana: "じょろうぐも", col: "#b7ff3c", way: "毒", line: "毒は消えない。待てば勝てる", trait: "与えた毒が、へらない", ult: { name: "奈落の巣", ops: "p5 hv" }, start: ["dokuga", "dokuga", "ito"] },
+  oni: { name: "羅刹", en: "RASETSU", bars: [5, 2, 3], hp: [58, 23], kana: "らせつ", col: "#ff2e2e", way: "怒り", line: "殴られるほど、重くなる", trait: "傷を受けるたび、怒り+1", yell: ["その程度か?", "もっと殴れ!", "ぬるいわ!", "次で潰す"], ult: { name: "阿修羅連撃", ops: "a4x5" }, start: ["otake", "otake", "rensen"] },
+  kitsune: { name: "玉藻", en: "TAMAMO", bars: [3, 2, 5], hp: [59, 14], kana: "たまも", col: "#ff9a1f", way: "手数", line: "札をつなげて、一気に燃やす", trait: "毎番3枚目の札は、2回はたらく", yell: ["遅い遅い!", "燃えちゃえ", "まだやるの?", "化かしてあげる"], ult: { name: "九尾の狐火", ops: "d2 k1 a8" }, start: ["kitsunebi", "kitsunebi", "obarai"] },
+  mukuro: { name: "骸", en: "MUKURO", bars: [3, 5, 2], hp: [51, 28], kana: "むくろ", col: "#7fd6ff", way: "盾", line: "守りを積み上げ、その盾で殴る", trait: "盾が、次の番も残る", yell: ["効かぬ", "墓は用意した", "骨身にしみたか", "ここは通さん"], ult: { name: "がしゃどくろ", ops: "g10 as" }, start: ["honetate", "honetate", "tateuchi"] },
+  kumo: { name: "絡新婦", en: "JOROGUMO", bars: [2, 4, 3], hp: [55, 27], kana: "じょろうぐも", col: "#b7ff3c", way: "毒", line: "毒は消えない。待てば勝てる", trait: "与えた毒が、へらない", yell: ["もう手遅れよ", "おいしそう", "逃げられないわ", "顔色が悪いね"], ult: { name: "奈落の巣", ops: "p5 hv" }, start: ["dokuga", "dokuga", "ito"] },
 };
 const T = `kiru|斬る|-||1|a6
 mamoru|守る|-||1|g6
@@ -114,7 +114,21 @@ export const gain = (D, id) => { const out = swap(D, id); if (out) D.splice(D.fi
 // 説明文。n は いまの数
 const TELL = { a: (n, h) => (h > 1 ? `攻${n}を${h}回` : `攻${n}`), g: (n) => `盾${n}`, d: (n) => `札を${n}枚引く`, k: (n) => `気+${n}`, i: (n) => `怒り+${n}`, p: (n) => `毒${n}`, b: (n) => `命を${n}払う`, h: (n) => `命+${n}`, ac: (n) => `この番に使った札1枚につき攻${n}`, as: () => "いまの盾と同じ攻", ap: () => "相手の毒と同じ攻", gx: () => "盾を2倍にする", ix: () => "怒りを2倍にする", px: () => "相手の毒を2倍にする", hv: () => "来る攻撃を半分にする", no: () => "来る攻撃を消す", tw: () => "次の札が2回はたらく", fr: () => "この番、手札が全部0気", ret: (n) => `受けきれば攻${n}`, st: (n) => `相手は次の番、札が${n}枚少ない`, pwg: (n) => `毎番、盾${n}`, pwi: (n) => `毎番、怒り+${n}`, pwd: (n) => `毎番、札を${n}枚多く引く`, pwp: (n) => `毎番、毒${n}`, pwt: (n) => `攻撃を受けるたび攻${n}`, x: () => "使い切り" };
 export const tell = (L) => L.map(([k, n, h]) => TELL[k](n, h));
-export const WORD = { ikari: "怒り: 攻撃1発ごとに、その数だけ強くなる", doku: "毒: 番のおわりに、その数だけ命がへる。毎番1ずつ弱まる", tate: "盾: 来る攻撃をその数だけ止める。番のおわりに消える" };
+// その札や護符が、いまの山札のどの札とかみ合うか。戻り値は [相手の名, わけ] か null。札をえらぶ時の目印に使う
+const SRC = {
+  i: (q) => q.ops.some(([k]) => k === "i" || k === "pwi"), p: (q) => q.ops.some(([k, n]) => (k === "p" && n > 1) || k === "pwp"), g: (q) => q.ops.some(([k, n]) => (k === "g" && n > 8) || k === "pwg") || q.id === "honetate",
+  z: (q) => (!q.cost && !q.ops.some(([k]) => k === "x")) || q.ops.some(([k, n]) => k === "pwd" || (k === "d" && n > 1)),
+}, PAY = {
+  i: (q) => q.ops.some(([k, , h]) => k === "ix" || (k === "a" && h > 3)), p: (q) => q.ops.some(([k]) => k === "px" || k === "ap"), g: (q) => q.ops.some(([k, n]) => k === "as" || k === "gx" || (k === "ret" && n > 7)), z: (q) => q.ops.some(([k]) => k === "ac" || k === "tw"),
+}, WHY = { i: "怒りは、1発ごとに乗る", p: "毒をためるほど、効く", g: "盾が多いほど、強い", z: "札をたくさん使うほど、強い" };
+const OWN = { oni: "i", kumo: "p", mukuro: "g", kitsune: "z" }; // リーダーの持ち味も、1枚ぶんに数える
+export function fit(D, id, cls) {
+  const q = CARDS[id], L = [...new Set(D.map((c) => c.id))].map((k) => CARDS[k]).filter((c) => c.id !== id), pick = (f) => L.filter(f).sort((a, b) => "snrg".indexOf(b.r) - "snrg".indexOf(a.r))[0];
+  for (const k in PAY) { if (PAY[k](q) && D.filter((c) => SRC[k](CARDS[c.id])).length + (OWN[cls] === k) > 2) { const o = pick(SRC[k]); if (o) return [o.name, WHY[k]]; } if (SRC[k](q)) { const o = pick((c) => PAY[k](c) && !SRC[k](c)); if (o) return [o.name, WHY[k]]; } } return null;
+}
+const CHARMS = { hiuchi: [(q) => PAY.i(q), 1], tsubo: [(q) => PAY.p(q), 1], kote: [(q) => q.ops.some(([k]) => k === "g"), 5], toishi: [(q) => q.ops.some(([k, , h]) => k === "a" && h > 2), 2], men: [(q) => q.ops.some(([k, , h]) => k === "a" && h > 1), 3], shita: [(q) => q.ops.some(([k]) => k === "p"), 4], juzu: [(q) => SRC.z(q), 4], kagami: [(q) => SRC.g(q), 3], keppan: [(q) => q.ops.some(([k]) => k === "b"), 1], kasa: [(q) => !q.cost && q.ops.some(([k]) => k === "a"), 2], bokuto: [(q) => q.id === "kiru" || q.id === "mamoru", 5] };
+export function suits(D, id) { const [f, n] = CHARMS[id] || []; if (!f) return null; const L = D.map((c) => CARDS[c.id]).filter(f); return L.length >= n ? [L.sort((a, b) => "snrg".indexOf(b.r) - "snrg".indexOf(a.r))[0].name, `合う札が${L.length}枚ある`] : null; }
+export const WORD = { ikari: "怒り: 攻撃1発ごとに、その数だけ強くなる", doku: "毒: 番のおわりに、その数だけ命がへる。毎番1ずつ弱まる", tate: "盾: 来る攻撃をその数だけ止める。番のおわりに消える", inc: "この番のおわりに当たる攻撃。盾の数だけ防げる", next: "次の番のおわりに当たる攻撃。まだ防ぐ時間がある", ret: "返し: この番の攻撃を受けきれば、その数の攻撃を返す", tw: "次の札が2回はたらく", free: "この番、手札が全部0気で使える", g: "構え: 毎番のはじめに、盾がその数だけ出る", i: "構え: 毎番のはじめに、怒りがその数だけふえる", d: "構え: 毎番、札をその枚数だけ多く引く", p: "構え: 毎番のはじめに、相手へ毒を与える", t: "構え: 攻撃を受けるたび、その数の攻撃を返す" };
 
 // 画面が持っている情報だけで同じ計算をするための写し。札に出す数や、使ったあとの見こみに使う
 export const mock = (v, hand) => { const d = Object.create(Duel.prototype); Object.assign(d, { r: () => 0.5, turn: v.turn, over: -1, need: v.need, sd: v.sd.map((x, i) => ({ ...x, pw: { ...x.pw }, hand: i ? [] : hand.map((c) => ({ ...c })), deck: [], disc: [] })) }); return d; };
