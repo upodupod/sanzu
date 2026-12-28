@@ -20,7 +20,7 @@ const GAMES = [
   { id: "tama", el: "play", name: "魂撃ち", desc: "動き回って撃ち合う。1戦ごとに強くなる。" },
   { id: "kenka", el: "play", name: "喧嘩札", max: 2, unit: "勝", top: 5, desc: "攻めと守りの札で殴り合う。山札を育てて勝つ。" },
   { id: "hajiki", el: "play", name: "奈落はじき", desc: "引っぱって飛ばし、相手を奈落へ突き落とす。" },
-  { id: "wana", el: "play", name: "罠の道", desc: "全員で罠を置いた道を、いっせいに走りぬける。" },
+  { id: "wana", el: "play", name: "罠の道", desc: "みんなで罠だらけにした道を走りぬける。" },
   { id: "kage", el: "play", name: "影踏み", desc: "線で囲んで土地を奪い合う。100秒勝負。" },
   { id: "doku", el: "doku", name: "毒杯", desc: "札で嘘をつき、見抜き合う。負けたら杯を飲む。" },
 ];
@@ -75,9 +75,9 @@ function connect(c) {
   s.onmessage = (e) => { if (ws === s) on(JSON.parse(e.data)); };
   s.onclose = (e) => {
     if (ws !== s) return;
-    if (e.code === 4000) return home("この部屋は、もう4人そろっています");
+    if (e.code === 4000) return home("もう4人そろっています");
     if (e.code === 4002) return home("いま遊んでいる最中です。終わったら入れます");
-    if (e.code === 4001) return home("別の画面で開いたので、こちらは閉じました");
+    if (e.code === 4001) return home("別の画面で開きました");
     if (!code) return;
     if (screen === "home" && ++tries > 3) return home("つながりませんでした。もう一度押してください");
     veil("つなぎ直しています", true); setTimeout(() => code && ws === s && connect(code), 900);
@@ -116,7 +116,7 @@ function render() {
   seg("stage", [["rand", "ランダム"], ...Object.entries(STAGES).map(([k, s]) => [k, s.name])], room.stage); seg("size", SIZES.map((s, k) => [k, s.name]), room.size); seg("wit", [[0, "弱い"], [1, "ふつう"], [2, "強い"]], room.wit);
   // 2対2: 相棒を名前で選ぶ。だれの画面でも、自分の相棒が選ばれて見える(duo は先頭の人の相棒の席。席の番号どうしの排他的論理和で組が決まる)
   if (n === 4) seg("duo", [[0, "なし"], ...room.players.flatMap((p, i) => (i === room.you ? [] : [[i ^ room.you, p.name]]))], room.duo);
-  const over = q.max && people > q.max; $("start").disabled = n < 2 || over; $("start").textContent = over ? `このゲームは${q.max}人まで` : n < 2 ? "友達を呼ぶか、CPUを入れる" : "戦う";
+  const over = q.max && people > q.max; $("start").disabled = n < 2 || over; $("start").textContent = over ? `${q.max}人まで遊べます` : n < 2 ? "友達を呼ぶか、CPUを入れる" : "戦う";
 }
 function seg(key, L, now) { $(key).replaceChildren(...L.map(([v, s]) => { const b = Object.assign(document.createElement("button"), { type: "button", textContent: s }); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", v === now); b.onclick = () => { snd.wake(); snd.tick(); send({ t: "set", [key]: v }); }; return b; })); }
 for (const [k, d] of [["less", -1], ["more", 1]]) $(k).onclick = () => { snd.wake(); snd.tick(); send({ t: "set", d, game: pick }); };
@@ -132,7 +132,7 @@ let end = null, champ = null, was = 0;
 function hail(q) { champ = new Champion({ ...q, lead: { id: q.id, ...LEADER[q.id] } }); was = 0; $("champ").hidden = false; requestAnimationFrame(cheer); }
 function cheer(t) { const c = $("champ"); if (!champ || $("result").hidden) { champ = null; c.hidden = true; return; } requestAnimationFrame(cheer); const d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight, dt = Math.min(0.05, was ? (t - was) / 1000 : 0); was = t; tempo(dt); if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); champ.draw(g, w, h, dt); }
 // 勝って新しい色が使えるようになったら、結果の上で見せる
-function gain(k) { const d = $("gain"); d.hidden = !k; if (!k) return; d.replaceChildren(...Object.keys(SKIN).map((id) => faceNode(look(id, k), 52, 48, 0.72, SKIN[id][k].col)), Object.assign(document.createElement("b"), { textContent: "色違い 解放!" }), Object.assign(document.createElement("small"), { textContent: NEED[k + 1] ? `つぎは、あと${NEED[k + 1] - wins()}勝` : "全部そろった" })); snd.sfx("gold", { at: 1.1 }); }
+function gain(k) { const d = $("gain"); d.hidden = !k; if (!k) return; d.replaceChildren(...Object.keys(SKIN).map((id) => faceNode(look(id, k), 52, 48, 0.72, SKIN[id][k].col)), Object.assign(document.createElement("b"), { textContent: "色違い 解放!" }), Object.assign(document.createElement("small"), { textContent: NEED[k + 1] ? `つぎまで あと${NEED[k + 1] - wins()}勝` : "全部そろった" })); snd.sfx("gold", { at: 1.1 }); }
 // 使ったリーダーの段位。棒がのび、上がったら昇格の印
 function deed(L) {
   const d = $("deed"); d.hidden = !L; if (!L) return; const [a, b] = L, up = b.g > a.g, lo = GRADE[b.g][1], hi = GRADE[b.g + 1]?.[1], k = hi ? (b.x - lo) / (hi - lo) : 1, el = (t, s, c = "") => Object.assign(document.createElement(t), { textContent: s, className: c }); d.className = up ? "up" : "";
@@ -172,6 +172,7 @@ $("invite").onclick = async () => {
   setTimeout(() => (b.textContent = "仲間を呼ぶ"), 2500);
 };
 addEventListener("pointerdown", () => snd.wake(), { passive: true });
+for (const k of ["play", "doku"]) $(k).addEventListener("contextmenu", (e) => e.preventDefault()); // 長押しで端末のメニューを出さない
 document.addEventListener("visibilitychange", () => { if (!document.hidden && inGame()) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); });
 if (/^(localhost|127\.)/.test(location.hostname)) { window.__mods = mods; window.__room = () => { room = { ...room, seat: 0, cast: [{ name: "あかり" }, { name: "亡者・壱" }, { name: "さくらこ" }, { name: "ゆうと" }] }; screen = "play"; }; }
 mode(); show("home");

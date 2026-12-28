@@ -7,7 +7,7 @@ import { apart } from "../public/skin.js";
 const GOLD = 3, PICK = 20, CHOOSE = 30, KINDS = Object.keys(CLASS), PLACES = Object.keys(STAGES);
 const LONG = 0.3; // 6戦目から1戦ごとに増える体力の割合。力が重なっても一瞬で終わらないように
 // 人数で変わる有利不利を、命と攻撃の量でならす。大勢だと、近づいて戦う骸は囲まれ、まとめて当てる羅刹は得をする
-const CROWD = { 2: { bomb: 1.15, kama: 0.875, gun: 1.055, rei: 1.02, ten: 1.045 }, 3: { kama: 1.07, gun: 1.05, rei: 0.975, bomb: 0.94, ten: 1.05 }, 4: { kama: 1.01, gun: 1.05, rei: 0.99, bomb: 0.99, ten: 1.07 }, duo: { kama: 0.665, gun: 1.12, bomb: 1.21, rei: 1.13, ten: 1.03 } };
+const CROWD = { 2: { bomb: 1.165, kama: 0.83, gun: 1.075, rei: 1.04, ten: 1.035 }, 3: { kama: 0.99, gun: 1.065, rei: 0.965, bomb: 0.945, ten: 1.045 }, 4: { kama: 0.955, gun: 1.1, rei: 1.04, bomb: 0.97, ten: 1.085 }, duo: { kama: 0.645, gun: 1.15, bomb: 1.19, rei: 1.17, ten: 1.02 } };
 export class Tama {
   static id = "tama"; static fps = 30;
   wait = 0.1; over = null;
@@ -35,8 +35,11 @@ export class Tama {
     };
     pull((k) => CARDS[k].cls); pull((k) => !CARDS[k].cls); const own = this.r() < 0.6; pull((k) => !!CARDS[k].cls === own); while (out.length < Math.min(3, all.length)) pull(() => true); return this.mix(out);
   }
-  // 金の夜: 自分のリーダーの合体技が、まるごと並ぶ。もう持っているものの代わりには、ふつうの力
-  feast(i) { const c = this.c[i], out = Object.keys(COMBO).filter((k) => COMBO[k].need.some((q) => CARDS[q].cls === this.cls[i]) && !COMBO[k].need.every((q) => c[q])).map((k) => `*${k}`); return this.mix([...out, ...this.deal(i)]).sort((a, b) => (b[0] === "*") - (a[0] === "*")).slice(0, 3); }
+  // 金の夜: 合体技が、まるごと3つ並ぶ。自分のリーダーのものが2つ以上。もう持っているものの代わりには、共通の合体技かふつうの力
+  feast(i) {
+    const c = this.c[i], left = (ok) => this.mix(Object.keys(COMBO).filter((k) => !COMBO[k].need.every((q) => c[q]) && ok(COMBO[k].need.map((q) => CARDS[q].cls)))).map((k) => `*${k}`), own = left((L) => L.includes(this.cls[i])), any = left((L) => L.every((q) => !q));
+    return this.mix([...own.slice(0, 2), ...(this.r() < 0.5 ? [...own.slice(2, 3), ...any] : [...any.slice(0, 1), ...own.slice(2)]), ...this.deal(i)].slice(0, 3));
+  }
   input(i, m) {
     const u = this.u[i];
     if (m.t === "cls" && this.ph === "class" && Object.hasOwn(CLASS, m.c)) { this.dan[i] = [1, 2, 3, 4, 5, 6].includes(m.g) ? m.g : 0; const k = [1, 2, 3].includes(m.k) ? m.k : 0; if (this.cls[i] !== m.c || this.skin[i] !== k) { this.cls[i] = m.c; this.skin[i] = k; this.v++; } }

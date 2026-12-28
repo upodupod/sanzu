@@ -4,13 +4,13 @@ export const GOAL = 5, R0 = 0.5, VMAX = 17.5, DRAG = 15, WEAK = 0.12, LIMIT = 5,
 export const SIZE = (n) => (n > 2 ? { w: 11, h: 16 } : { w: 9, h: 13 });
 // 名前がそのまま説明になるようにする。max は重ねられる枚数
 export const CARDS = Object.fromEntries(Object.entries({
-  haya: ["強くはじける", 3], omo: ["重くなる", 3], baku: ["ぶつかると爆発", 3], bun: ["分身が出る", 3], kori: ["通った床が凍る", 2], hiki: ["止まると引き寄せる", 2], doka: ["割った髑髏が爆発", 3], kabe: ["ふちではね返る", 2],
-  tsugi: ["当てると次へ飛ぶ", 3], ana: ["強く当てると床に穴", 2], toge: ["当てられると反撃", 2], iwa: ["動かない番は岩になる", 1], futo: ["髑髏でもっと大きくなる", 2], mi: ["一度だけ戻ってくる", 1], tama: ["止まると弾をまく", 3],
+  haya: ["強くはじける", 3], omo: ["重くなる", 3], baku: ["体当たりが爆発", 3], bun: ["分身が出る", 3], kori: ["通った床が凍る", 2], hiki: ["止まって引き寄せる", 2], doka: ["割った髑髏が爆発", 3], kabe: ["ふちではね返る", 2],
+  tsugi: ["当てた勢いで次へ飛ぶ", 3], ana: ["強打で床に穴", 2], toge: ["当てられて反撃", 2], iwa: ["動かない番に岩になる", 1], futo: ["髑髏でもっと大きくなる", 2], mi: ["一度だけ戻ってくる", 1], tama: ["止まって弾をまく", 3],
 }).map(([k, [name, max]]) => [k, { name, max }]));
 export const COMBO = {
   rensa: { need: ["bun", "baku"], name: "連鎖爆発", text: "分身も爆発する" }, kuro: { need: ["hiki", "baku"], name: "黒い穴", text: "引き寄せたあと大爆発" }, giri: { need: ["doka", "tsugi"], name: "百人斬り", text: "髑髏にも次々に飛ぶ" },
-  inseki: { need: ["omo", "ana"], name: "隕石", text: "床の穴がとても大きい" }, usu: { need: ["kori", "ana"], name: "薄氷", text: "穴があくと、凍った床も落ちる" }, fudo: { need: ["iwa", "toge"], name: "不動", text: "岩のとき、3倍ではね返す" },
-  senju: { need: ["tama", "bun"], name: "千手", text: "分身も弾をまく" }, abare: { need: ["kabe", "haya"], name: "暴れ玉", text: "ふちで何度でもはね返る" }, michi: { need: ["mi", "hiki"], name: "道連れ", text: "落ちるとき、近くの相手を引きずる" },
+  inseki: { need: ["omo", "ana"], name: "隕石", text: "床の穴がとても大きい" }, usu: { need: ["kori", "ana"], name: "薄氷", text: "凍った床ごと落ちる" }, fudo: { need: ["iwa", "toge"], name: "不動", text: "岩のはね返しが3倍" },
+  senju: { need: ["tama", "bun"], name: "千手", text: "分身も弾をまく" }, abare: { need: ["kabe", "haya"], name: "暴れ玉", text: "ふちで何度でもはね返る" }, michi: { need: ["mi", "hiki"], name: "道連れ", text: "近くの相手を道連れに落ちる" },
 };
 export function stats(c) {
   const n = (k) => c[k] || 0, s = { ...Object.fromEntries(Object.keys(CARDS).map((k) => [k, n(k)])) }; for (const k of made(COMBO, c)) s[k] = 1;

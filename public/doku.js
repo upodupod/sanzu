@@ -34,7 +34,7 @@ export function doku(io) {
     $("dkSuit").innerHTML = `${face(m.table)}<div><small>この回に出せる札</small><b>${S}<i>と</i>狐</b></div>`;
     $("pile").innerHTML = back.repeat(Math.min(12, m.pile)); [...$("pile").children].forEach((c, i) => (c.style.transform = `rotate(${((i * 47) % 70) - 35}deg) translate(${((i * 31) % 30) - 15}px,${((i * 17) % 16) - 8}px)`));
     $("dkLog").replaceChildren(...(m.last ? [h("b", "", `${who(m.last.by)}「${S}を${m.last.n}枚」`)] : [h("b", "", m.ph === "play" ? "まだだれも出していない" : "")]));
-    $("dkTurn").textContent = !mine.alive ? "あなたは毒で死んだ" : my ? (m.must ? "もう出せる人がいない。見抜くしかない" : m.last ? "札を出すか、嘘を見抜くか" : "札を1〜3枚えらんで出す") : m.ph === "play" ? `${names[m.turn]}が考えている` : "";
+    $("dkTurn").textContent = !mine.alive ? "あなたは毒で死んだ" : my ? (m.must ? "もう出せる人がいない。見抜け" : m.last ? "札を出すか、嘘を見抜くか" : "札を1〜3枚えらんで出す") : m.ph === "play" ? `${names[m.turn]}が考えている` : "";
     $("dkTime").textContent = m.ph === "play" && m.left <= 10 ? m.left : ""; if (my && m.left <= 5 && m.left !== beats) { beats = m.left; snd.tick(); }
     const key = JSON.stringify(m.hand); if (key !== handKey) { handKey = key; sel = new Set(); }
     $("hand").replaceChildren(...m.hand.map((s, i) => { const b = h("button"); b.type = "button"; b.innerHTML = face(s); b.setAttribute("aria-pressed", sel.has(i)); b.setAttribute("aria-label", SUIT[s]); b.onclick = () => { if (sel.has(i)) sel.delete(i); else if (sel.size < 3) sel.add(i); snd.card(); draw(); }; return b; }));
@@ -46,7 +46,7 @@ export function doku(io) {
   function act(S) {
     const el = $("act"), k = [m.ph, m.loser, m.cup, m.table].join(); el.hidden = m.ph === "play"; if (el.hidden) { phase = ""; return; }
     if (m.ph === "drink") { const t = el.querySelector(".left"); if (t) t.textContent = m.left; } if (k === phase) return; phase = k; const L = m.loser, p = m.p[L], put = (...a) => el.replaceChildren(...a); el.style.setProperty("--c", m.ph === "deal" ? "var(--bone)" : SOUL[L]); el.className = `veil even hit ${m.ph}`;
-    if (m.ph === "deal") { const c = h("div", "big"); c.innerHTML = face(m.table); put(c, h("b", "s", `「${S}」と言って札を出す`), h("p", "", "ちがう札をまぜてもいい。\nばれなければ。\n狐は、いつでも本物になる。")); }
+    if (m.ph === "deal") { const c = h("div", "big"); c.innerHTML = face(m.table); put(c, h("b", "s", `「${S}」と言って札を出す`), h("p", "", "ちがう札をまぜてもいい。\nばれなければ。\n狐だけ何にでも化ける。")); }
     if (m.ph === "show") { const c = h("div", "flip"); c.innerHTML = m.show.cards.map(face).join(""); const v = h("b", "s late", m.show.lie ? "嘘だった" : "本当だった"); put(h("p", "", `${who(m.show.who)}「嘘だ」`), c, v, h("p", "late", `${who(L)}が飲む`)); setTimeout(() => m?.ph === "show" && (m.show.lie ? snd.slay() : snd.thud()), 1300); }
     if (m.ph === "drink" || m.ph === "sip") {
       const g = h("div", "six"); for (let n = 0; n < 6; n++) { const b = h("button", m.cup === n ? "now" : m.cup !== null && m.cup !== undefined ? "off" : ""); b.type = "button"; const used = p.drunk.includes(n) && m.cup !== n; b.innerHTML = cup(used ? "gone" : ""); b.disabled = used || L !== me || m.ph !== "drink"; b.setAttribute("aria-label", `杯${n + 1}`); b.onclick = () => io.send({ t: "cup", n }); g.append(b); }

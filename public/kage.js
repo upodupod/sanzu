@@ -51,7 +51,7 @@ export function kage(io) {
     const m = 84, mx = w - m - 12, my = 12; g.fillStyle = INK; g.fillRect(mx - 5, my - 5, m + 10, m + 10); g.fillStyle = "#fff"; g.fillRect(mx - 3, my - 3, m + 6, m + 6); g.imageSmoothingEnabled = false; g.drawImage(map, mx, my, m, m); g.imageSmoothingEnabled = true;
     pos.forEach((p, i) => { if (!p) return; g.fillStyle = i === me ? "#fff" : SOUL[i]; g.beginPath(); g.arc(mx + (p.x / N) * m, my + (p.y / N) * m, i === me ? 3.4 : 3, 0, 7); g.fill(); g.strokeStyle = "#0b0507"; g.stroke(); });
     if (!over && last) hud();
-    if (t0) { const l = (t0 - now) / 1000; if (l > 0) { const n = Math.min(3, Math.ceil(l)); if (n !== beat) { beat = n; snd.tick(); } say(String(n), "指をすべらせて進む\n線で囲んだ土地が、自分のものになる\n途中の線を踏まれると、死ぬ", SOUL[me]); } else { t0 = 0; say(""); snd.go(); } }
+    if (t0) { const l = (t0 - now) / 1000; if (l > 0) { const n = Math.min(3, Math.ceil(l)); if (n !== beat) { beat = n; snd.tick(); } say(String(n), "指をすべらせて進む\n線で囲んだ所が自分の土地\n途中の線を踏まれたら死ぬ", SOUL[me]); } else { t0 = 0; say(""); snd.go(); } }
   }
   function paint(g) { const im = g.createImageData(N, N), c = SOUL.map((s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16))); for (let i = 0; i < A; i++) { const v = own[i] ? c[own[i] - 1] : [31, 24, 38]; im.data.set([...v, 255], i * 4); } g.putImageData(im, 0, 0); }
   return {

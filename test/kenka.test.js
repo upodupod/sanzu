@@ -93,3 +93,6 @@ test("喧嘩札: 合わせ技は、決まった2枚を同じ番に使うと、�
   const [d, e] = play(["otake", "rensen", "otake", "rensen"]); assert.deepEqual(e.map((x) => !!x.wz), [false, true, false, false], "同じ番に2回は起きない"); const next = d.sd[0]; assert.deepEqual(next.wz, [n]); d.land(); d.open(); assert.deepEqual([next.did, next.wz], [[], []], "次の番には、また打てる");
   assert.deepEqual(paired("kiru", ["mamoru"]), []); assert.equal(fit(deck("oni"), "kanabo", "oni")[2], "地獄落とし");
 });
+test("喧嘩札: もらう札は、上限までの好きな枚数。0枚でもよい", () => {
+  for (const [n, want] of [[[], 0], [[2], 1], [[1, 3], 2], [[0, 1, 2, 3, 4], 3], [[1, 1, 9, -1, "x"], 2]]) { const k = new Kenka({ seats: [{}, {}], seed: 4, goal: 3 }); k.input(0, { t: "cls", c: "oni" }); k.input(1, { t: "cls", c: "kumo" }); while (k.ph !== "play") k.tick(0.1); k.d.sd[0].hp = 1; k.d.sd[0].inc = 99; k.shut(0); k.shut(1); while (k.ph !== "grow") k.tick(0.1); const p = k.pl[0], had = p.deck.map((c) => c.u), of = [...p.offer]; assert.equal(p.picks, 3); k.input(0, { t: "take", n }); const got = p.deck.filter((c) => !had.includes(c.u)); assert.equal(got.length, want, JSON.stringify(n)); assert.ok(got.every((c) => of.includes(c.id))); assert.equal(p.st, "boon"); }
+});

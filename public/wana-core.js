@@ -4,16 +4,16 @@ export const W = 10, H = 14, START = 12, GOAL = 10, BODY = 0.25, PACE = 3, AIR =
 export const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 // turn: 向きを変えられる
 export const TRAPS = {
-  ha: { name: "回る刃", text: "とべばよけられる" }, noko: { name: "のこぎり", text: "行ったり来たりする", turn: 1 }, ya: { name: "矢", text: "くり返し飛んでくる", turn: 1 }, hi: { name: "火柱", text: "ときどき噴き出す。とんでもだめ" }, iwa: { name: "転がる岩", text: "はしまで転がる。とんでもだめ", turn: 1 }, ana: { name: "穴", text: "とんで越える", turn: 1 },
-  kuzu: { name: "くずれる床", text: "乗ると、まとめて落ちる" }, kori: { name: "氷の床", text: "すべって止まれない" }, kaze: { name: "大風", text: "風下へ流される", turn: 1 }, te: { name: "亡者の手", text: "足が遅くなる" }, tama: { name: "追う火の玉", text: "近い人を追う。とべばよけられる" }, kowa: { name: "罠をこわす", text: "まわりの罠を消す" },
+  ha: { name: "回る刃", text: "とんでよける" }, noko: { name: "のこぎり", text: "行ったり来たりする", turn: 1 }, ya: { name: "矢", text: "くり返し飛んでくる", turn: 1 }, hi: { name: "火柱", text: "ときどき噴き出す。とんでもだめ" }, iwa: { name: "転がる岩", text: "はしまで転がる。とんでもだめ", turn: 1 }, ana: { name: "穴", text: "とんで越える", turn: 1 },
+  kuzu: { name: "くずれる床", text: "乗った床がまとめて落ちる" }, kori: { name: "氷の床", text: "すべって止まれない" }, kaze: { name: "大風", text: "風下へ流される", turn: 1 }, te: { name: "亡者の手", text: "足が遅くなる" }, tama: { name: "追う火の玉", text: "近い人を追う。とんでよける" }, kowa: { name: "罠をこわす", text: "まわりの罠を消す" },
 };
 export const CARDS = Object.fromEntries(Object.entries({
-  hashi: ["足が速い", 3], nidan: ["空中でもう一度とべる", 2], haba: ["長くとべる", 2], mi: ["一度だけ身代わり", 2], chi: ["体が小さくなる", 2], hayade: ["先に走り出せる", 2], ashi: ["走ったあとが燃える", 3], ushi: ["ぶつかると突き飛ばす", 2], shi: ["死ぬとまわりも道連れ", 2],
+  hashi: ["足が速い", 3], nidan: ["空中でもう一度とべる", 2], haba: ["長くとべる", 2], mi: ["一度だけ身代わり", 2], chi: ["体が小さくなる", 2], hayade: ["先に走り出せる", 2], ashi: ["走ったあとが燃える", 3], ushi: ["体当たりで突き飛ばす", 2], shi: ["死に際にまわりも道連れ", 2],
   dekai: ["自分の罠が大きい", 3], hayai: ["自分の罠が速い", 3], kiku: ["自分の罠が効かない", 1], futa: ["置ける罠が1つ増える", 1], fue: ["倒した罠が増える", 2],
 }).map(([k, [name, max]]) => [k, { name, max }]));
 export const COMBO = {
   tengu: { need: ["nidan", "haba"], name: "天狗", text: "空中で何度でもとべる" }, kasha: { need: ["hashi", "ashi"], name: "火車", text: "燃えるあとが2倍の幅" }, bai: { need: ["dekai", "hayai"], name: "倍々地獄", text: "自分の罠の刃や矢が2倍" }, shi2: { need: ["kiku", "futa"], name: "罠師", text: "自分の罠のそばで速く走る" },
-  baku: { need: ["mi", "shi"], name: "身代わり爆弾", text: "身代わりになると爆発" }, kage: { need: ["chi", "hayade"], name: "影走り", text: "走り出して3秒は無敵" }, bousou: { need: ["ushi", "hashi"], name: "暴れ牛", text: "突き飛ばす力が2倍" }, zou: { need: ["fue", "dekai"], name: "増殖", text: "倒した罠が一気に3つ増える" },
+  baku: { need: ["mi", "shi"], name: "身代わり爆弾", text: "身代わりが爆発" }, kage: { need: ["chi", "hayade"], name: "影走り", text: "走り出して3秒は無敵" }, bousou: { need: ["ushi", "hashi"], name: "暴れ牛", text: "突き飛ばす力が2倍" }, zou: { need: ["fue", "dekai"], name: "増殖", text: "倒した罠が一気に3つ増える" },
 };
 export function stats(c) { const n = (k) => c[k] || 0, s = Object.fromEntries(Object.keys(CARDS).map((k) => [k, n(k)])); for (const k of made(COMBO, c)) s[k] = 1; s.v = PACE + 0.45 * n("hashi"); s.air = AIR + 0.13 * n("haba"); s.hops = s.tengu ? 9 : n("nidan"); s.r = BODY * 0.72 ** n("chi"); s.big = 1 + 0.35 * n("dekai"); s.fast = 1 + 0.35 * n("hayai"); return s; }
 const hyp = Math.hypot, mod = (a, b) => ((a % b) + b) % b;
@@ -42,7 +42,7 @@ export class World {
   cell(x, y) { return Math.max(0, Math.min(H - 1, Math.floor(y))) * W + Math.max(0, Math.min(W - 1, Math.floor(x))); }
   hole(c) { return !this.fl[c] || this.broke.get(c) <= 0; }
   mine(t, i) { return t.by === i && this.st[i]?.kiku; }
-  // 触れると死ぬものの形。low はとべばよけられる
+  // 触れると死ぬものの形。low はとんでよける
   shapes(t, time) {
     const s = this.st[t.by] || NONE, u = time * s.fast + t.ph * 9, x = t.x + 0.5, y = t.y + 0.5, [dx, dy] = DIR[t.d], two = s.bai ? 2 : 1, L = [];
     if (t.k === "ha") { const R = 1.75 * s.big, a = u * 2.1; for (let n = 0; n < 2 * two; n++) { const q = a + (n * Math.PI) / two; L.push({ x, y, x2: x + Math.cos(q) * R, y2: y + Math.sin(q) * R, r: 0.13, low: 1 }); } }

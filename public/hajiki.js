@@ -40,7 +40,7 @@ export class Demo {
 
 export function hajiki(io) {
   let me, names, r, F, sk, last, st, fx, rings, sinks, lights, pull, sent, t, l, z, over, beat, view, floor, cl, orb, combo, seen, gone, once, fast;
-  const smooth = new Smooth(30, 60), ui = new Picker({ cards: CARDS, combo: COMBO, miss: "落とせなかったので", demo: (c, add, big) => new Demo(c, add, SOUL[me], big) });
+  const smooth = new Smooth(30, 60), ui = new Picker({ cards: CARDS, combo: COMBO, miss: "撃破なし。", demo: (c, add, big) => new Demo(c, add, SOUL[me], big) });
   const lim = () => stats(r.c[me]), where = (i) => (last ? [last[i][0], last[i][1]] : [0, 0]);
   function touch(k, x, y) {
     if (r.ph !== "aim" || !last?.[me][4]) return (pull = null); if (k === "down") return void (pull = { x, y, dx: 0, dy: 0 }); if (!pull) return;
@@ -87,8 +87,8 @@ export function hajiki(io) {
     snap(m) {
       if (m.r) round(m.r); l = m.l; z = m.z; if (r.ph === "pick") { last = m.p; if (m.offer) { ui.show(r.n, SOUL[me], r.c[me], m, (n) => io.send({ t: "pick", n })); const n = Math.ceil(l); if (n <= 5 && n !== beat && m.picks) { beat = n; snd.tick(); } } return hud(); }
       if (m.f) { F = { ...m.f, v: (F?.v || 0) + 1 }; sk = m.f.s; } last = m.p; smooth.push(m.k, m.p); cl = (m.c || []).map(([x, y, r, own]) => ({ x, y, r, own })); orb = (m.o || []).map(([x, y, own]) => ({ x, y, own })); for (const e of m.e || []) hear(e);
-      if (r.ph === "ready") { const n = Math.ceil(l), k = r.king; if (n !== beat) { beat = n; snd.tick(); } if (r.n > 1) words(); say("", [k < 0 ? (r.n === 1 ? `先に${r.goal}点取った人の勝ち\n落とすと1点、最後まで残ると1点` : "") : k === me ? "あなたは賞金首。ねらわれる" : `${names[k]}は賞金首。落とすと2点`].join("\n"), k >= 0 ? GOLD : ""); }
-      else if (r.ph === "aim") { const n = Math.ceil(l); if (n <= 3 && n !== beat && !r.set[me]) { beat = n; snd.tick(); } say("", !last[me][4] ? "" : !once ? "引っぱって、はなす\n全員が決めたら、一斉に飛ぶ" : r.turn === 1 && r.n === 1 && !sent && !pull ? "髑髏を割るほど、大きく重くなる" : ""); }
+      if (r.ph === "ready") { const n = Math.ceil(l), k = r.king; if (n !== beat) { beat = n; snd.tick(); } if (r.n > 1) words(); say("", [k < 0 ? (r.n === 1 ? `先に${r.goal}点で勝ち\n落として1点、生き残って1点` : "") : k === me ? "賞金首になった! ねらわれるぞ" : `賞金首 ${names[k]}　落として2点`].join("\n"), k >= 0 ? GOLD : ""); }
+      else if (r.ph === "aim") { const n = Math.ceil(l); if (n <= 3 && n !== beat && !r.set[me]) { beat = n; snd.tick(); } say("", !last[me][4] ? "" : !once ? "引っぱって、はなす\n全員そろって一斉に飛ぶ" : r.turn === 1 && r.n === 1 && !sent && !pull ? "髑髏を割って大きく重くなる" : ""); }
       else if (r.ph === "end" && !over) { const w = r.won, done = r.sc.some((n) => n >= r.goal); say(done ? "決着" : w < 0 ? "相打ち" : w === me ? "生き残った" : `${names[w]}が残った`, "", w < 0 ? "" : SOUL[w]); }
     },
     resume() { smooth.clear(); },

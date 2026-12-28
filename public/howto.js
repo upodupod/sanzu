@@ -32,32 +32,32 @@ const trap = (scene, c = {}, over) => { let d; return (g, t, dt) => { if (!d) { 
 export const HOW = {
   kenka: HOWTO,
   tama: [
-    ["指で動く。\n攻撃は勝手に出る", mock(["gun"], (g, d) => { const a = d.f.p[0].a; finger(g, 6, 6.1, 0, a === null ? 0 : Math.sin(a) * 0.85); })],
-    ["ボタンで必殺技。\n戦ってためると\n光って「奥義」", mock(["kama", "ten", "bomb", "gun", "rei"], (g, d) => { button(g, 8, 6.4, CLASS[d.cls].act, d.T > 1.62 && d.T < 2, A); gem(g, 4.4, 6.4, d.T / 3.7, d.T > 3.92 && d.T < 4.3); }, 6.3)],
-    ["1戦ごとに力1つ\n倒せなければ2つ\n3戦ごとに合体技", (g, t) => { floor(g); for (let i = 0; i < 3; i++) { const on = i === Math.floor(t * 1.1) % 3, y = on ? 1.2 : 1.8; g.fillStyle = on ? "#ee1230" : "#0b0507"; g.beginPath(); g.moveTo(0.8 + i * 3.6 + 0.4, y); g.lineTo(4.2 + i * 3.6, y); g.lineTo(3.8 + i * 3.6, y + 4.8); g.lineTo(0.8 + i * 3.6, y + 4.8); g.fill(); for (let q = 0; q <= i + 1; q++) { const a = i === 1 ? q * 2.1 + t * 3 : 0, d = i === 1 ? 0.85 : 0, x = 2.6 + i * 3.6; wisp(g, x + Math.cos(a) * d, y + 2.4 + (i === 1 ? Math.sin(a) * d : (q - (i + 1) / 2) * 1), 0.36, A, t, i === 1 ? a + 1.57 : 0); } } }],
-    ["倒すと1点\n冠なら2点\n先に{n}点で勝ち", (g, t, dt) => { floor(g); const k = t % 3, hit = k > 1.1; for (const [n, x, c, id] of [[0, 3.2, B, "kumo"], [1, 8.8, Z, "mukuro"]]) { if (!hit || k < 1.22) { g.save(); g.translate(x, 5.4); g.scale(1.9, 1.9); chibi(g, id, { x: 0, y: 0, f: n ? 2.6 : 0.5, col: c, flash: hit ? 1 : 0 }, (an[n] ||= {}), t, dt || 0.016); if (n) crown(g, 0, -2.25, 0.95); g.restore(); } else { g.fillStyle = c; for (let q = 0; q < 14; q++) { const d = (k - 1.2) * (3 + (q % 4)), a = q * 0.9, z = Math.max(0, 0.4 - (k - 1.2) * 0.35); g.beginPath(); g.moveTo(x + Math.cos(a) * d + z, 4.4 + Math.sin(a) * d); g.lineTo(x + Math.cos(a) * d, 4.4 + Math.sin(a) * d + z); g.lineTo(x + Math.cos(a) * d - z, 4.4 + Math.sin(a) * d - z * 0.4); g.fill(); } g.save(); g.scale(0.05, 0.05); text(g, n ? "2点" : "1点", x * 20, 104 - Math.min(1, (k - 1.1) * 2) * 24, 42, n ? "#ffd21f" : "#fff", { al: "center", rim: "#0b0507", w: 0.24 }); g.restore(); } } }],
+    ["指で動く。\n自動で攻撃", mock(["gun"], (g, d) => { const a = d.f.p[0].a; finger(g, 6, 6.1, 0, a === null ? 0 : Math.sin(a) * 0.85); })],
+    ["ボタンで必殺技。\n戦って力をためて\n「奥義」を放つ", mock(["kama", "ten", "bomb", "gun", "rei"], (g, d) => { button(g, 8, 6.4, CLASS[d.cls].act, d.T > 1.62 && d.T < 2, A); gem(g, 4.4, 6.4, d.T / 3.7, d.T > 3.92 && d.T < 4.3); }, 6.3)],
+    ["1戦ごとに力1つ\n撃破ゼロで2つ\n3戦ごとに合体技", (g, t) => { floor(g); for (let i = 0; i < 3; i++) { const on = i === Math.floor(t * 1.1) % 3, y = on ? 1.2 : 1.8; g.fillStyle = on ? "#ee1230" : "#0b0507"; g.beginPath(); g.moveTo(0.8 + i * 3.6 + 0.4, y); g.lineTo(4.2 + i * 3.6, y); g.lineTo(3.8 + i * 3.6, y + 4.8); g.lineTo(0.8 + i * 3.6, y + 4.8); g.fill(); for (let q = 0; q <= i + 1; q++) { const a = i === 1 ? q * 2.1 + t * 3 : 0, d = i === 1 ? 0.85 : 0, x = 2.6 + i * 3.6; wisp(g, x + Math.cos(a) * d, y + 2.4 + (i === 1 ? Math.sin(a) * d : (q - (i + 1) / 2) * 1), 0.36, A, t, i === 1 ? a + 1.57 : 0); } } }],
+    ["撃破で1点\n冠つきで2点\n先に{n}点で勝ち", (g, t, dt) => { floor(g); const k = t % 3, hit = k > 1.1; for (const [n, x, c, id] of [[0, 3.2, B, "kumo"], [1, 8.8, Z, "mukuro"]]) { if (!hit || k < 1.22) { g.save(); g.translate(x, 5.4); g.scale(1.9, 1.9); chibi(g, id, { x: 0, y: 0, f: n ? 2.6 : 0.5, col: c, flash: hit ? 1 : 0 }, (an[n] ||= {}), t, dt || 0.016); if (n) crown(g, 0, -2.25, 0.95); g.restore(); } else { g.fillStyle = c; for (let q = 0; q < 14; q++) { const d = (k - 1.2) * (3 + (q % 4)), a = q * 0.9, z = Math.max(0, 0.4 - (k - 1.2) * 0.35); g.beginPath(); g.moveTo(x + Math.cos(a) * d + z, 4.4 + Math.sin(a) * d); g.lineTo(x + Math.cos(a) * d, 4.4 + Math.sin(a) * d + z); g.lineTo(x + Math.cos(a) * d - z, 4.4 + Math.sin(a) * d - z * 0.4); g.fill(); } g.save(); g.scale(0.05, 0.05); text(g, n ? "2点" : "1点", x * 20, 104 - Math.min(1, (k - 1.1) * 2) * 24, 42, n ? "#ffd21f" : "#fff", { al: "center", rim: "#0b0507", w: 0.24 }); g.restore(); } } }],
   ],
   hajiki: [
-    ["引っぱって、はなす。\n全員が一斉に飛ぶ", flick("haya", { c: {}, pull: 1 })],
-    ["髑髏を割るほど\n大きく、重くなる", flick("futo", { c: { futo: 1 } })],
-    ["床はふちから落ちる。\nひびの上は危ない", flick("ana", { c: {}, crack: 1 })],
-    ["落とすと1点\n残っても1点\n先に{n}点で勝ち", flick("omo", { c: { haya: 1 } })],
+    ["引っぱって放つ。\n全員が一斉に飛ぶ", flick("haya", { c: {}, pull: 1 })],
+    ["髑髏を割って\n大きく重くなる", flick("futo", { c: { futo: 1 } })],
+    ["ふちが崩れる。\nひびの上が危ない", flick("ana", { c: {}, crack: 1 })],
+    ["落として1点\n残って1点\n先に{n}点で勝ち", flick("omo", { c: { haya: 1 } })],
   ],
   wana: [
     ["罠を1つ選んで\n道に置く", trap("put")],
-    ["指で走る。\n穴と刃は、とぶ", trap("solo", {}, (g, d) => button(g, 9.4, 6, "とぶ", d.f.p[0].air > 0.35, A))],
-    ["自分の罠で倒すと\n1点。冠なら2点", trap("foe")],
-    ["1着は2点\n着けば1点\n先に{n}点で勝ち", (g, t) => { floor(g); const k = t % 2.8; const q = g.createLinearGradient(0, 0, 0, 3); q.addColorStop(0, "#ffd21f"); q.addColorStop(1, "rgba(255,210,31,0)"); g.fillStyle = q; g.fillRect(0, 0, 12, 3); g.fillStyle = "#fff3cf"; g.font = "1.3px Fude,sans-serif"; g.textAlign = "center"; g.fillText("出口", 6, 1.5); for (const [x, c, v, s] of [[3.6, A, 3.4, "2点"], [8.4, Z, 2.4, "1点"]]) { const y = Math.max(1.6, 7.2 - k * v); if (y > 1.6) spirit(g, x, y, 2.2, c, t, { dy: -1, run: 1 }); else { g.fillStyle = c; g.font = "1.9px Fude,sans-serif"; g.fillText(s, x, 4.2); } } }],
+    ["指で走る。\n穴と刃をとびこえる", trap("solo", {}, (g, d) => button(g, 9.4, 6, "とぶ", d.f.p[0].air > 0.35, A))],
+    ["自分の罠で1点\n冠つきで2点", trap("foe")],
+    ["1着で2点\n完走で1点\n先に{n}点で勝ち", (g, t) => { floor(g); const k = t % 2.8; const q = g.createLinearGradient(0, 0, 0, 3); q.addColorStop(0, "#ffd21f"); q.addColorStop(1, "rgba(255,210,31,0)"); g.fillStyle = q; g.fillRect(0, 0, 12, 3); g.fillStyle = "#fff3cf"; g.font = "1.3px Fude,sans-serif"; g.textAlign = "center"; g.fillText("出口", 6, 1.5); for (const [x, c, v, s] of [[3.6, A, 3.4, "2点"], [8.4, Z, 2.4, "1点"]]) { const y = Math.max(1.6, 7.2 - k * v); if (y > 1.6) spirit(g, x, y, 2.2, c, t, { dy: -1, run: 1 }); else { g.fillStyle = c; g.font = "1.9px Fude,sans-serif"; g.fillText(s, x, 4.2); } } }],
   ],
   kage: [
     ["指の向きに進み続ける", (g, t) => { floor(g); const a = t * 1.3, x = 6 + Math.cos(a) * 3.4, y = 2.9 + Math.sin(a) * 1.5; spirit(g, x, y, 1.9, A, t, { dx: -Math.sin(a), dy: Math.cos(a), run: 1 }); finger(g, 6, 6.2, -Math.sin(a) * 0.8, Math.cos(a) * 0.8); }],
-    ["線でぐるっと囲むと、自分の土地になる", (g, t) => { floor(g); const k = t % 3.6, p = loop(RING, k * 7.5), end = k > 2.75; land(g, A, 0.75, 1, 4.9, 3, 2.4); if (end) land(g, A, Math.min(0.75, (k - 2.75) * 4), 2.7, 1.7, 7.1, 5.6); else trail(g, RING, p, A); spirit(g, p[0], p[1], 1.8, A, t, { run: 1 }); }],
-    ["相手の線を踏むと倒せる。\n自分の線は踏ませない", (g, t) => { floor(g); const k = t % 3, L = [[1, 2.4], [10, 2.4]], p = loop(L, Math.min(k, 1.75) * 4.6), hit = k > 1.75; if (!hit) trail(g, L, p, Z); else for (let n = 0; n < 9; n++) { g.fillStyle = Z; g.beginPath(); g.arc(p[0] + Math.cos(n * 0.7) * (k - 1.75) * 3, p[1] + Math.sin(n * 0.7) * (k - 1.75) * 3, Math.max(0, 0.4 - (k - 1.75) * 0.4), 0, 7); g.fill(); } if (!hit) spirit(g, p[0], p[1], 1.8, Z, t, { dx: 1, run: 1 }); spirit(g, 4.5, lerp(7, 1.9, k / 1.75), 1.8, A, t, { dy: -1, run: 1 }); }],
+    ["線で囲んだ所が自分の土地", (g, t) => { floor(g); const k = t % 3.6, p = loop(RING, k * 7.5), end = k > 2.75; land(g, A, 0.75, 1, 4.9, 3, 2.4); if (end) land(g, A, Math.min(0.75, (k - 2.75) * 4), 2.7, 1.7, 7.1, 5.6); else trail(g, RING, p, A); spirit(g, p[0], p[1], 1.8, A, t, { run: 1 }); }],
+    ["相手の線を踏め。\n自分の線を守れ", (g, t) => { floor(g); const k = t % 3, L = [[1, 2.4], [10, 2.4]], p = loop(L, Math.min(k, 1.75) * 4.6), hit = k > 1.75; if (!hit) trail(g, L, p, Z); else for (let n = 0; n < 9; n++) { g.fillStyle = Z; g.beginPath(); g.arc(p[0] + Math.cos(n * 0.7) * (k - 1.75) * 3, p[1] + Math.sin(n * 0.7) * (k - 1.75) * 3, Math.max(0, 0.4 - (k - 1.75) * 0.4), 0, 7); g.fill(); } if (!hit) spirit(g, p[0], p[1], 1.8, Z, t, { dx: 1, run: 1 }); spirit(g, 4.5, lerp(7, 1.9, k / 1.75), 1.8, A, t, { dy: -1, run: 1 }); }],
   ],
   doku: [
     ["お題と同じ絵の札を伏せて出す", () => `<span class="ask"><i>お題</i>${face(0)}</span><b></b>${back}${back}`],
-    ["ちがう札を混ぜてもいい。\nあやしければ「嘘だ」", () => `${face(0)}${face(2)}<q>嘘だ</q>`],
-    ["負けたら杯を1つ飲む。\n6つのうち1つが毒", () => `${cup("")}${cup("")}${cup("dead")}${cup("")}${cup("")}${cup("")}`],
+    ["嘘の札も出せる。\nあやしい相手に\n「嘘だ」", () => `${face(0)}${face(2)}<q>嘘だ</q>`],
+    ["負けたら1杯飲む。\n6つのうち1つが毒", () => `${cup("")}${cup("")}${cup("dead")}${cup("")}${cup("")}${cup("")}`],
   ],
 };
 let raf = 0;

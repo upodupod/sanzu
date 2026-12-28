@@ -48,7 +48,7 @@ const icon = (k, col, s) => { const w = new World(new Uint8Array(W * H).fill(1),
 export function wana(io) {
   let me, names, r, st, world, F, ground, last, fx, sinks, rings, fires, ghosts, t, left, q, ang, over, beat, seen, view, hand, more, mine, sel, spot, dir, want, zs, key, icons, ran, moved, pressed, tip;
   const now0 = () => t + (ahead.p ? ahead.late || 0 : 0), ahead = new Ahead((p, dt) => { if (!racing() || now0() < p.from) return; if (want && p.air <= 0) { if (performance.now() - want < 170) leap(); want = 0; } stride(p, dt, world, me); }), smooth = new Smooth(30, 70), racing = () => r?.ph === "ready" || r?.ph === "run";
-  const ui = new Picker({ cards: CARDS, combo: COMBO, miss: "点が取れなかったので", demo: (c, add, big) => new Demo(c, add, SOUL[me], big) });
+  const ui = new Picker({ cards: CARDS, combo: COMBO, miss: "0点。", demo: (c, add, big) => new Demo(c, add, SOUL[me], big) });
   function stick(dx, dy) { let a = null; if (dx !== null) { if (Math.hypot(dx, dy) < 9) return; a = (Math.round((Math.atan2(dy, dx) / 6.28319) * 48) / 48) * 6.28319; } if (a === ang) return; ang = a; if (a !== null) moved = 1; if (ahead.p) ahead.p.a = a; ahead.mark(++q); io.send({ t: "mv", a, q }); }
   const leap = () => { if (!jump(ahead.p)) return false; tip = 1; ahead.mark(++q); io.send({ t: "jump", q }); snd.hop(); navigator.vibrate?.(10); return true; };
   function act() { if (!ahead.p || !racing() || now0() < ahead.p.from) return; if (!leap()) want = performance.now(); } // 着地の直前に押したら、着地と同時にとぶ
@@ -105,12 +105,12 @@ export function wana(io) {
     snap(m) {
       if (m.r) round(m.r); left = m.l; const n = Math.ceil(left);
       if (r.ph === "pick") { last = m.p || last; if (m.offer) { ui.show(r.n, SOUL[me], r.c[me], m, (n) => io.send({ t: "pick", n })); if (n <= 5 && n !== beat && m.picks) { beat = n; snd.tick(); } } return hud(); }
-      if (r.ph === "place") { if (!m.hand) return; const same = JSON.stringify([m.hand, m.more, m.mine]) === JSON.stringify([hand, more, mine]); if (!same) { hand = m.hand; more = m.more; mine = m.mine; if (sel >= hand.length || !hand.length) sel = -1; tray(); } if (n <= 5 && n !== beat && more) { beat = n; snd.tick(); } if (left < 0.4 && more && sel >= 0 && can()) lay(); say("", r.n === 1 && more && !pressed ? "相手をはめる罠を置く\n道をさわると場所が変わる" : ""); return hud(); }
+      if (r.ph === "place") { if (!m.hand) return; const same = JSON.stringify([m.hand, m.more, m.mine]) === JSON.stringify([hand, more, mine]); if (!same) { hand = m.hand; more = m.more; mine = m.mine; if (sel >= hand.length || !hand.length) sel = -1; tray(); } if (n <= 5 && n !== beat && more) { beat = n; snd.tick(); } if (left < 0.4 && more && sel >= 0 && can()) lay(); say("", r.n === 1 && more && !pressed ? "相手をはめる罠を置く\n道をさわって場所を選ぶ" : ""); return hud(); }
       if (!m.p) return; last = m.p; smooth.push(m.k, m.p); if (Math.abs(t - m.s) > 0.12) t = m.s; else t += (m.s - t) * 0.1; if (m.f) { fires = []; for (let i = 0; i < m.f.length; i += 5) { const [x, y, z, by, R] = m.f.slice(i, i + 5); fires.push({ x, y, t: z, by, r: R }); } } ghosts = (m.g || []).map(([x, y, by]) => ({ x, y, by }));
       const B = JSON.stringify(m.b || []); if (B !== shape.b) { shape.b = B; world.broke = new Map(); for (let i = 0; i < (m.b || []).length; i += 2) world.broke.set(m.b[i], m.b[i + 1] ? 1 : -1); shape(); } for (const e of m.e || []) hear(e);
       const p = m.p[me]; if (!p[4]) ahead.reset(null); else { if (!ahead.p || p[8]) { ahead.reset(runner(me, st[me], p[0], p[1])); ahead.p.a = ang; } ahead.fix(p[0], p[1], m.q, m.qk, 30, 1.6); }
-      if (r.ph === "ready") { const k = r.king; if (n !== beat) { beat = n; snd.tick(); } words(); say("", k < 0 ? (r.n === 1 ? "罠をよけて、上の出口へ走る" : "") : k === me ? "あなたは賞金首。ねらわれる" : `${names[k]}は賞金首。倒すと2点`, ""); }
-      else if (r.ph === "run") say("", !p[4] ? "" : !moved && m.s > 0.6 ? "指をすべらせて走る" : r.n === 1 && !tip && m.s > 1.2 && m.s < 6 ? "穴と刃は「とぶ」でこえる" : "");
+      if (r.ph === "ready") { const k = r.king; if (n !== beat) { beat = n; snd.tick(); } words(); say("", k < 0 ? (r.n === 1 ? "罠をよけて、上の出口へ走る" : "") : k === me ? "賞金首になった! ねらわれるぞ" : `賞金首 ${names[k]}　倒して2点`, ""); }
+      else if (r.ph === "run") say("", !p[4] ? "" : !moved && m.s > 0.6 ? "指をすべらせて走る" : r.n === 1 && !tip && m.s > 1.2 && m.s < 6 ? "「とぶ」で穴と刃をこえる" : "");
       else if (r.ph === "end" && !over) { const w = r.won, done = r.sc.some((n) => n >= r.goal); say(done ? "決着" : w < 0 ? "全員、倒れた" : w === me ? "1着" : `${names[w]}が1着`, r.gain.map((n, i) => (n ? `${names[i]}　+${n}点` : "")).filter(Boolean).join("\n"), w < 0 ? "" : SOUL[w]); }
     },
     resume() { ahead.sent.clear(); smooth.clear(); },
