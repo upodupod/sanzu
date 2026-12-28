@@ -1,6 +1,7 @@
 // 対戦の節目の画面: リーダーを選ぶ、並んでにらみ合う、決着、勝者。魂撃ちと喧嘩札で共通
 import { Fighter, face } from "./leaders.js";
 import { SOUL } from "./art.js";
+import { NEED, SKIN, look, put, wear, wins, worn } from "./skin.js";
 import { INK, RED, GOLD, text, slab, star, dark, ease, pop, frame, halftone, blot, stroke } from "./punk.js";
 import * as snd from "./sound.js";
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), TILT = -0.09;
@@ -17,29 +18,35 @@ const seats = (n) => Array.from({ length: n }, (_, i) => i);
 // ---- リーダーを選ぶ ----
 // roster: [{id,name,en,col,role,text,bars:[[名,1〜5]]}] inset: 動く見本を描く関数(なくてもよい)
 export class Select {
-  constructor(o) { Object.assign(this, { t: 0, in: 0, stamp: 9, sent: null, hot: null }, o); this.go(Math.floor(Math.random() * this.roster.length)); }
-  go(n) { this.cur = n; this.in = 0; this.f = new Fighter(this.roster[n].id); }
+  constructor(o) { Object.assign(this, { t: 0, in: 0, stamp: 9, sent: null, hot: null, wins: wins(), skin: worn(), mini: {}, dye: 9, no: 9 }, o); this.go(Math.floor(Math.random() * this.roster.length)); }
+  id(r = this.roster[this.cur]) { return look(r.id, this.skin[r.id]); }
+  go(n) { this.cur = n; this.in = 0; this.f = new Fighter(this.id()); }
+  // 色違いの札。縦にあきがなければ2列にする
+  chips() { const o = this.room >= 176 ? 1 : 2; return [0, 1, 2, 3].map((k) => [12 + (k % o) * 50 - Math.floor(k / o) * 3, 82 + Math.floor(k / o) * 44, 46, 40]); }
+  tint(k) { const { id } = this.roster[this.cur]; if (NEED[k] > this.wins) { this.no = 0; this.want = k; snd.sfx("no"); return; } if ((this.skin[id] || 0) === k) return; this.skin[id] = k; put(this.skin); this.f = new Fighter(this.id()); this.f.act("cast"); this.dye = 0; snd.sfx("pick", { rate: 1.3 }); if (this.sent === id) this.onpick(id, k); }
   tiles(W, H) { const n = this.roster.length, w = (W - 22) / n; return this.roster.map((_, i) => [8 + i * w, H - 162, w - 3, 84]); }
   touch(k, x, y) {
-    if (k !== "down" || !this.s) return true; x /= this.s; y /= this.s; const n = this.tiles(this.W, this.H).findIndex(([a, b, w, h]) => x > a - 2 && x < a + w + 4 && y > b - 8 && y < b + h + 6);
+    if (k !== "down" || !this.s) return true; x /= this.s; y /= this.s; const c = this.chips().findIndex(([a, b, w, h]) => x > a - 3 && x < a + w + 3 && y > b - 2 && y < b + h + 2); if (c >= 0) { this.tint(c); return true; } const n = this.tiles(this.W, this.H).findIndex(([a, b, w, h]) => x > a - 2 && x < a + w + 4 && y > b - 8 && y < b + h + 6);
     if (n >= 0) { if (n !== this.cur) { this.go(n); snd.sfx("pick"); } else if (this.sent !== this.roster[n].id) this.lock(); return true; } if (y > this.H - 74) this.lock(); return true;
   }
-  lock() { const q = this.roster[this.cur]; if (this.sent === q.id) return; this.sent = q.id; this.stamp = 0; this.f.act("ult"); snd.sfx("lock"); navigator.vibrate?.(25); this.onpick(q.id); }
+  lock() { const q = this.roster[this.cur]; if (this.sent === q.id) return; this.sent = q.id; this.stamp = 0; this.f.act("ult"); snd.sfx("lock"); navigator.vibrate?.(25); this.onpick(q.id, this.skin[q.id] || 0); }
   // picks: 席ごとの、決めたリーダー
   draw(g, w, h, dt, { names, me, picks, left }) {
-    this.t += dt; this.in += dt; this.stamp += dt; g.save(); const [W, H, s] = frame(g, w, h); Object.assign(this, { W, H, s }); const q = this.roster[this.cur], t = this.t, k = ease(this.in / 0.22), top = 70, bot = H - 168, mine = this.sent === q.id;
+    this.t += dt; this.in += dt; this.stamp += dt; g.save(); const [W, H, s] = frame(g, w, h); Object.assign(this, { W, H, s }); this.dye += dt; this.no += dt; const q = wear(this.roster[this.cur], this.id()), own = this.roster[this.cur].id, t = this.t, k = ease(this.in / 0.22), top = 70, bot = H - 168, mine = this.sent === own;
     g.fillStyle = INK; g.fillRect(0, 0, W, H); g.save(); g.beginPath(); g.moveTo(0, top + 6); g.lineTo(W, top - 22); g.lineTo(W, bot - 20); g.lineTo(0, bot + 10); g.clip(); den(g, q, 0, 0, W, bot + 20, t, 165); g.globalAlpha = 0.9; g.drawImage(blot(INK, 6), W * 0.18, top - 30, 420, 420); g.globalAlpha = 1; rush(g, W, H, t * 0.5, "rgba(255,255,255,.35)", 9);
     const z = Math.min(1.42, (bot - top) / 285); this.f.draw(g, W * 0.655 + (1 - k) * 150, bot + z * 82, z, true, dt, { cap: 2.4 });
     g.restore();
     // 名前と強み
-    const L = this.wrap(g, q.text, W - 28), Y = bot - 40 - 19 * (L.length - 1), y0 = Y - 72; g.save(); g.translate(-(1 - k) * 120, 0); g.globalAlpha = k; g.save(); g.translate(14, y0 - 6); g.rotate(-0.07); text(g, q.en, 4, q.name.length > 2 ? -50 : -62, 19, GOLD, { rim: INK, w: 0.34 }); text(g, q.name, 0, 0, q.name.length > 2 ? 54 : 66, "#fff", { rim: INK, w: 0.26 }); g.restore();
+    const L = this.wrap(g, q.text, W - 28), Y = bot - 40 - 19 * (L.length - 1), y0 = Y - 72; this.room = y0 - 62 - 82; g.save(); g.translate(-(1 - k) * 120, 0); g.globalAlpha = k; g.save(); g.translate(14, y0 - 6); g.rotate(-0.07); text(g, this.skin[own] ? `${q.en} ${SKIN[own][this.skin[own]].name}` : q.en, 4, q.name.length > 2 ? -50 : -62, 19, GOLD, { rim: INK, w: 0.34 }); text(g, q.name, 0, 0, q.name.length > 2 ? 54 : 66, "#fff", { rim: INK, w: 0.26 }); g.restore();
     q.bars.forEach(([n, v], i) => { const y = y0 + 12 + i * 20; g.font = "15px Fude"; text(g, n, 14, y + 14, 15, "#fff", { rim: INK, w: 0.34 }); for (let j = 0; j < 5; j++) slab(g, 52 + j * 17, y + 2, 13, 12, 5, j < v * ease(this.in / 0.3 - j * 0.12) ? "#fff" : "rgba(11,5,7,.75)"); }); g.restore();
     // 説明の板
     g.fillStyle = INK; g.beginPath(); g.moveTo(0, Y + 8); g.lineTo(W, Y - 8); g.lineTo(W, H); g.lineTo(0, H); g.fill(); g.fillStyle = q.col; g.beginPath(); g.moveTo(0, Y + 4); g.lineTo(W, Y - 12); g.lineTo(W, Y - 7); g.lineTo(0, Y + 11); g.fill();
     slab(g, 12, Y + 14, text(g, q.role, -999, 0, 16, INK) + 18, 24, 5, "#fff"); text(g, q.role, 23, Y + 32, 16, INK); g.font = "700 14px Goth,sans-serif"; g.textAlign = "left"; g.fillStyle = "#fff"; const rx = 23 + g.measureText("").width; L.forEach((l, i) => { g.font = "700 14px Goth,sans-serif"; g.fillStyle = l.startsWith("奥義") ? GOLD : "#fff"; g.fillText(l, i ? 14 : rx + this.rw + 14, Y + 32 + i * 19); });
-    if (this.inset) { g.save(); g.translate(W - 142, top + 14); g.rotate(0.03); g.fillStyle = "#fff"; g.fillRect(-5, -5, 140, 89); this.inset(g, q.id, 0, 0, 130, 79, dt); g.restore(); }
+    if (this.inset) { g.save(); g.translate(W - 142, top + 14); g.rotate(0.03); g.fillStyle = "#fff"; g.fillRect(-5, -5, 140, 89); this.inset(g, own, 0, 0, 130, 79, dt, this.skin[own] || 0); g.restore(); }
+    // 色違い。まだ使えないものは影で見せる
+    const now = this.skin[own] || 0; let made = false; this.chips().forEach(([x, y, ww, hh], i) => { const id = look(own, i), lock = NEED[i] > this.wins, on = i === now, pic = (this.mini[id] ||= made ? null : ((made = true), face(id, 46, 44, 0.86))), z = on && this.dye < 0.2 ? 1.25 - this.dye * 1.25 : 1, sh = lock && this.no < 0.3 && this.want === i ? Math.sin(this.no * 60) * 3 : 0; g.save(); g.translate(x + ww / 2 + sh, y + hh / 2); g.scale(z, z); g.translate(-ww / 2, -hh / 2); slab(g, 3, 3, ww, hh, 7, INK); slab(g, 0, 0, ww, hh, 7, lock ? "#1c1115" : SKIN[own][i].col || q.col); g.save(); slab(g, 0, 0, ww, hh, 7); g.clip(); if (pic) { if (lock) g.globalAlpha = 0.22; g.drawImage(pic, 0, -2, 46, 44); } g.restore(); g.lineWidth = on ? 4 : 2; g.strokeStyle = on ? "#fff" : lock ? "#5b3b44" : INK; slab(g, 0, 0, ww, hh, 7); g.stroke(); if (lock) { text(g, `あと${NEED[i] - this.wins}勝`, ww / 2 + 1, hh / 2 + 5, 13, GOLD, { al: "center", rim: INK, w: 0.34, max: 42 }); } g.restore(); });
     // 下に並ぶ顔
-    const T = this.tiles(W, H); T.forEach(([x, y, ww, hh], i) => { const r = this.roster[i], on = i === this.cur, up = on ? 6 : 0, by = seats(names.length).filter((n) => (n === me ? this.sent : picks[n]) === r.id); g.save(); slab(g, x - 1, y - up, ww, hh + up, 9); g.save(); g.clip(); g.fillStyle = on ? r.col : "#2a191e"; g.fillRect(x - 5, y - up - 5, ww + 22, hh + 20); g.globalAlpha = on ? 1 : 0.62; g.drawImage(face(r.id, 100, 96, 0.92), x + 4 + ww / 2 - 50, y - up - 2 + (hh - 84) / 2, 100, 96); g.globalAlpha = 1; g.fillStyle = "rgba(11,5,7,.78)"; g.fillRect(x - 5, y + hh - 19, ww + 22, 22); g.restore(); g.lineWidth = on ? 4 : 2; g.strokeStyle = on ? "#fff" : "#5b3b44"; slab(g, x - 1, y - up, ww, hh + up, 9); g.stroke(); text(g, r.name, x + ww / 2 - 1, y + hh - 4, 14, "#fff", { al: "center" }); by.forEach((n, j) => { const xx = x + 7 + j * 21; star(g, xx + 8, y - up + 4, 14, 9, INK); star(g, xx + 8, y - up + 4, 11.5, 9, SOUL[n]); text(g, `${n + 1}`, xx + 8, y - up + 9, 14, INK, { al: "center" }); }); g.restore(); });
+    const T = this.tiles(W, H); T.forEach(([x, y, ww, hh], i) => { const r = wear(this.roster[i], this.id(this.roster[i])), raw = this.roster[i].id, on = i === this.cur, up = on ? 6 : 0, by = seats(names.length).filter((n) => (n === me ? this.sent : picks[n]) === raw); g.save(); slab(g, x - 1, y - up, ww, hh + up, 9); g.save(); g.clip(); g.fillStyle = on ? r.col : "#2a191e"; g.fillRect(x - 5, y - up - 5, ww + 22, hh + 20); g.globalAlpha = on ? 1 : 0.62; g.drawImage(face(r.id, 100, 96, 0.92), x + 4 + ww / 2 - 50, y - up - 2 + (hh - 84) / 2, 100, 96); g.globalAlpha = 1; g.fillStyle = "rgba(11,5,7,.78)"; g.fillRect(x - 5, y + hh - 19, ww + 22, 22); g.restore(); g.lineWidth = on ? 4 : 2; g.strokeStyle = on ? "#fff" : "#5b3b44"; slab(g, x - 1, y - up, ww, hh + up, 9); g.stroke(); text(g, r.name, x + ww / 2 - 1, y + hh - 4, 14, "#fff", { al: "center" }); by.forEach((n, j) => { const xx = x + 7 + j * 21; star(g, xx + 8, y - up + 4, 14, 9, INK); star(g, xx + 8, y - up + 4, 11.5, 9, SOUL[n]); text(g, `${n + 1}`, xx + 8, y - up + 9, 14, INK, { al: "center" }); }); g.restore(); });
     // 決定
     const by = H - 68, p = mine ? 0 : Math.sin(t * 5) * 1.5; slab(g, 20, by + 5, W - 42, 52, 12, "#fff"); slab(g, 14 - p, by - p * 0.5, W - 42 + p * 2, 52 + p, 12, mine ? "#33222a" : RED); const wait = names.filter((_, n) => n !== me && !picks[n]).length; text(g, mine ? (wait ? `あと${wait}人。選び直せる` : "はじまる") : "決定", W / 2, by + (mine ? 34 : 38), mine ? 21 : 32, "#fff", { al: "center", rim: INK, w: 0.22 });
     // 上の帯

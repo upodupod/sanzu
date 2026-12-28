@@ -11,6 +11,8 @@ import { Tama } from "../src/tama.js";
 import { CARDS, CLASS, COMBO, STAGES, SIZES, Field, combos, fogAt, pool, ring, stride, vents } from "../public/tama-core.js";
 import { place, spots } from "../src/maps.js";
 import { honor } from "../src/honor.js";
+import { Kenka } from "../src/kenka.js";
+import { NEED, SKIN, apart, dye, kin, look, zone } from "../public/skin.js";
 function play(G, seed, max, n = 3) { const g = Object.assign(new G({ seats: Array.from({ length: n }, () => ({ cpu: true })), seed }), bots[G.id]), dt = 1 / G.fps; let t = 0; const ev = {}; while (!g.over && t < max) { g.drive(dt); g.tick(dt); t += dt; for (let i = 0; i < n; i++) { const f = g.frame(i); if (i === 0) for (const e of f?.e || []) ev[e[0]] = (ev[e[0]] || 0) + 1; } } return { g, t, ev }; }
 const tally = (rs, n = 3) => [...Array(n).keys()].map((i) => rs.filter((r) => r.g.over?.win === i).length).join("/");
 const avg = (rs, f) => Math.round((rs.reduce((a, r) => a + (f(r) || 0), 0) / rs.length) * 10) / 10;
@@ -183,4 +185,11 @@ test("罠の道: 力はどれも効き、合体技もすべて起きる", () => 
 test("罠の道: 罠は走る直前まで本人にしか見えず、放置しても抜けても止まらない", () => {
   const g = new Wana({ seats: [{}, {}, {}], seed: 5 }), k = g.u[0].hand[0]; let put; for (let x = 0; x < WN.W && !put; x++) for (let y = 1; y < WN.START - 1 && !put; y++) if (WN.fits(g.w, k, x, y, 0)) put = [x, y]; g.input(0, { t: "trap", n: 0, x: put[0], y: put[1], d: 0 }); g.tick(1 / 30); const a = g.frame(0), b = g.frame(1); assert.equal(a.mine.length, 1); assert.equal(b.mine.length, 0); assert.ok(!JSON.stringify(b.r?.traps || []).includes(k)); g.input(0, { t: "trap", n: 0, x: 0, y: 0, d: 0 }); assert.equal(g.new.length, 1, "1つしか置けない"); g.input(1, { t: "trap", n: 9, x: "a", y: null }); g.input(1, { t: "mv", a: "x" }); g.input(1, { t: "jump" });
   for (let n = 0; n < 30 * 1500 && !g.over && g.n < 5; n++) g.tick(1 / 30); assert.ok(g.over || g.n >= 5); const h = new Wana({ seats: [{}, {}, {}], seed: 6 }); h.seats[1].away = true; for (let n = 0; n < 30 * 40; n++) h.tick(1 / 30); assert.equal(h.f?.p[1].on ?? false, false); g.traps = []; for (let n = 0; n < 60; n++) g.add({ k: "ya", x: n % WN.W, y: 2 + (n % 9), d: 0, by: 0 }, 3); assert.ok(g.traps.length <= 26);
+});
+test("リーダーの色違い: どの色も絵の色を置きかえ、目や輪郭は変えず、同じ姿は並ばない", () => {
+  for (const id in SKIN) { assert.equal(SKIN[id].length, NEED.length); assert.equal(new Set(SKIN[id].map((s) => s.name)).size, 4); assert.equal(dye(id), null, "もとの色は、置きかえなし"); for (let k = 1; k < 4; k++) { const f = dye(look(id, k)); assert.match(SKIN[id][k].col, /^#[0-9a-f]{6}$/); assert.equal(f("#0c0508", true), "#0c0508", "輪郭"); assert.equal(f("#fff"), "#fff", "目や歯"); assert.equal(kin(look(id, k)), id); } }
+  assert.equal(zone("#e3122b"), "red"); assert.equal(zone("#ffa51f"), "orange"); assert.equal(zone("#5fc9ff"), "cyan"); assert.equal(zone("#b7ff3c"), "lime"); assert.equal(zone("#4a2170"), "purple"); assert.equal(zone("#10263a", true), "navy"); assert.equal(zone("#fff", true), "fur"); assert.match(dye("oni:1")("rgba(227,18,43,.5)"), /^rgba\(\d+,\d+,\d+,0?\.5\)$/);
+  assert.deepEqual(apart(["oni", "oni", "oni", "kumo"], [2, 2, 3, 2]), [2, 3, 0, 2]); assert.deepEqual(apart(["oni", null], [0, 3]), [0, 0]);
+  const g = new Tama({ seats: [{}, {}], seed: 4 }), h = new Kenka({ seats: [{}, {}], seed: 4 }); for (const k of ["1", 9, -1, 1.5, null, "__proto__"]) { g.input(0, { t: "cls", c: "gun", k }); h.input(0, { t: "cls", c: "oni", k }); assert.equal(g.skin[0], 0); assert.equal(h.pl[0].skin, 0); }
+  for (const i of [0, 1]) { g.input(i, { t: "cls", c: "gun", k: 2 }); h.input(i, { t: "cls", c: "oni", k: 2 }); } for (let k = 0; k < 60; k++) { g.tick(1 / 30); h.tick(1 / 10); } assert.deepEqual(g.round().skin, [2, 3]); assert.deepEqual(h.frame(1).r.skin, [3, 2], "自分が先");
 });

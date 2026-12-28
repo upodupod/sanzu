@@ -2,6 +2,7 @@ import { C, KIN, SOUL } from "./art.js";
 import { scene, dress, blot, stroke, halftone, INK, RED } from "./punk.js";
 import { faceNode, tempo } from "./leaders.js";
 import { Champion, poster } from "./arena.js";
+import { NEED, SKIN, look, wins, won } from "./skin.js";
 import { LEADER } from "./kenka-core.js";
 import * as snd from "./sound.js";
 import { kage } from "./kage.js";
@@ -125,10 +126,13 @@ let end = null, champ = null, was = 0;
 // リーダーを選ばないゲームの勝利画面。席のリーダーが出てくる
 function hail(q) { champ = new Champion({ ...q, lead: { id: q.id, ...LEADER[q.id] } }); was = 0; $("champ").hidden = false; requestAnimationFrame(cheer); }
 function cheer(t) { const c = $("champ"); if (!champ || $("result").hidden) { champ = null; c.hidden = true; return; } requestAnimationFrame(cheer); const d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight, dt = Math.min(0.05, was ? (t - was) / 1000 : 0); was = t; tempo(dt); if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); champ.draw(g, w, h, dt); }
+// 勝って新しい色が使えるようになったら、結果の上で見せる
+function gain(k) { const d = $("gain"); d.hidden = !k; if (!k) return; d.replaceChildren(...Object.keys(SKIN).map((id) => faceNode(look(id, k), 52, 48, 0.72, SKIN[id][k].col)), Object.assign(document.createElement("b"), { textContent: "色違い 解放!" }), Object.assign(document.createElement("small"), { textContent: NEED[k + 1] ? `つぎは、あと${NEED[k + 1] - wins()}勝` : "全部そろった" })); snd.sfx("gold", { at: 1.1 }); }
 function result(m) {
   const names = room.cast.map((p) => p.name), you = room.seat; end = { ...m, names }; const mod = mods[now], who = (i) => mod.who?.(m, i) || KIN[i]; if (!mod.who) hail({ id: KIN[m.win], name: names[m.win] }); $("result").hidden = false; $("result").style.setProperty("--c", SOUL[m.win]);
   $("won").textContent = m.win === you ? "勝利" : `${names[m.win]}の勝ち`; setTimeout(() => snd.sfx(m.win === you ? "v_win" : "v_lose"), 500);
   const st = m.stats || [], top = st.map(([, L]) => Math.max(...L)); $("places").replaceChildren(...m.rank.map(({ i, v, sub, title }) => { const li = document.createElement("li"); li.style.setProperty("--c", SOUL[i]); if (i === you) li.className = "me"; { const id = who(i); li.classList.add("led"); const f = faceNode(id, 58, 54, 0.62); f.className = "face"; li.append(f); } for (const [t, s] of [["span", names[i]], ["b", v], ["small", ""]]) li.append(Object.assign(document.createElement(t), { textContent: s })); if (title) li.children[1].replaceChildren(Object.assign(document.createElement("s"), { textContent: names[i] }), Object.assign(document.createElement("em"), { textContent: title })); [sub, names.length < 3 && room.cast[i]?.wins ? `通算${room.cast[i].wins}勝` : "", ...(names.length > 2 ? st.map(([k, L], n) => [`${k.replace("与えた", "").replace("最大の", "")}${L[i]}`, L[i] && L[i] === top[n]]) : [])].filter(Boolean).forEach((s, n) => { const [w, best] = [s].flat(); li.lastChild.append(n ? "　" : "", Object.assign(document.createElement("i"), { textContent: w, className: best ? "best" : "" })); }); return li; }));
+  gain(m.win === you ? won(m.tag) : 0);
   // 2人の戦績は、左右の棒でくらべる。左が自分
   $("vs").hidden = names.length !== 2 || !st.length; if (!$("vs").hidden) $("vs").replaceChildren(...st.map(([k, L]) => { const o = [you, 1 - you], max = Math.max(1, ...L), row = document.createElement("div"); row.append(...o.map((i, n) => { const q = document.createElement("div"); q.className = L[i] >= L[1 - i] && L[i] ? "best" : ""; q.style.setProperty("--c", SOUL[i]); q.style.setProperty("--w", L[i] / max); q.append(Object.assign(document.createElement("b"), { textContent: L[i] }), document.createElement("u")); return q; })); row.insertBefore(Object.assign(document.createElement("p"), { textContent: k }), row.lastChild); return row; }));
 }

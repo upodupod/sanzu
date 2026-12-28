@@ -2,17 +2,18 @@
 import { CARDS, Duel, GOAL, LEADER, RELIC, deck, gain } from "../public/kenka-core.js";
 import { rng } from "./rng.js";
 import { honor, table } from "./honor.js";
+import { apart } from "../public/skin.js";
 export const TURN = 25, HURRY = 9, PICK = 40, GROW = 40, SHOW = 5, LAND = 1.9, VS = 2.2;
 const GROWING = ["card", "boon"], note = () => ({ dmg: 0, big: 0, stop: 0, used: 0, ult: 0, psn: 0, blood: 0, turns: 0, close: 0 });
 export class Kenka {
   static id = "kenka"; static fps = 10; static seats = 2; wait = 0.1; over = null;
-  constructor({ seats, seed, goal = GOAL }) { Object.assign(this, { seats, goal, r: rng(seed), n: 0, k: 0, v: 1, ph: "class", t: PICK, act: [], a: 0 }); this.pl = seats.map(() => ({ cls: null, deck: [], rel: [], wins: 0, dealt: 0, st: "class", yells: 0, hush: 0, log: note() })); }
+  constructor({ seats, seed, goal = GOAL }) { Object.assign(this, { seats, goal, r: rng(seed), n: 0, k: 0, v: 1, ph: "class", t: PICK, act: [], a: 0 }); this.pl = seats.map(() => ({ cls: null, skin: 0, deck: [], rel: [], wins: 0, dealt: 0, st: "class", yells: 0, hush: 0, log: note() })); }
   mix(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   bump() { this.v++; }
-  begin() { const K = Object.keys(LEADER); for (const p of this.pl) { if (!p.cls) { const F = K.filter((k) => !this.pl.some((q) => q.cls === k)); p.cls = F[Math.floor(this.r() * F.length)]; } p.deck = deck(p.cls); } this.duel(); }
+  begin() { const K = Object.keys(LEADER); for (const p of this.pl) { if (!p.cls) { const F = K.filter((k) => !this.pl.some((q) => q.cls === k)); p.cls = F[Math.floor(this.r() * F.length)]; } p.deck = deck(p.cls); } apart(this.pl.map((p) => p.cls), this.pl.map((p) => p.skin)).forEach((k, i) => (this.pl[i].skin = k)); this.duel(); }
   duel() { this.n++; this.gold = this.n % 3 !== 2 && this.r() < 0.35; this.d = new Duel(this.pl, () => this.r(), this.n); this.ph = "vs"; this.t = VS; this.act = []; this.a = 0; for (const p of this.pl) { p.now = note(); p.st = "duel"; p.won = null; p.wt = null; } this.bump(); }
   input(i, m) {
-    const p = this.pl[i]; if (m.t === "cls" && this.ph === "class" && Object.hasOwn(LEADER, m.c)) { p.cls = m.c; return this.bump(); }
+    const p = this.pl[i]; if (m.t === "cls" && this.ph === "class" && Object.hasOwn(LEADER, m.c)) { p.cls = m.c; p.skin = [1, 2, 3].includes(m.k) ? m.k : 0; return this.bump(); }
     if (m.t === "yell") { if (p.hush > this.k || !["vs", "play", "land"].includes(this.ph)) return; p.hush = this.k + 25; p.yells++; return this.bump(); } // 挑発。2.5秒に1回まで
     if (this.ph === "play") { const e = m.t === "use" ? this.d.use(i, m.u | 0) : m.t === "ult" ? this.d.burst(i) : null; if (e) { const q = p.now; e.ult ? q.ult++ : q.used++; for (const [k, n] of e.ev) if (k === "b") q.blood += n; this.act.push({ ...e, c: e.c && { id: e.c.id, up: e.c.up }, n: ++this.a }); if (this.act.length > 14) this.act.shift(); this.bump(); } if (m.t === "done") this.shut(i); return; }
     if (p.st === "card" && m.t === "take") { const L = [...new Set(Array.isArray(m.n) ? m.n.slice(0, SHOW).map((n) => n | 0) : [])].filter((n) => p.offer[n]).slice(0, p.picks); for (const n of L) gain(p.deck, p.offer[n]); this.boons(p); return this.bump(); }
@@ -39,7 +40,7 @@ export class Kenka {
   go() { this.ph = "play"; this.t = TURN + (this.n === 1 ? 20 : 0); this.bump(); }
   best(p) { const w = (c) => ({ g: 9, r: 5, n: 2, s: 1 }[CARDS[c.id].r] || 0) + c.up * 2; return [...p.deck].sort((a, b) => w(b) - w(a)); }
   honors(w) { const L = this.pl.map((p) => p.log), per = (k) => (i) => L[i][k] / Math.max(1, L[i].turns); return honor(2, [["一撃必殺", (i) => L[i].big, 35], ["鉄壁", per("stop"), 7], ["毒の使い手", per("psn"), 3.2], ["奥義の達人", (i) => L[i].ult, 3], ["手数の鬼", per("used"), 3.4], ["土壇場の鬼", (i) => L[i].close, 1], ["命知らず", (i) => L[i].blood, 12], ["猛攻", per("dmg"), 6], ["喧嘩番長", (i) => (i === w ? 1 : 0.9), 1], ["喧嘩屋", () => 1, 1], ["次こそ本気", () => 1, 1]], [w, 1 - w]); }
-  finish(w) { const H = this.honors(w), L = this.pl.map((p) => p.log); this.over = { win: w, rank: [w, 1 - w].map((i) => ({ i, v: `${this.pl[i].wins}勝`, sub: `${LEADER[this.pl[i].cls].name}　${CARDS[this.best(this.pl[i])[0].id].name}`, title: H[i] })), stats: table([["与えた傷", (i) => L[i].dmg], ["最大の一撃", (i) => L[i].big], ["防いだ傷", (i) => L[i].stop]], 2), decks: this.pl.map((p) => this.best(p).slice(0, 3)), cls: this.pl.map((p) => p.cls) }; }
+  finish(w) { const H = this.honors(w), L = this.pl.map((p) => p.log); this.over = { win: w, rank: [w, 1 - w].map((i) => ({ i, v: `${this.pl[i].wins}勝`, sub: `${LEADER[this.pl[i].cls].name}　${CARDS[this.best(this.pl[i])[0].id].name}`, title: H[i] })), stats: table([["与えた傷", (i) => L[i].dmg], ["最大の一撃", (i) => L[i].big], ["防いだ傷", (i) => L[i].stop]], 2), decks: this.pl.map((p) => this.best(p).slice(0, 3)), cls: this.pl.map((p) => p.cls), skin: this.pl.map((p) => p.skin) }; }
   // 見えるもの。相手の手札の中身だけは送らない。使った札はその場で見える
   view(s) {
     const { d } = this, two = (f) => [f(d.sd[s]), f(d.sd[1 - s])], pub = ({ cls, hp, max, ki, tate, ikari, doku, inc, hits, next, nhits, used, atk, ult, tw, free, ret, st, pw, rel, done, hand, deck, disc }) => ({ cls, hp, max, ki, tate, ikari, doku, inc, hits, next, nhits, used, atk, ult, tw, free, ret, st, pw, rel, done, cards: hand.length, deck: deck.length, disc: disc.length });
@@ -47,7 +48,7 @@ export class Kenka {
     if (this.ph === "land" || this.ph === "end") o.hit = [this.hit[s], this.hit[1 - s]]; if (this.ph === "end") o.sum = [s, 1 - s].map((i) => { const q = this.pl[i].now; return [q.dmg, q.big, q.stop, q.used]; }); return o;
   }
   state(i) {
-    const p = this.pl[i], o = { n: this.n, ph: this.ph, goal: this.goal, st: p.st, wins: [p.wins, this.pl[1 - i].wins], cls: [p.cls, this.pl[1 - i].cls], me: { deck: p.deck, rel: p.rel }, foe: this.pl[1 - i].st, yell: [p.yells, this.pl[1 - i].yells] }; if (this.ph === "class") return o; o.won = p.won;
+    const p = this.pl[i], o = { n: this.n, ph: this.ph, goal: this.goal, st: p.st, wins: [p.wins, this.pl[1 - i].wins], cls: [p.cls, this.pl[1 - i].cls], skin: [p.skin, this.pl[1 - i].skin], me: { deck: p.deck, rel: p.rel }, foe: this.pl[1 - i].st, yell: [p.yells, this.pl[1 - i].yells] }; if (this.ph === "class") return o; o.won = p.won;
     if (this.ph === "grow") { if (p.st === "card") Object.assign(o, { offer: p.offer, picks: p.picks, gold: !!this.gold }); if (p.st === "boon") o.boon = p.boon; } else o.duel = this.view(i); return o;
   }
   clock(i) { const p = this.pl[i]; return this.ph === "grow" ? (GROWING.includes(p.st) ? p.t : 0) : this.t; }

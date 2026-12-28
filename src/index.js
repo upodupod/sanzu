@@ -95,7 +95,7 @@ export class Room extends DurableObject {
     if (this.phase === "over") this.send(p, this.result());
   }
   intro(i, wait) { return { ...this.game.intro(i), t: "begin", game: this.game.constructor.id, wait }; }
-  result() { return { ...this.game.over, t: "over", game: this.game.constructor.id }; }
+  result() { return { ...this.game.over, t: "over", game: this.game.constructor.id, tag: this.tag }; }
   begin(id) {
     const Game = Object.hasOwn(GAMES, id) ? GAMES[id] : null;
     const here = this.players.filter((q) => q.ws), max = Game?.seats || MAX;
@@ -109,7 +109,7 @@ export class Room extends DurableObject {
   taught() { if (this.phase === "teach" && this.players.some((q) => q.ws) && this.cast.every((p) => p.cpu || !p.ws || p.seen?.[this.next])) this.launch(); }
   launch() {
     clearTimeout(this.timer); const id = this.next, Game = GAMES[id], { goals, ...set } = this.rules();
-    this.game = Object.assign(new Game({ seats: this.seats, seed: seed(), goal: goals[id], ...set }), brains[id]);
+    this.tag = seed().toString(36); this.game = Object.assign(new Game({ seats: this.seats, seed: seed(), goal: goals[id], ...set }), brains[id]);
     this.phase = "ready"; this.sync(); this.deal((i) => this.intro(i, this.game.wait));
     this.timer = setTimeout(() => { this.phase = "play"; this.sync(); this.run(Game.fps); }, this.game.wait * 1000);
   }

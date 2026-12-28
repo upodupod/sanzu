@@ -25,7 +25,7 @@ export const kenka = {
   drive(dt) {
     this.pl.forEach((p, i) => {
       if (!this.seats[i].cpu) return; const top = (L) => L.map((v, n) => [v + this.r(), n]).sort((a, b) => b[0] - a[0]).map((q) => q[1]);
-      if (this.ph === "class") { if (!p.cls && this.t < 37) { const F = Object.keys(LEADER).filter((k) => k !== this.pl[1 - i].cls); this.input(i, { t: "cls", c: F[Math.floor(this.r() * F.length)] }); } return; }
+      if (this.ph === "class") { if (!p.cls && this.t < 37) { const F = Object.keys(LEADER).filter((k) => k !== this.pl[1 - i].cls); this.input(i, { t: "cls", c: F[Math.floor(this.r() * F.length)], k: Math.floor(Math.random() * 4) }); } return; }
       if (this.ph === "land" && this.hit[1 - i].hurt > 14 && p.crow !== this.d.turn) { p.crow = this.d.turn; if (this.r() < 0.4) this.input(i, { t: "yell" }); }
       if (this.ph === "play") { const x = this.d.sd[i]; if (x.done) return; const wit = WIT[this.seats[i].wit ?? 1], [a, b] = wit.slow, gap = () => a + this.r() * (b - a); x.wt = (x.wt ?? gap()) - dt; if (x.wt > 0) return; x.wt = gap(); const u = think(this.d, i, () => this.r(), wit); return this.input(i, u === null ? { t: "done" } : u === "ult" ? { t: "ult" } : { t: "use", u }); }
       if (p.st !== "card" && p.st !== "boon") return; p.wt = (p.wt ?? 2.5 + this.r() * 3) - dt; if (p.wt > 0) return; p.wt = null;

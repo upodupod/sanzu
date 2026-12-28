@@ -1,6 +1,7 @@
 // 魂撃ちの絵。本番も、力の見本も、同じものを描く
 import { ULT, fogAt, orbs, ring, vents } from "./tama-core.js";
 import { LEAD, chibi, dummy, drum, mite, wisp } from "./chibi.js";
+import { look } from "./skin.js";
 import { face } from "./leaders.js";
 import { INK, RED, GOLD, TAU, seeded, splat, halftone, text, slab, ease } from "./punk.js";
 export { GOLD };
@@ -68,7 +69,7 @@ export function paint(g, S, time, dt = 0.016) {
   const wall = WALL[S.stage || "haka"], all = S.graves.map(([x, y]) => ({ y: y + 0.55, d: () => wall(g, x, y, x * 7 + y * 3) }));
   for (const m of S.men) all.push({ y: m.y, d: () => { const s = S.st[m.by], z = 0.92 * s.msize; if (m.rush) { g.globalAlpha = 0.35; mite(g, m.x - Math.cos(m.f) * 0.45, m.y - Math.sin(m.f) * 0.45, z, m.f, cols[m.by], time, 0); g.globalAlpha = 1; } mite(g, m.x, m.y, z, m.f, cols[m.by], time + m.id, m.rush); if (s.onibi) wisp(g, m.x, m.y - 0.1, 0.17 * s.msize, "#ff7a1f", time + m.id); } });
   for (const p of S.who) all.push({ y: p.y + 0.1, d: () => {
-    if (p.i === S.king) { g.lineWidth = 0.1; g.strokeStyle = GOLD; g.setLineDash([0.3, 0.2]); g.lineDashOffset = time * 2; g.beginPath(); g.ellipse(p.x, p.y + 0.4, 0.86, 0.42, 0, 0, 7); g.stroke(); g.setLineDash([]); } if (p.ou >= 1) { g.fillStyle = Math.sin(time * 12) > 0 ? GOLD : "#fff"; g.globalAlpha = 0.85; spike(g, p.x, p.y + 0.32, 0.86, 11, 0.6, time * 2.4); g.fill(); g.globalAlpha = 1; } if (p.dummy) dummy(g, p.x, p.y, p.flash, time); else chibi(g, LEAD[p.s.cls], { ...p, col: cols[p.i], ghost: p.inv && !p.dash }, (S.an[p.i] ||= {}), time, dt);
+    if (p.i === S.king) { g.lineWidth = 0.1; g.strokeStyle = GOLD; g.setLineDash([0.3, 0.2]); g.lineDashOffset = time * 2; g.beginPath(); g.ellipse(p.x, p.y + 0.4, 0.86, 0.42, 0, 0, 7); g.stroke(); g.setLineDash([]); } if (p.ou >= 1) { g.fillStyle = Math.sin(time * 12) > 0 ? GOLD : "#fff"; g.globalAlpha = 0.85; spike(g, p.x, p.y + 0.32, 0.86, 11, 0.6, time * 2.4); g.fill(); g.globalAlpha = 1; } if (p.dummy) dummy(g, p.x, p.y, p.flash, time); else chibi(g, look(LEAD[p.s.cls], S.skin?.[p.i]), { ...p, col: cols[p.i], ghost: p.inv && !p.dash }, (S.an[p.i] ||= {}), time, dt);
     if (p.slow === 2) { poly(g, [[p.x - 0.62, p.y + 0.5], [p.x - 0.7, p.y - 0.5], [p.x - 0.1, p.y - 1.05], [p.x + 0.62, p.y - 0.62], [p.x + 0.72, p.y + 0.44]], "rgba(170,232,255,.55)", 0.07, "#fff"); }
     if (p.sh) { g.save(); g.translate(p.x, p.y - 0.15); g.rotate(time * 1.4); g.lineWidth = 0.17; g.strokeStyle = INK; g.beginPath(); for (let k = 0; k < 7; k++) g[k ? "lineTo" : "moveTo"](Math.cos((k / 6) * TAU) * 0.98, Math.sin((k / 6) * TAU) * 0.98); g.stroke(); g.lineWidth = 0.09; g.strokeStyle = "#8fe0ff"; g.stroke(); g.restore(); }
     if (p.po) { for (let k = 0; k < 3; k++) { const X = p.x + Math.sin(time * 3 + k * 2.1) * 0.42, Y = p.y - 0.1 - ((time * 0.9 + k * 0.33) % 1) * 1.1; g.fillStyle = INK; disc(g, X, Y, 0.12); g.fillStyle = "#9dff2e"; disc(g, X, Y, 0.075); } } } });

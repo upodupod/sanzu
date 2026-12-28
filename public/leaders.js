@@ -1,5 +1,6 @@
 // 喧嘩札のリーダー4人。関節と、風になびく髪や布を持つ切り絵。白いふちを付けて、どの背景でも前に出す
 // 座標: 足もとが (0,0)、上がマイナス、右を向いている。背の高さはおよそ330
+import { dye, kin } from "./skin.js";
 const P = (d) => new Path2D(d);
 const TAU = Math.PI * 2, ease = (k) => 1 - (1 - k) ** 3, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const INK = "#0c0508";
@@ -18,20 +19,20 @@ class Rope {
 }
 // 1回目は白いふちだけ、2回目に色をぬる
 class Pen {
-  constructor(g) { this.g = g; this.rim = 0; this.flash = null; }
-  f(d, col, lw = 3.2) { const { g } = this, p = typeof d === "string" ? P(d) : d; if (this.rim) return g.stroke(p); g.fillStyle = col; g.fill(p); if (lw) { g.lineWidth = lw; g.strokeStyle = this.flash || INK; g.stroke(p); } }
+  constructor(g, dye = null) { this.g = g; this.rim = 0; this.flash = null; this.dye = dye; }
+  f(d, col, lw = 3.2) { const { g } = this, p = typeof d === "string" ? P(d) : d; if (this.rim) return g.stroke(p); g.fillStyle = this.dye ? this.dye(col, lw > 3) : col; g.fill(p); if (lw) { g.lineWidth = lw; g.strokeStyle = this.flash || INK; g.stroke(p); } }
   // ふちには出ない細かい絵
-  d(d, col) { if (this.rim) return; const { g } = this; g.fillStyle = col; g.fill(typeof d === "string" ? P(d) : d); }
-  l(d, col, w = 3) { if (this.rim) return; const { g } = this; g.lineWidth = w; g.strokeStyle = col; g.stroke(typeof d === "string" ? P(d) : d); }
+  d(d, col) { if (this.rim) return; const { g } = this; g.fillStyle = this.dye ? this.dye(col) : col; g.fill(typeof d === "string" ? P(d) : d); }
+  l(d, col, w = 3) { if (this.rim) return; const { g } = this; g.lineWidth = w; g.strokeStyle = this.dye ? this.dye(col) : col; g.stroke(typeof d === "string" ? P(d) : d); }
   // 形の変わらない部品は、1回だけ描いて紙にしておき、動かして貼る。fn の中に、時間で変わるものを入れないこと
   part(k, x, y, r, fn, sx = 1, sy = 1) {
     const { g, bank: B, z } = this, key = this.rim ? k + "ふち" : k; let c = B.get(key);
-    if (!c) { const t = small(), pen = (e) => { const p = new Pen(e); p.rim = this.rim; p.bank = null; e.lineJoin = e.lineCap = "round"; e.lineWidth = g.lineWidth; e.strokeStyle = g.strokeStyle; return p; }; t.setTransform(1, 0, 0, 1, 0, 0); t.clearRect(0, 0, 120, 120); t.setTransform(0.25, 0, 0, 0.25, 60, 60); fn(pen(t)); const d = t.getImageData(0, 0, 120, 120).data; let x0 = 120, y0 = 120, x1 = 0, y1 = 0; for (let n = 3; n < d.length; n += 4) if (d[n]) { const q = (n >> 2) % 120, u = Math.floor(n / 480); x0 = Math.min(x0, q); x1 = Math.max(x1, q); y0 = Math.min(y0, u); y1 = Math.max(y1, u); }
+    if (!c) { const t = small(), pen = (e) => { const p = new Pen(e, this.dye); p.rim = this.rim; p.bank = null; e.lineJoin = e.lineCap = "round"; e.lineWidth = g.lineWidth; e.strokeStyle = g.strokeStyle; return p; }; t.setTransform(1, 0, 0, 1, 0, 0); t.clearRect(0, 0, 120, 120); t.setTransform(0.25, 0, 0, 0.25, 60, 60); fn(pen(t)); const d = t.getImageData(0, 0, 120, 120).data; let x0 = 120, y0 = 120, x1 = 0, y1 = 0; for (let n = 3; n < d.length; n += 4) if (d[n]) { const q = (n >> 2) % 120, u = Math.floor(n / 480); x0 = Math.min(x0, q); x1 = Math.max(x1, q); y0 = Math.min(y0, u); y1 = Math.max(y1, u); }
       const X = (x0 - 61) * 4, Y = (y0 - 61) * 4, w = Math.max(4, (x1 - x0 + 3) * 4), h = Math.max(4, (y1 - y0 + 3) * 4), v = Object.assign(document.createElement("canvas"), { width: Math.ceil(w * z), height: Math.ceil(h * z) }), e = v.getContext("2d"); e.setTransform(z, 0, 0, z, -X * z, -Y * z); fn(pen(e)); c = { v, X, Y, w: v.width / z, h: v.height / z }; B.set(key, c); }
     this.at(x, y, r, () => g.drawImage(c.v, c.X, c.Y, c.w, c.h), sx, sy);
   }
   at(x, y, r, fn, sx = 1, sy = sx) { const { g } = this; g.save(); g.translate(x, y); if (r) g.rotate(r); if (sx !== 1 || sy !== 1) g.scale(sx, sy); fn(); g.restore(); }
-  glow(x, y, r, col, a = 1) { if (this.rim) return; const { g } = this; g.save(); g.globalCompositeOperation = "lighter"; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, "transparent"); g.globalAlpha = a; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); }
+  glow(x, y, r, col, a = 1) { if (this.rim) return; const { g } = this; g.save(); g.globalCompositeOperation = "lighter"; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, this.dye ? this.dye(col) : col); q.addColorStop(1, "transparent"); g.globalAlpha = a; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); }
 }
 // 炎。kは大きさ
 const fire = (p, x, y, s, t, cols) => cols.forEach((c, i) => { const k = 1 - i * 0.3, w = s * k, q = new Path2D(), f = (n) => Math.sin(t * 13 + n * 2.1 + i) * s * 0.14; q.moveTo(x - w * 0.62, y); q.bezierCurveTo(x - w * 0.8, y - w * 0.7, x - w * 0.2 + f(1), y - w * 0.9, x + f(2), y - w * (1.75 + 0.2 * Math.sin(t * 17 + i))); q.bezierCurveTo(x + w * 0.3 + f(3), y - w * 0.9, x + w * 0.8, y - w * 0.6, x + w * 0.62, y); q.bezierCurveTo(x + w * 0.4, y + w * 0.5, x - w * 0.4, y + w * 0.5, x - w * 0.62, y); i ? p.d(q, c) : p.f(q, c, 0); });
@@ -175,7 +176,7 @@ const WHO = { oni, kitsune, mukuro, kumo };
 // 動き。act で始め、draw のたびに進む
 const LONG = { atk: 0.42, guard: 0.6, hurt: 0.45, cast: 0.6, ult: 0.95, win: 9e9, die: 9e9 };
 export class Fighter {
-  constructor(cls) { this.cls = cls; this.R = WHO[cls].ropes(); this.t = Math.random() * 9; this.a = null; this.k = 0; this.low = 0; this.pose = { lean: 0, arm: 0, crouch: 0, head: 0, br: 0, rage: 0, dx: 0, dy: 0, rot: 0 }; }
+  constructor(id) { const cls = kin(id); this.id = id; this.cls = cls; this.R = WHO[cls].ropes(); this.t = Math.random() * 9; this.a = null; this.k = 0; this.low = 0; this.pose = { lean: 0, arm: 0, crouch: 0, head: 0, br: 0, rage: 0, dx: 0, dy: 0, rot: 0 }; }
   act(a) { if (this.a === "die" || (this.a === "win" && a !== "die")) return; if (this.a === "ult" && this.k < 0.7 && a !== "die") return; this.a = a; this.k = 0; }
   aim() {
     const k = this.k, o = { lean: 0, arm: 0, crouch: 0, head: 0, rage: this.low * 0.35, dx: 0, dy: 0, rot: 0, mouth: false, flash: null };
@@ -196,8 +197,8 @@ export class Fighter {
     if (key !== this.key || this.wait > pace || !dt) {
       const dd = Math.min(0.05, this.key ? this.wait : dt); this.key = key; this.wait = 0; q.br = Math.sin(t * (2.1 + hurt * 2)) * (1 + hurt * 0.8); const v = { ...q, mouth: o.mouth, lean: q.lean - hurt * 0.35 + Math.sin(t * 1.05) * 0.12, head: q.head + Math.sin(t * 0.9 + 1) * 0.16 + hurt * 0.35, arm: q.arm + Math.sin(t * 1.4) * 0.05 };
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const e = c.getContext("2d"); e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = "source-over"; e.clearRect(0, 0, w, h); const pose = () => { e.setTransform(m, 0, 0, m, 310 * m, 476 * m); e.translate(q.dx * 0.3, 0); e.rotate(q.rot); };
-      pose(); e.lineJoin = e.lineCap = "round"; const p = new Pen(e); p.z = z; p.bank = bank(this.cls + z); WHO[this.cls].draw(p, v, this.R, t, dd); e.globalCompositeOperation = "source-atop"; e.setTransform(1, 0, 0, 1, 0, 0); if (flat || o.flash) { e.fillStyle = flat || o.flash; e.fillRect(0, 0, w, h); } else e.drawImage(shade(w, h), 0, 0);
-      if (rim) { e.globalCompositeOperation = "destination-over"; pose(); p.rim = rim + rimw; p.bank = bank(this.cls + z + p.rim); e.lineWidth = rimw; e.strokeStyle = rim; WHO[this.cls].draw(p, v, this.R, t, 0); }
+      pose(); e.lineJoin = e.lineCap = "round"; const p = new Pen(e, dye(this.id)); p.z = z; p.bank = bank(this.id + z); WHO[this.cls].draw(p, v, this.R, t, dd); e.globalCompositeOperation = "source-atop"; e.setTransform(1, 0, 0, 1, 0, 0); if (flat || o.flash) { e.fillStyle = flat || o.flash; e.fillRect(0, 0, w, h); } else e.drawImage(shade(w, h), 0, 0);
+      if (rim) { e.globalCompositeOperation = "destination-over"; pose(); p.rim = rim + rimw; p.bank = bank(this.id + z + p.rim); e.lineWidth = rimw; e.strokeStyle = rim; WHO[this.cls].draw(p, v, this.R, t, 0); }
       if (drop) { const b = (shadow ||= document.createElement("canvas")), u = b.getContext("2d"), z9 = Math.round(9 * m), w2 = w >> 1, h2 = h >> 1; if (b.width < w2 || b.height < h2) { b.width = Math.max(w2, b.width); b.height = Math.max(h2, b.height); } u.globalCompositeOperation = "copy"; u.drawImage(c, 0, 0, w2, h2); u.globalCompositeOperation = "source-in"; u.fillStyle = drop; u.fillRect(0, 0, w2, h2); e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = "destination-over"; e.drawImage(b, 0, 0, w2, h2, flip ? -z9 : z9, z9, w, h); }
     }
     g.save(); g.translate(x, y); g.scale(flip ? -s : s, s); g.drawImage(c, -310 + q.dx * 0.7, -476 + q.dy, W, H); g.restore();
@@ -213,12 +214,12 @@ const fits = new Map(); function shade(w, h) { const k = w * 9999 + h; let c = f
 let dots; function screen() { if (dots) return dots; const c = (dots = Object.assign(document.createElement("canvas"), { width: 1320, height: 1080 })), g = c.getContext("2d"); g.fillStyle = "rgba(20,0,16,.34)"; for (let y = 0; y < 1090; y += 11) for (let x = (y / 11) % 2 ? 0 : 5.5; x < 1330; x += 11) { const k = Math.max(0, Math.min(1, ((640 - x) / 1000) + (y - 540) / 900)); if (k > 0.04) { g.beginPath(); g.arc(x, y, 7.4 * Math.sqrt(k), 0, 7); g.fill(); } } return c; }
 // 顔のあたりを切り抜いた絵。選ぶ画面の札や、名前の横に使う
 const faces = new Map(), AIM = { oni: [6, -256, 1], kitsune: [8, -246, 1], mukuro: [6, -262, 0.86], kumo: [8, -240, 1] };
-export function face(id, w, h, zoom = 1, bg = null) { const k = [id, w, h, zoom, bg].join(), old = faces.get(k); if (old) return old; const d = Math.min(2, globalThis.devicePixelRatio || 1), c = Object.assign(document.createElement("canvas"), { width: w * d, height: h * d }), g = c.getContext("2d"), f = new Fighter(id), [x, y, z] = AIM[id] || [6, -250, 1], s = (Math.min(w, h) / 105) * zoom * z; f.t = 2; const tmp = document.createElement("canvas").getContext("2d"); for (let i = 0; i < 30; i++) f.draw(tmp, 0, 0, 0.25, false, 0.034); g.scale(d, d); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } f.draw(g, w / 2 - x * s, h * 0.56 - y * s, s, false, 0, { rimw: 9 }); faces.set(k, c); return c; }
+export function face(id, w, h, zoom = 1, bg = null) { const k = [id, w, h, zoom, bg].join(), old = faces.get(k); if (old) return old; const d = Math.min(2, globalThis.devicePixelRatio || 1), c = Object.assign(document.createElement("canvas"), { width: w * d, height: h * d }), g = c.getContext("2d"), f = new Fighter(id), [x, y, z] = AIM[kin(id)] || [6, -250, 1], s = (Math.min(w, h) / 105) * zoom * z; f.t = 2; const tmp = document.createElement("canvas").getContext("2d"); for (let i = 0; i < 30; i++) f.draw(tmp, 0, 0, 0.25, false, 0.034); g.scale(d, d); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } f.draw(g, w / 2 - x * s, h * 0.56 - y * s, s, false, 0, { rimw: 9 }); faces.set(k, c); return c; }
 export const faceNode = (id, w, h, zoom, bg) => { const a = face(id, w, h, zoom, bg), c = Object.assign(document.createElement("canvas"), { width: a.width, height: a.height }); c.getContext("2d").drawImage(a, 0, 0); c.style.width = `${w}px`; c.style.height = `${h}px`; return c; };
 // 頭だけの絵。首のつけ根が (0,0) に来る。魂撃ちの小さな姿で使う
 const HEAD = { oni: ["mane", "ha"], kitsune: ["head"], mukuro: ["ha", "hb"], kumo: ["ha"] }, mugs = new Map();
 export function mug(id, rim, flat = null, z = 0.8) {
   const k = [id, rim, flat, z].join(), old = mugs.get(k); if (old) return old; const tmp = document.createElement("canvas").getContext("2d"), f = new Fighter(id); f.t = 2; f.draw(tmp, 0, 0, z, false, 0, { rim, rimw: 17, drop: null });
-  const c = Object.assign(document.createElement("canvas"), { width: 240 * z, height: 230 * z }), g = c.getContext("2d"), put = (B) => { for (const h of HEAD[id]) { const q = B.get(h) || B.get(h + "ふち"); g.drawImage(q.v, q.X, q.Y, q.w, q.h); } }; g.setTransform(z, 0, 0, z, 120 * z, 180 * z); put(bank(id + z + rim + 17)); put(bank(id + z)); if (id === "mukuro") { const p = new Pen(g); g.lineJoin = "round"; fire(p, -7, -20, 11, 1, ["#5fe0ff", "#fff"]); fire(p, 27, -20, 11, 3, ["#5fe0ff", "#fff"]); }
+  const c = Object.assign(document.createElement("canvas"), { width: 240 * z, height: 230 * z }), g = c.getContext("2d"), put = (B) => { for (const h of HEAD[kin(id)]) { const q = B.get(h) || B.get(h + "ふち"); g.drawImage(q.v, q.X, q.Y, q.w, q.h); } }; g.setTransform(z, 0, 0, z, 120 * z, 180 * z); put(bank(id + z + rim + 17)); put(bank(id + z)); if (kin(id) === "mukuro") { const p = new Pen(g, dye(id)); g.lineJoin = "round"; fire(p, -7, -20, 11, 1, ["#5fe0ff", "#fff"]); fire(p, 27, -20, 11, 3, ["#5fe0ff", "#fff"]); }
   if (flat) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = flat === "氷" ? "source-atop" : "source-in"; g.fillStyle = flat === "氷" ? "rgba(140,222,255,.55)" : flat; g.fillRect(0, 0, 999, 999); } mugs.set(k, c); return c;
 }

@@ -113,6 +113,7 @@ npm run deploy
 - `public/kenka.js` … 喧嘩札の画面。決闘中は、状態の印・護符・攻撃の数をおすと説明が出る。上の「山札」で残りの札、自分のリーダーをおすと挑発。札をもらう画面では、いまの山札とかみ合う札に「相性◎」がつく（`kenka-core.js` の `fit` と `suits`）
 - `src/kenka-brain.js` … 喧嘩札のCPU。手札の使い方をいくつも試して選ぶ
 - `public/leaders.js` `public/chibi.js` … 動くリーダーの絵（大きな姿と、走り回る小さな姿）。遅いスマホでは自動で軽くする
+- `public/skin.js` … リーダーの色違い（1人4色。0・0・3・10勝で使える。勝ち数と選んだ色は、そのスマホの中だけに残る）
 - `public/arena.js` … リーダー選択、VS、勝利画面
 - `public/punk.js` … 筆・墨しぶき・網点・斜めの板など、見た目の部品
 - `public/sound.js` `public/audio/` … 曲と効果音。効果音は1つのファイルにまとめ、場所を `table.js` に書いてある
