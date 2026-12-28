@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Kenka } from "../src/kenka.js";
 import { kenka as brain } from "../src/kenka-brain.js";
 import { rng } from "../src/rng.js";
-import { CARDS, Duel, GOAL, GOKUI, HAND, KI, LEADER, RELIC, axes, cost, deck, fit, fresh, gain, live, mastery, omens, ops, paired, suits, tell, WAZA } from "../public/kenka-core.js";
+import { CARDS, Duel, GOAL, GOKUI, HAND, KI, LEADER, RELIC, THIN, axes, cost, deck, fit, fresh, gain, live, mastery, omens, ops, paired, suits, tell, WAZA } from "../public/kenka-core.js";
 const PLACE = ["sai", "torii", "kama", "yoi", "enma"];
 const ALL = Object.keys(LEADER), DT = 1 / Kenka.fps;
 function play(seed, { cls = [], goal = GOAL, cpu = [true, true], max = 1800, each } = {}) {
@@ -103,4 +103,10 @@ test("喧嘩札: 点検で見つかった不具合が戻らない", () => {
   for (let s = 1; s < 60; s++) { const d = duel("oni", [], ["ashura", "ashura"], 6, s), top = d.sd[0]; const seen = [...top.hand, ...top.deck.slice(-HAND)].filter((c) => c.id === "ashura").length; assert.equal(seen, 2, "極が2枚でも、2番目までに来る"); }
   for (const c of Object.values(CARDS)) assert.ok(cost({ id: c.id, up: 1 }) < cost({ id: c.id, up: 0 }) || JSON.stringify(ops({ id: c.id, up: 1 })) !== JSON.stringify(ops({ id: c.id, up: 0 })), `${c.name}も、鍛えて強くなる`);
   { const k = new Kenka({ seats: [{}, {}], seed: 4, goal: 3 }); k.input(0, { t: "cls", c: "oni" }); k.input(1, { t: "cls", c: "kumo" }); k.still = 3; while (k.ph !== "play") k.tick(0.1); assert.equal(k.still, 0, "放置の数えは、決闘ごとに初めから"); }
+});
+test("喧嘩札: 余った枚数だけ、山札の札を手放せる", () => {
+  const grow = () => { const k = new Kenka({ seats: [{}, {}], seed: 4, goal: 3 }); k.input(0, { t: "cls", c: "oni" }); k.input(1, { t: "cls", c: "kumo" }); while (k.ph !== "play") k.tick(0.1); k.d.sd[0].hp = 1; k.d.sd[0].inc = 99; k.shut(0); k.shut(1); while (k.ph !== "grow") k.tick(0.1); return k; };
+  { const k = grow(), p = k.pl[0], [a, b] = [p.deck[0].u, p.deck[9].u], n = p.deck.length; assert.equal(p.picks, 3); k.input(0, { t: "take", n: [1], x: [0, 9, 3] }); assert.ok(!p.deck.some((c) => c.u === a || c.u === b), "えらんだ2枚が抜ける"); assert.equal(p.deck.length, n - 2, "3枚目は枠が足りず残る。もらった1枚は初めの札と入れかわる"); assert.equal(p.st, "boon"); }
+  { const k = grow(), p = k.pl[0]; p.deck = p.deck.slice(0, THIN + 1); k.input(0, { t: "take", n: [], x: [0, 1, 2] }); assert.equal(p.deck.length, THIN, "8枚より細くならない"); }
+  for (const x of ["a", [99, -1, "z", null], { length: 3 }, [[0]]]) { const k = grow(), p = k.pl[0], n = p.deck.length; k.input(0, { t: "take", n: [], x }); assert.ok(p.deck.length >= n - 1 && p.deck.every(Boolean)); assert.equal(p.st, "boon"); }
 });

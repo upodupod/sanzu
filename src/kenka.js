@@ -1,5 +1,5 @@
 // 喧嘩札: 2人専用。札を撃ち合う決闘をくり返し、あいだに山札を育てる。先に決めた数だけ勝った人の勝ち
-import { CARDS, Duel, GOAL, LEADER, RELIC, deck, gain, omens, paired } from "../public/kenka-core.js";
+import { CARDS, Duel, GOAL, LEADER, RELIC, THIN, deck, gain, omens, paired } from "../public/kenka-core.js";
 import { rng } from "./rng.js";
 import { honor, table } from "./honor.js";
 import { apart } from "../public/skin.js";
@@ -17,7 +17,7 @@ export class Kenka {
     const p = this.pl[i]; if (m.t === "cls" && this.ph === "class" && Object.hasOwn(LEADER, m.c)) { p.cls = m.c; p.skin = [1, 2, 3].includes(m.k) ? m.k : 0; p.dan = [1, 2, 3, 4, 5, 6].includes(m.g) ? m.g : 0; return this.bump(); }
     if (m.t === "yell") { if (p.hush > this.k || !["vs", "play", "land"].includes(this.ph)) return; p.hush = this.k + 25; p.yells++; return this.bump(); } // 挑発。2.5秒に1回まで
     if (this.ph === "play") { const e = m.t === "use" ? this.d.use(i, m.u | 0) : m.t === "ult" ? this.d.burst(i) : null; if (e) { const q = p.now; e.ult ? q.ult++ : q.used++; for (const [k, n] of e.ev) if (k === "b") q.blood += n; this.act.push({ ...e, c: e.c && { id: e.c.id, up: e.c.up }, n: ++this.a }); if (this.act.length > 14) this.act.shift(); this.bump(); } if (m.t === "done") this.shut(i); return; }
-    if (p.st === "card" && m.t === "take") { const L = [...new Set(Array.isArray(m.n) ? m.n.slice(0, SHOW).map((n) => n | 0) : [])].filter((n) => p.offer[n]).slice(0, p.picks); for (const n of L) gain(p.deck, p.offer[n]); this.boons(p); return this.bump(); }
+    if (p.st === "card" && m.t === "take") { const L = [...new Set(Array.isArray(m.n) ? m.n.slice(0, SHOW).map((n) => n | 0) : [])].filter((n) => p.offer[n]).slice(0, p.picks), X = [...new Set(Array.isArray(m.x) ? m.x.slice(0, SHOW).map((n) => n | 0) : [])].filter((n) => p.deck[n]).slice(0, Math.max(0, Math.min(p.picks - L.length, p.deck.length - THIN))); p.deck = p.deck.filter((_, n) => !X.includes(n)); for (const n of L) gain(p.deck, p.offer[n]); this.boons(p); return this.bump(); } // 余った枚数だけ、山札から手放せる
     if (p.st === "boon" && m.t === "boon") { const b = p.boon[m.n | 0]; if (b && this.bless(p, b, m.a | 0)) { p.st = "ready"; this.bump(); } }
   }
   // 2人とも3番続けて何もしなければ、命の多い方の勝ちにして進める(tick の still)

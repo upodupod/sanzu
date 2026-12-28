@@ -8,9 +8,9 @@ export const KI = 3, HAND = 5, GOAL = 3, ULT = 9, MOON = 7;
 const GROW = [0, 1.3, 4.2, 6.6, 8.4, 9.5];
 export const LEADER = {
   oni: { name: "羅刹", en: "RASETSU", bars: [5, 2, 3], hp: [55, 19], kana: "らせつ", col: "#ff2e2e", way: "怒り", line: "殴られて燃える鬼", trait: "傷を受けるたび怒り+1", yell: ["その程度か?", "もっと殴れ!", "ぬるいわ!", "次で潰す"], ult: { name: "阿修羅連撃", ops: "a4x5" }, start: ["otake", "otake", "rensen"] },
-  kitsune: { name: "玉藻", en: "TAMAMO", bars: [3, 2, 5], hp: [60, 20], kana: "たまも", col: "#ff9a1f", way: "手数", line: "札を連ねて焼き払う", trait: "毎番3枚目の札が2回発動", yell: ["遅い遅い!", "燃えちゃえ", "まだやるの?", "化かしてあげる"], ult: { name: "九尾の狐火", ops: "d2 a9 cl3" }, start: ["kitsunebi", "kitsunebi", "obarai"] },
+  kitsune: { name: "玉藻", en: "TAMAMO", bars: [3, 2, 5], hp: [60, 21], kana: "たまも", col: "#ff9a1f", way: "手数", line: "札を連ねて焼き払う", trait: "毎番3枚目の札が2回発動", yell: ["遅い遅い!", "燃えちゃえ", "まだやるの?", "化かしてあげる"], ult: { name: "九尾の狐火", ops: "d2 a9 cl3" }, start: ["kitsunebi", "kitsunebi", "obarai"] },
   mukuro: { name: "骸", en: "MUKURO", bars: [3, 5, 2], hp: [51, 27], kana: "むくろ", col: "#7fd6ff", way: "盾", line: "固めた盾で殴り倒す", trait: "盾が次の番も残る", yell: ["効かぬ", "墓は用意した", "骨身にしみたか", "ここは通さん"], ult: { name: "がしゃどくろ", ops: "g10 as" }, start: ["honetate", "honetate", "tateuchi"] },
-  kumo: { name: "絡新婦", en: "JOROGUMO", bars: [2, 4, 3], hp: [60, 32], kana: "じょろうぐも", col: "#b7ff3c", way: "毒", line: "消えない毒でじわじわ殺す", trait: "与えた毒が弱まらない", yell: ["もう手遅れよ", "おいしそう", "逃げられないわ", "顔色が悪いね"], ult: { name: "奈落の巣", ops: "p5 hv" }, start: ["dokuga", "dokuga", "ito"] },
+  kumo: { name: "絡新婦", en: "JOROGUMO", bars: [2, 4, 3], hp: [60, 31], kana: "じょろうぐも", col: "#b7ff3c", way: "毒", line: "消えない毒でじわじわ殺す", trait: "与えた毒が弱まらない", yell: ["もう手遅れよ", "おいしそう", "逃げられないわ", "顔色が悪いね"], ult: { name: "奈落の巣", ops: "p5 hv" }, start: ["dokuga", "dokuga", "ito"] },
   tengu: { name: "鞍馬", en: "KURAMA", bars: [5, 3, 1], hp: [57, 24], kana: "くらま", col: "#19e0a8", way: "風", line: "ためた風を嵐に変える", trait: "ためた風が毎番1.5倍", yell: ["まだ、そよ風だ", "吹き飛べ!", "羽より軽いな", "嵐が来るぞ"], ult: { name: "天狗颪", ops: "wr12" }, start: ["hane", "hane", "kamaitachi"] },
 };
 const T = `kiru|斬る|-||1|a6
@@ -166,6 +166,7 @@ export const RELIC = {
 };
 export const BOON = { mamori: "護符", kitae: "鍛える", suteru: "捨てる", kiwami: "極" };
 let uid = 1;
+export const THIN = 8; // 手放しても、山札はこの枚数より細くならない
 export const fresh = (id, up = 0) => ({ u: uid++, id, up });
 // 鍛えた札。数が3割ほど増えるか、要る気がへる
 const more = { a: (n, h) => n + (h > 1 ? 1 : Math.max(2, Math.round(n * 0.35))), g: (n) => n + Math.max(2, Math.round(n * 0.35)), p: (n) => n + (n > 2 ? 2 : 1), i: (n) => n + 1, d: (n) => n + 1, h: (n) => n + 2, ac: (n) => n + 2, ret: (n) => n + 4, k: (n) => n + 1, pwg: (n) => n + 2, pwt: (n) => n + 2, pwp: (n) => n + 1, w: (n) => n + (n > 7 ? 4 : 2), pww: (n) => n + 2, wr: (n) => n + 6, wg: (n) => n + 5 };

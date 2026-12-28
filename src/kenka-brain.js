@@ -32,7 +32,7 @@ export const kenka = {
       if (this.ph === "land" && this.hit[1 - i].hurt > 14 && p.crow !== this.d.turn) { p.crow = this.d.turn; if (this.r() < 0.4) this.input(i, { t: "yell" }); }
       if (this.ph === "play") { const x = this.d.sd[i]; if (x.done) return; const wit = WIT[this.seats[i].wit ?? 1], [a, b] = wit.slow, gap = () => a + this.r() * (b - a); x.wt = (x.wt ?? gap()) - dt; if (x.wt > 0) return; x.wt = gap(); const u = think(this.d, i, () => this.r(), wit); return this.input(i, u === null ? { t: "done" } : u === "ult" ? { t: "ult" } : { t: "use", u }); }
       if (p.st !== "card" && p.st !== "boon") return; p.wt = (p.wt ?? 2.5 + this.r() * 3) - dt; if (p.wt > 0) return; p.wt = null;
-      if (p.st === "card") this.input(i, { t: "take", n: top(p.offer.map((id) => taste(id, p.cls) + grown(p, id))).slice(0, p.picks) }); else { const n = top(p.boon.map(([k, x]) => (k === "kiwami" ? taste(x, p.cls) + grown(p, x) : k === "mamori" ? 4 : 3)))[0]; this.input(i, { t: "boon", n, a: top(p.deck.map((c) => (c.up ? -9 : taste(c.id, p.cls))))[0] }); }
+      if (p.st === "card") { const V = p.offer.map((id) => taste(id, p.cls) + grown(p, id)), n = top(V).slice(0, p.picks).filter((q, k) => k < 1 || V[q] > 5.5 || !this.seats[i].wit), low = p.deck.map((c, z) => [taste(c.id, p.cls) + c.up * 2 - (c.id === "kiru" || c.id === "mamoru" ? 9 : 0), z]).sort((a, b) => a[0] - b[0]); this.input(i, { t: "take", n, x: low.slice(0, p.picks - n.length).map((q) => q[1]) }); } else { const n = top(p.boon.map(([k, x]) => (k === "kiwami" ? taste(x, p.cls) + grown(p, x) : k === "mamori" ? 4 : 3)))[0]; this.input(i, { t: "boon", n, a: top(p.deck.map((c) => (c.up ? -9 : taste(c.id, p.cls))))[0] }); }
     });
   },
 };
