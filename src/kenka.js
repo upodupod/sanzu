@@ -1,18 +1,19 @@
 // 喧嘩札: 2人専用。札を撃ち合う決闘をくり返し、あいだに山札を育てる。先に決めた数だけ勝った人の勝ち
 import { CARDS, Duel, GOAL, LEADER, RELIC, deck, gain } from "../public/kenka-core.js";
 import { rng } from "./rng.js";
+import { honor, table } from "./honor.js";
 export const TURN = 25, HURRY = 9, PICK = 40, GROW = 40, SHOW = 5, LAND = 1.9, VS = 2.2;
-const GROWING = ["card", "boon"];
+const GROWING = ["card", "boon"], note = () => ({ dmg: 0, big: 0, stop: 0, used: 0, ult: 0, psn: 0, blood: 0, turns: 0, close: 0 });
 export class Kenka {
   static id = "kenka"; static fps = 10; static seats = 2; wait = 0.1; over = null;
-  constructor({ seats, seed, goal = GOAL }) { Object.assign(this, { seats, goal, r: rng(seed), n: 0, k: 0, v: 1, ph: "class", t: PICK, act: [], a: 0 }); this.pl = seats.map(() => ({ cls: null, deck: [], rel: [], wins: 0, dealt: 0, st: "class" })); }
+  constructor({ seats, seed, goal = GOAL }) { Object.assign(this, { seats, goal, r: rng(seed), n: 0, k: 0, v: 1, ph: "class", t: PICK, act: [], a: 0 }); this.pl = seats.map(() => ({ cls: null, deck: [], rel: [], wins: 0, dealt: 0, st: "class", log: note() })); }
   mix(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(this.r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   bump() { this.v++; }
   begin() { const K = Object.keys(LEADER); for (const p of this.pl) { if (!p.cls) { const F = K.filter((k) => !this.pl.some((q) => q.cls === k)); p.cls = F[Math.floor(this.r() * F.length)]; } p.deck = deck(p.cls); } this.duel(); }
-  duel() { this.n++; this.gold = this.n % 3 !== 2 && this.r() < 0.35; this.d = new Duel(this.pl, () => this.r(), this.n); this.ph = "vs"; this.t = VS; this.act = []; this.a = 0; for (const p of this.pl) { p.st = "duel"; p.won = null; p.wt = null; } this.bump(); }
+  duel() { this.n++; this.gold = this.n % 3 !== 2 && this.r() < 0.35; this.d = new Duel(this.pl, () => this.r(), this.n); this.ph = "vs"; this.t = VS; this.act = []; this.a = 0; for (const p of this.pl) { p.now = note(); p.st = "duel"; p.won = null; p.wt = null; } this.bump(); }
   input(i, m) {
     const p = this.pl[i]; if (m.t === "cls" && this.ph === "class" && Object.hasOwn(LEADER, m.c)) { p.cls = m.c; return this.bump(); }
-    if (this.ph === "play") { const e = m.t === "use" ? this.d.use(i, m.u | 0) : m.t === "ult" ? this.d.burst(i) : null; if (e) { this.act.push({ ...e, c: e.c && { id: e.c.id, up: e.c.up }, n: ++this.a }); if (this.act.length > 14) this.act.shift(); this.bump(); } if (m.t === "done") this.shut(i); return; }
+    if (this.ph === "play") { const e = m.t === "use" ? this.d.use(i, m.u | 0) : m.t === "ult" ? this.d.burst(i) : null; if (e) { const q = p.now; e.ult ? q.ult++ : q.used++; for (const [k, n] of e.ev) if (k === "b") q.blood += n; this.act.push({ ...e, c: e.c && { id: e.c.id, up: e.c.up }, n: ++this.a }); if (this.act.length > 14) this.act.shift(); this.bump(); } if (m.t === "done") this.shut(i); return; }
     if (p.st === "card" && m.t === "take") { const L = [...new Set(Array.isArray(m.n) ? m.n.slice(0, SHOW).map((n) => n | 0) : [])].filter((n) => p.offer[n]).slice(0, p.picks); for (const n of L) gain(p.deck, p.offer[n]); this.boons(p); return this.bump(); }
     if (p.st === "boon" && m.t === "boon") { const b = p.boon[m.n | 0]; if (b && this.bless(p, b, m.a | 0)) { p.st = "ready"; this.bump(); } }
   }
@@ -29,18 +30,19 @@ export class Kenka {
     if (this.over) return; this.k++; this.t -= dt; const { ph, d } = this;
     if (ph === "class") { if (this.pl.every((p) => p.cls)) this.t = Math.min(this.t, 1); if (this.t <= 0) this.begin(); }
     else if (ph === "vs") { if (this.t <= 0) this.go(); }
-    else if (ph === "play") { d.sd.forEach((x, i) => { if (!x.done && d.idle(i)) { x.rest = (x.rest ?? 0.7) - dt; if (x.rest <= 0) this.shut(i); } else x.rest = 0.7; }); if (this.t <= 0 || d.sd.every((x) => x.done)) { this.still = d.sd.some((x) => x.used) ? 0 : (this.still || 0) + 1; this.hit = d.land(); if (this.still > 2 && d.over < 0) d.over = d.sd[0].hp === d.sd[1].hp ? +(this.r() < 0.5) : +(d.sd[1].hp > d.sd[0].hp); this.ph = "land"; this.t = LAND; this.act = []; this.bump(); } }
-    else if (ph === "land" && this.t <= 0) { if (d.over < 0) { d.open(); this.go(); } else { this.ph = "end"; this.t = 2.4; const w = this.pl[d.over]; w.wins++; this.pl.forEach((p, i) => { p.won = p === w; p.dealt += Math.max(0, d.sd[i].hp) - Math.max(0, d.sd[1 - i].hp); }); this.bump(); } }
+    else if (ph === "play") { d.sd.forEach((x, i) => { if (!x.done && d.idle(i)) { x.rest = (x.rest ?? 0.7) - dt; if (x.rest <= 0) this.shut(i); } else x.rest = 0.7; }); if (this.t <= 0 || d.sd.every((x) => x.done)) { this.still = d.sd.some((x) => x.used) ? 0 : (this.still || 0) + 1; this.hit = d.land(); this.hit.forEach((h, i) => { const q = this.pl[1 - i].now, o = this.pl[i].now; q.dmg += h.hurt + h.doku; q.psn += h.doku; q.big = Math.max(q.big, h.hurt); o.stop += h.stop; o.turns++; }); if (this.still > 2 && d.over < 0) d.over = d.sd[0].hp === d.sd[1].hp ? +(this.r() < 0.5) : +(d.sd[1].hp > d.sd[0].hp); this.ph = "land"; this.t = LAND; this.act = []; this.bump(); } }
+    else if (ph === "land" && this.t <= 0) { if (d.over < 0) { d.open(); this.go(); } else { this.ph = "end"; this.t = 2.4; const w = this.pl[d.over]; w.wins++; this.pl.forEach((p, i) => { p.won = p === w; p.dealt += Math.max(0, d.sd[i].hp) - Math.max(0, d.sd[1 - i].hp); if (p.won && d.sd[i].hp <= d.sd[i].max * 0.15) p.now.close++; for (const k in p.now) p.log[k] = k === "big" ? Math.max(p.log.big, p.now.big) : p.log[k] + p.now[k]; }); this.bump(); } }
     else if (ph === "end" && this.t <= 0) { if (this.pl[d.over].wins >= this.goal) return this.finish(d.over); this.ph = "grow"; this.pl.forEach((p) => this.grow(p)); this.bump(); }
     else if (ph === "grow") { for (const p of this.pl) if (GROWING.includes(p.st) && (p.t -= dt) <= 0) { if (p.st === "card") { for (const id of p.offer.slice(0, p.picks)) gain(p.deck, id); this.boons(p); } this.bless(p, p.boon[0], 0); p.st = "ready"; this.bump(); } if (this.pl.every((p) => p.st === "ready")) this.duel(); }
   }
   go() { this.ph = "play"; this.t = TURN + (this.n === 1 ? 20 : 0); this.bump(); }
   best(p) { const w = (c) => ({ g: 9, r: 5, n: 2, s: 1 }[CARDS[c.id].r] || 0) + c.up * 2; return [...p.deck].sort((a, b) => w(b) - w(a)); }
-  finish(w) { this.over = { win: w, rank: [w, 1 - w].map((i) => ({ i, v: `${this.pl[i].wins}勝`, sub: `${LEADER[this.pl[i].cls].name}　${CARDS[this.best(this.pl[i])[0].id].name}` })), decks: this.pl.map((p) => this.best(p).slice(0, 3)), cls: this.pl.map((p) => p.cls) }; }
+  honors(w) { const L = this.pl.map((p) => p.log), per = (k) => (i) => L[i][k] / Math.max(1, L[i].turns); return honor(2, [["一撃必殺", (i) => L[i].big, 35], ["鉄壁", per("stop"), 7], ["毒の使い手", per("psn"), 3.2], ["奥義の達人", (i) => L[i].ult, 3], ["手数の鬼", per("used"), 3.4], ["土壇場の鬼", (i) => L[i].close, 1], ["命知らず", (i) => L[i].blood, 12], ["猛攻", per("dmg"), 6], ["喧嘩番長", (i) => (i === w ? 1 : 0.9), 1], ["喧嘩屋", () => 1, 1], ["次こそ本気", () => 1, 1]], [w, 1 - w]); }
+  finish(w) { const H = this.honors(w), L = this.pl.map((p) => p.log); this.over = { win: w, rank: [w, 1 - w].map((i) => ({ i, v: `${this.pl[i].wins}勝`, sub: `${LEADER[this.pl[i].cls].name}　${CARDS[this.best(this.pl[i])[0].id].name}`, title: H[i] })), stats: table([["与えた傷", (i) => L[i].dmg], ["最大の一撃", (i) => L[i].big], ["防いだ傷", (i) => L[i].stop]], 2), decks: this.pl.map((p) => this.best(p).slice(0, 3)), cls: this.pl.map((p) => p.cls) }; }
   // 見えるもの。相手の手札の中身だけは送らない。使った札はその場で見える
   view(s) {
     const { d } = this, two = (f) => [f(d.sd[s]), f(d.sd[1 - s])], pub = ({ cls, hp, max, ki, tate, ikari, doku, inc, hits, next, nhits, used, atk, ult, tw, free, ret, st, pw, rel, done, hand, deck, disc }) => ({ cls, hp, max, ki, tate, ikari, doku, inc, hits, next, nhits, used, atk, ult, tw, free, ret, st, pw, rel, done, cards: hand.length, deck: deck.length, disc: disc.length });
-    const o = { turn: d.turn, sd: two(pub), need: [d.need[s], d.need[1 - s]], over: d.over < 0 ? -1 : +(d.over !== s), act: this.act.map((e) => ({ ...e, i: +(e.i !== s) })), hand: d.sd[s].hand.map((c) => ({ u: c.u, id: c.id, up: c.up })) }; if (this.ph === "land" || this.ph === "end") o.hit = [this.hit[s], this.hit[1 - s]]; return o;
+    const o = { turn: d.turn, sd: two(pub), need: [d.need[s], d.need[1 - s]], over: d.over < 0 ? -1 : +(d.over !== s), act: this.act.map((e) => ({ ...e, i: +(e.i !== s) })), hand: d.sd[s].hand.map((c) => ({ u: c.u, id: c.id, up: c.up })) }; if (this.ph === "land" || this.ph === "end") o.hit = [this.hit[s], this.hit[1 - s]]; if (this.ph === "end") o.sum = [s, 1 - s].map((i) => { const q = this.pl[i].now; return [q.dmg, q.big, q.stop, q.used]; }); return o;
   }
   state(i) {
     const p = this.pl[i], o = { n: this.n, ph: this.ph, goal: this.goal, st: p.st, wins: [p.wins, this.pl[1 - i].wins], cls: [p.cls, this.pl[1 - i].cls], me: { deck: p.deck, rel: p.rel }, foe: this.pl[1 - i].st }; if (this.ph === "class") return o; o.won = p.won;

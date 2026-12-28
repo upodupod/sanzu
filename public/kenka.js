@@ -3,7 +3,7 @@ import { CARDS, HAND, LEADER, MOON, RELIC, cost, fresh, live, mock, moon, ops, s
 import { Fighter, face } from "./leaders.js";
 import { plate, icon, charm, RAINBOW, TONE } from "./kenka-card.js";
 import { Select, Versus, Champion, shout, den, rush, poster, cutin as band } from "./arena.js";
-import { INK, RED, GOLD, text, slab, star, dark, ease, pop, frame, blot, stroke, halftone } from "./punk.js";
+import { INK, RED, GOLD, text, slab, star, dark, ease, pop, frame, blot, stroke, halftone, focus, negative } from "./punk.js";
 import { SOUL } from "./art.js";
 import { start, stop } from "./stage.js";
 import * as snd from "./sound.js";
@@ -14,7 +14,7 @@ const lead = (id) => ROSTER.find((r) => r.id === id), POW = { g: "盾", i: "怒�
 function para(g, s, x, y, max, px, col, lh = 1.4, al = "left") { g.font = `700 ${px}px ${GOTH}`; g.textAlign = al; g.fillStyle = col; let l = "", n = 0; for (const c of s + "\n") { if (c === "\n" || (g.measureText(l + c).width > max && !"。、」".includes(c))) { g.fillText(l, x, y + n++ * px * lh); l = c === "\n" ? "" : c; } else l += c; } return n * px * lh; }
 
 export function kenka(io) {
-  let me, names, r, sel, vs, champ, t, left, f, fx, hand, seen, land, W, H, S, down, pick, chosen, deckAt, over, cut, turn0, shown, tips, wall, ko, gone, quake, froze, scroll;
+  let me, names, r, sel, vs, champ, t, left, f, fx, hand, seen, land, W, H, S, down, pick, chosen, deckAt, over, cut, turn0, shown, tips, wall, ko, gone, quake, froze, scroll, jab = null, punch = 0;
   const col = (i) => SOUL[i ? 1 - me : me], leadOf = (i) => lead(r.cls[i]) || ROSTER[0], sfx = (...a) => snd.sfx(...a);
   // 場所。i: 0が自分、1が相手
   const L = { hand: () => H - 78, foot: () => H - 214, x: (i) => (i ? W * 0.755 : W * 0.245), size: () => clamp((H - 214 - 150) / 330, 0.6, 0.92), head: (i) => [L.x(i), L.foot() - 262 * L.size()], bub: (i) => [i ? W - 60 : 60, 136] };
@@ -31,7 +31,7 @@ export function kenka(io) {
     const d = D(); if (d) {
       if (r.ph === "play") { if (was !== "play" || d.turn !== old?.duel?.turn) { gone.clear(); turn0 = t; land = null; pick = null; if (d.turn === 1) { sfx("go"); sfx("v_fight", { at: 0.05 }); } else sfx("deal"); } for (const e of d.act) if (e.n > seen) { seen = e.n; acted(e); } }
       if (r.ph === "land" && was !== "land") { land = { t: 0, hit: d.hit, k: 0, from: old?.duel?.sd || d.sd }; pick = null; }
-      if (r.ph === "end" && was !== "end") { ko = { t: 0, w: d.over }; f[1 - d.over].act("die"); f[d.over].act("win"); sfx("ko"); navigator.vibrate?.([60, 40, 160]); froze = 0.16; quake = 1; }
+      if (r.ph === "end" && was !== "end") { ko = { t: 0, w: d.over }; f[1 - d.over].act("die"); f[d.over].act("win"); sfx("ko"); navigator.vibrate?.([60, 40, 160]); froze = 0.16; punch = 1; quake = 1; }
       sync(d);
     }
     if (r.ph === "grow") { if (was !== "grow") { snd.music("grow"); } const k = r.st + r.n; if (k !== deckAt) { deckAt = k; chosen = []; pick = null; shown = null; scroll = 0; seen = 0; turn0 = t; if (r.gold && r.st === "card") sfx("gold"); } }
@@ -50,7 +50,7 @@ export function kenka(io) {
     const h = land.hit, at = [0.12, 0.82, 1.42]; land.t += dt; const go = (n) => land.k === n && land.t >= at[n] && ++land.k;
     for (const n of [0, 1]) if (go(n)) {
       const i = 1 - n, q = h[i], [x, y] = L.head(i); if (!q.inc) continue; f[1 - i].act("atk"); if (q.stop) { fx.push({ k: "ward", i, t: 0, T: 0.45, crack: q.hurt > 0 }); num(x + (i ? -54 : 54), y + 150, `防${q.stop}`, TONE.g, 26); sfx(q.hurt ? "break" : "block"); }
-      slashAt(i, Math.max(1, q.hits), q.hurt ? "#fff" : TONE.g, 1 + Math.min(0.8, q.hurt / 40)); if (q.hurt) { f[i].act("hurt"); sfx("hit", { rate: clamp(1.2 - q.hurt / 80, 0.7, 1.15) }); num(x, y + 70, `${q.hurt}`, i ? "#fff" : "#ff5a5a", clamp(44 + q.hurt, 48, 92), 1.05); spark(x, y + 90, 16 + Math.min(30, q.hurt), i ? GOLD : RED, 380, 7); quake = Math.max(quake, clamp(q.hurt / 26, 0.25, 1)); froze = clamp(q.hurt / 260, 0.03, 0.12); navigator.vibrate?.(i ? 20 : 60); fx.push({ k: "ring", x, y: y + 90, c: "#fff", t: 0, T: 0.25, r: 60 + q.hurt * 1.5 }); } else { f[i].act("guard"); num(x, y + 60, "防いだ!", TONE.g, 34); }
+      slashAt(i, Math.max(1, q.hits), q.hurt ? "#fff" : TONE.g, 1 + Math.min(0.8, q.hurt / 40)); if (q.hurt) { f[i].act("hurt"); sfx("hit", { rate: clamp(1.2 - q.hurt / 80, 0.7, 1.15) }); num(x, y + 70, `${q.hurt}`, i ? "#fff" : "#ff5a5a", clamp(44 + q.hurt, 48, 92), 1.05); spark(x, y + 90, 16 + Math.min(30, q.hurt), i ? GOLD : RED, 380, 7); quake = Math.max(quake, clamp(q.hurt / 26, 0.25, 1)); froze = clamp(q.hurt / 260, 0.03, 0.12); jab = { i, k: clamp(q.hurt / 60, 0.15, 1), t: 0 }; navigator.vibrate?.(i ? 20 : 60); fx.push({ k: "ring", x, y: y + 90, c: "#fff", t: 0, T: 0.25, r: 60 + q.hurt * 1.5 }); } else { f[i].act("guard"); num(x, y + 60, "防いだ!", TONE.g, 34); }
       shown[i].hp = Math.max(0, shown[i].hp - q.hurt); shown[i].tate = Math.max(0, shown[i].tate - q.stop);
     }
     if (go(2)) for (const i of [0, 1]) { const q = h[i], [x, y] = L.head(i); if (q.doku) { num(x, y + 100, `毒${q.doku}`, "#b7ff3c", 36); spark(x, y + 90, 18, "#b7ff3c", 200); sfx("venom"); shown[i].hp = Math.max(0, shown[i].hp - q.doku); } if (q.back) { num(L.head(1 - i)[0], L.head(1 - i)[1] + 60, `返し${q.back}`, GOLD, 30); } if (q.heal) shown[i].hp += q.heal; }
@@ -95,7 +95,7 @@ export function kenka(io) {
   const charms = {}, d2 = (i) => D().sd[i];
   // 頭の上の「この番に当たる攻撃」と「次の番に当たる攻撃」
   function bursts(g, i, ghost) {
-    const q = d2(i), s = shown[i], [x, y] = L.bub(i), dead = r.ph === "land", inc = dead && land && land.k > 1 - i ? 0 : dead ? land.hit[i].inc : q.inc, next = dead ? 0 : q.next, dir = i ? -1 : 1; if (inc !== s.inc) { s.ti = t; s.inc = inc; } if (next !== s.next) { s.tn = t; s.next = next; }
+    if (r.ph === "end") return; const q = d2(i), s = shown[i], [x, y] = L.bub(i), dead = r.ph === "land", inc = dead && land && land.k > 1 - i ? 0 : dead ? land.hit[i].inc : q.inc, next = dead ? 0 : q.next, dir = i ? -1 : 1; if (inc !== s.inc) { s.ti = t; s.inc = inc; } if (next !== s.next) { s.tn = t; s.next = next; }
     const zi = 1 + 0.5 * (1 - ease((t - (s.ti || 0)) / 0.2)), zn = 1 + 0.7 * (1 - ease((t - (s.tn || 0)) / 0.2)), tate = dead ? s.tate : q.tate, open = Math.max(0, inc - tate);
     if (inc) { g.save(); g.translate(x, y); g.scale(zi, zi); star(g, 0, 0, 43, 11, INK, t * 0.5); star(g, 0, 0, 37, 11, open ? RED : "#5a6a78", t * 0.5); text(g, `${inc}`, 0, 13, inc > 99 ? 28 : 36, "#fff", { al: "center", rim: INK, w: 0.2 }); slab(g, -31, -46, 60, 18, 4, INK); text(g, "この番", 1, -32, 14, "#fff", { al: "center" }); g.restore(); }
     if (tate) { const sx = x + dir * 58; g.save(); g.translate(sx, y + 2); if (s.tate0 !== tate) { s.tate0 = tate; s.tt = t; } const z = 1 + 0.4 * (1 - ease((t - (s.tt || 0)) / 0.2)); g.scale(z, z); icon(g, "g", -23, -23, 46, "#1f8cff"); text(g, `${tate}`, 0, 9, tate > 99 ? 20 : 25, "#fff", { al: "center", rim: INK, w: 0.26 }); g.restore(); }
@@ -103,10 +103,12 @@ export function kenka(io) {
     if (r.ph === "play") { const loss = open + q.doku, s = inc || q.doku ? (loss ? `このままだと -${loss}` : "防ぎきれる") : ""; if (s && !i) { const w = 126, bx = 8, by = L.foot() - 52; slab(g, bx, by, w, 24, 5, loss ? RED : "#0f6fd6"); text(g, s, bx + w / 2 + 2, by + 18, 16, "#fff", { al: "center", max: w - 12 }); } }
   }
   function fight(g, dt) {
-    const d = D(), z = L.size(); backdrop(g); rush(g, W, L.foot(), t * 0.4, "rgba(255,255,255,.22)", 7);
+    const d = D(), z = L.size(); // 大きな傷とK.O.では、受けた人へ寄る
+    if (jab && (jab.t += dt) > 0.32) jab = null; const loser = ko ? 1 - ko.w : 0, ki = ko ? loser : jab?.i ?? 0, kz = ko ? ease(ko.t / 0.13) * (1 - ease((ko.t - 0.9) / 0.35)) : 0, zoom = Math.max(kz * 0.62, jab ? jab.k * 0.16 * (1 - ease(jab.t / 0.32)) : 0), [zx, zy] = [L.x(ki), L.foot() - 150 * z];
+    g.save(); g.beginPath(); g.rect(-20, -20, W + 40, L.foot() + 44); if (zoom || ko) g.clip(); if (zoom) { g.translate(zx + (W / 2 - zx) * kz * 0.8, zy); g.rotate((ki ? 0.09 : -0.09) * kz); g.scale(1 + zoom, 1 + zoom); g.translate(-zx, -zy); } backdrop(g); rush(g, W, L.foot(), t * 0.4, "rgba(255,255,255,.22)", 7);
     const low = (i) => clamp(1 - shown[i].hp / (d.sd[i].max * 0.4)); for (const i of [1, 0]) { f[i].low = low(i); f[i].draw(g, L.x(i), L.foot(), z, !!i, dt, { cap: 1.7 }); }
     const card = pick && hand.find((c) => c.u === pick), can = card && r.ph === "play" && mock(d, d.hand).can(0, pick); let after = null; if (can) { after = mock(d, d.hand); after.use(0, pick); }
-    paintFx(g, dt, 0); bursts(g, 1, after ? after.sd[1].next - d.sd[1].next : 0); bursts(g, 0); bars(g, dt); chips(g, 0); chips(g, 1); table(g, dt, d, card, can, after); paintFx(g, dt, 1);
+    paintFx(g, dt, 0); g.restore(); if (kz) { g.save(); g.beginPath(); g.rect(-20, -20, W + 40, L.foot() + 44); g.clip(); focus(g, W, H * 0.7, W / 2 + (zx - W / 2) * (1 - 0.8 * kz), zy, kz, ko.t); g.restore(); } if (zoom || ko) { g.fillStyle = INK; g.fillRect(-20, L.foot() + 22, W + 40, H); } bursts(g, 1, after ? after.sd[1].next - d.sd[1].next : 0); bursts(g, 0); bars(g, dt); chips(g, 0); chips(g, 1); table(g, dt, d, card, can, after); paintFx(g, dt, 1);
     if (r.ph === "play" && t - turn0 < 0.75) shout(g, W, H, t - turn0, 0.75, d.turn >= MOON ? `攻撃${moon(d.turn)}倍` : d.turn === 1 ? "始め!" : `第${d.turn}番`, { y: 0.4, px: d.turn === 1 ? 104 : 74, band: d.turn >= MOON ? GOLD : RED, sub: d.turn === 1 ? "" : d.sd[0].inc ? `${d.sd[0].inc}の攻撃が来る` : "" });
     if (cut) { cut.t += dt; cutin(g); if (cut.t > 0.78) cut = null; } tip(g, d);
     if (ko) { if (ko.t > 0.1) shout(g, W, H, ko.t - 0.1, 1, "K.O.", { y: 0.42, px: 150 }); if (ko.t > 1.12) shout(g, W, H, ko.t - 1.12, 1.6, ko.w ? "敗北" : "勝利", { y: 0.42, px: 120, band: ko.w ? "#3a262e" : RED, sub: `${r.wins[0]} 対 ${r.wins[1]}　先に${r.goal}勝` }); }
@@ -115,6 +117,8 @@ export function kenka(io) {
   const cutin = (g) => band(g, W, H, { t: cut.t, side: cut.i, lead: leadOf(cut.i), name: cut.name, label: cut.ult ? "奥義" : "極" });
   // 手札と、下の道具
   function table(g, dt, d, card, can, after) {
+    // 決着: この決闘の戦績を、左右でくらべる
+    if (r.ph === "end") { if (!d.sum || !(ko?.t > 0.5)) return; const [a, b] = d.sum, y0 = H - 188; [["与えた傷", 0], ["最大の一撃", 1], ["防いだ傷", 2], ["使った札", 3]].forEach(([s, n], j) => { const e = ease((ko.t - 0.5 - j * 0.09) / 0.22), y = y0 + j * 44, top = Math.max(1, a[n], b[n]), hw = W / 2 - 62; if (!e) return; for (const i of [0, 1]) { const v = [a, b][i][n], w = (hw - 46) * (v / top) * e, win = v >= [b, a][i][n] && v > 0, x = i ? W / 2 + 56 : W / 2 - 56 - w; slab(g, i ? W / 2 + 56 : W / 2 - 56 - (hw - 46), y + 7, hw - 46, 18, i ? 5 : -5, "#2a191e"); if (w > 1) slab(g, x, y + 7, w, 18, i ? 5 : -5, win ? col(i) : "#6b4a54"); text(g, `${Math.round(v * e)}`, i ? W - 8 : 8, y + 26, 26, win ? GOLD : "#c9b9bd", { al: i ? "right" : "left", rim: INK, w: 0.2 }); } text(g, s, W / 2, y + 22, 16, "#fff", { al: "center" }); }); return; }
     const q = d.sd[0], on = r.ph === "play" && !q.done, y = H - 204; // 気
     g.save(); for (let n = 0, m = Math.max(3, q.ki); n < m; n++) { const x = 58 + n * Math.min(24, 74 / m), use = card && can && n >= q.ki - mock(d, d.hand).price(0, card), k = n < q.ki; star(g, x, y + 28, 15, 8, INK, 0.2, 0.7); star(g, x, y + 28, 12, 8, k ? (use && Math.sin(t * 12) > 0 ? "#fff" : GOLD) : "#4a363e", 0.2, 0.7); } text(g, `気${q.ki}`, 9, y + 35, 21, GOLD, { rim: INK, w: 0.26 }); g.restore();
     { const [x, yy, w, h] = BTN.ult(), k = clamp(q.ult / d.need[0]), full = k >= 1; g.save(); if (full && on) { const p = 1 + Math.sin(t * 8) * 0.03; g.translate(x + w / 2, yy + h / 2); g.scale(p, p); g.translate(-x - w / 2, -yy - h / 2); slab(g, x - 3, yy - 3, w + 6, h + 6, 10, "#fff"); } slab(g, x, yy, w, h, 10, "#33222a"); g.save(); slab(g, x, yy, w, h, 10); g.clip(); g.fillStyle = full ? RED : "#8d1a2c"; g.fillRect(x, yy, (w + 10) * k, h); if (full) rush(g, W * 2, H, t, "rgba(255,255,255,.5)", 16, 0); g.restore(); text(g, "奥義", x + w / 2 + 4, yy + 26, 22, full ? "#fff" : "#c9b9bd", { al: "center", rim: INK, w: 0.2 }); text(g, full ? LEADER[q.cls].ult.name : `あと${d.need[0] - q.ult}枚`, x + w / 2 + 2, yy + 41, 12, "#fff", { al: "center", max: w - 14 }); g.restore(); }
@@ -177,20 +181,20 @@ export function kenka(io) {
       head("つぎの決闘へ", "相手がえらんでいる"); foeF ||= new Fighter(r.cls[1]); if (foeF.cls !== r.cls[1]) foeF = new Fighter(r.cls[1]); text(g, `あなたの山札 ${r.me.deck.length}枚`, W / 2, 116, 19, "#fff", { al: "center" }); const D = [...r.me.deck].sort((a, b) => CARDS[a.id].kind.localeCompare(CARDS[b.id].kind) || a.id.localeCompare(b.id)), per = 6, z = Math.min(0.58, (H - 150) / (Math.ceil(D.length / per) * 172)); D.forEach((c, i) => { g.save(); g.translate(W / 2 + ((i % per) - (per - 1) / 2) * 106 * z, 134 + (Math.floor(i / per) + 0.5) * 166 * z); g.scale(z, z); g.translate(-CW / 2, -CH / 2); plate(g, c, { t }); g.restore(); });
     }
   }
-  const bigCharm = {}; let foeF;
+  const bigCharm = {}; let foeF, flip = false;
 
   function draw(g, w, h, now, dt) {
     if (!r) return; t += dt; left = Math.max(0, left - dt); g.save(); if (over) { champ ||= new Champion({ id: over.cls[over.win], name: names[over.win], lead: lead(over.cls[over.win]) }); champ.draw(g, w, h, dt); return g.restore(); }
     if (r.ph === "class") { const K = names.map((_, n) => r.cls[n === me ? 0 : 1]); if (Math.ceil(left) !== seen && left <= 5 && !r.cls[0]) { seen = Math.ceil(left); sfx("tick"); } sel.draw(g, w, h, dt, { names, me, picks: K, left: Math.ceil(left) }); return g.restore(); }
     if (r.ph === "vs") { vs.draw(g, w, h, dt, { left }); [W, H, S] = frame(g, w, h); return g.restore(); }
     if (quake > 0) { const q = quake * quake * 12; g.translate((Math.random() - 0.5) * q, (Math.random() - 0.5) * q); quake = Math.max(0, quake - dt * 2.6); } [W, H, S] = frame(g, w, h);
-    if (ko) ko.t += dt; if (froze > 0) { froze -= dt; dt *= 0.05; } if (ko && ko.t < 0.8) dt *= 0.45;
-    if (r.ph === "grow") grow(g, dt); else { if (r.ph === "land" && land) crash(dt); if (r.ph === "play") { const s = Math.ceil(left); if (s <= 5 && s !== seen2 && !D().sd[0].done) { seen2 = s; sfx("tick"); } } fight(g, dt); } g.restore();
+    if (ko) ko.t += dt; if (froze > 0) { if (punch) { punch = 0; flip = true; } froze -= dt; dt *= 0.05; } if (ko && ko.t < 0.8) dt *= 0.45;
+    if (r.ph === "grow") grow(g, dt); else { if (r.ph === "land" && land) crash(dt); if (r.ph === "play") { const s = Math.ceil(left); if (s <= 5 && s !== seen2 && !D().sd[0].done) { seen2 = s; sfx("tick"); } } fight(g, dt); } g.restore(); if (flip) { flip = false; negative(g, w, h); }
   }
   let seen2 = 0;
   return {
     wide: true,
-    begin(m) { const Q = io.room(); me = Q.seat; names = Q.cast.map((p) => p.name); t = 0; r = null; sel = vs = champ = over = null; f = null; fx = []; hand = []; gone = new Set(); seen = 0; quake = froze = 0; cut = ko = land = shown = wall = null; tips = {}; chosen = []; pick = null; deckAt = ""; scroll = 0; turn0 = 0; down = null; start({ id: "kenka", draw, touch }); snd.music("select"); take(m.r, m.l); if (r.ph !== "vs" && r.ph !== "class") { snd.music(r.ph === "grow" ? "grow" : "duel"); if (D()?.act.length) seen = D().act.at(-1).n; } },
+    begin(m) { const Q = io.room(); me = Q.seat; names = Q.cast.map((p) => p.name); t = 0; r = null; sel = vs = champ = over = null; f = null; fx = []; hand = []; gone = new Set(); seen = 0; quake = froze = 0; cut = ko = land = shown = wall = jab = null; tips = {}; chosen = []; pick = null; deckAt = ""; scroll = 0; turn0 = 0; down = null; start({ id: "kenka", draw, touch }); snd.music("select"); take(m.r, m.l); if (r.ph !== "vs" && r.ph !== "class") { snd.music(r.ph === "grow" ? "grow" : "duel"); if (D()?.act.length) seen = D().act.at(-1).n; } },
     snap(m) { if (m.r) take(m.r, m.l); else if (Math.abs(left - m.l) > 0.6) left = m.l; },
     resume() {}, over(m) { over = m; snd.music("win"); sfx("fanfare"); }, stop() { stop(); snd.music(null); r = null; },
     who: (end, i) => end.cls[i], paint(g, x, y, w, end) { poster(g, x, y, w, end.cls[end.win]); end.decks[end.win].forEach((c, i) => { g.save(); g.translate(x + w * 0.79 + (i % 2) * 40, y + 170 + i * 205); g.rotate(0.1 - i * 0.07); g.scale(1.25, 1.25); g.translate(-CW / 2, -CH / 2); plate(g, c, { t: 0.4 }); g.restore(); }); },

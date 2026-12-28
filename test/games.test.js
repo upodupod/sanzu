@@ -10,6 +10,7 @@ import * as bots from "../src/brains.js";
 import { Tama } from "../src/tama.js";
 import { CARDS, CLASS, COMBO, STAGES, SIZES, Field, combos, fogAt, pool, ring, stride, vents } from "../public/tama-core.js";
 import { place, spots } from "../src/maps.js";
+import { honor } from "../src/honor.js";
 function play(G, seed, max, n = 3) { const g = Object.assign(new G({ seats: Array.from({ length: n }, () => ({ cpu: true })), seed }), bots[G.id]), dt = 1 / G.fps; let t = 0; const ev = {}; while (!g.over && t < max) { g.drive(dt); g.tick(dt); t += dt; for (let i = 0; i < n; i++) { const f = g.frame(i); if (i === 0) for (const e of f?.e || []) ev[e[0]] = (ev[e[0]] || 0) + 1; } } return { g, t, ev }; }
 const tally = (rs, n = 3) => [...Array(n).keys()].map((i) => rs.filter((r) => r.g.over?.win === i).length).join("/");
 const avg = (rs, f) => Math.round((rs.reduce((a, r) => a + (f(r) || 0), 0) / rs.length) * 10) / 10;
@@ -102,6 +103,10 @@ test("魂撃ち: 3戦ごとの金の夜は、自分のリーダーの合体技�
   for (const cls of KIND) { const g = new Tama({ seats: [{}, {}], seed: 7 }); g.cls = [cls, "gun"]; g.c = [{}, {}]; const o = g.feast(0); assert.equal(o.length, 3); assert.equal(new Set(o).size, 3); assert.ok(o.every((k) => k[0] === "*" && COMBO[k.slice(1)].need.every((q) => !CARDS[q].cls || CARDS[q].cls === cls)));
     g.ph = "pick"; g.u[0].picks = 1; g.u[0].offer = o; g.input(0, { t: "pick", n: 0 }); assert.ok(combos(g.c[0]).includes(o[0].slice(1))); assert.ok(!g.feast(0).includes(o[0]), "持っている合体技は、もう出ない"); }
   const f = new Tama({ seats: [{}, {}], seed: 7 }); f.cls = ["gun", "rei"]; f.c = [Object.fromEntries(pool("gun").map((k) => [k, CARDS[k].max - 1 || 1])), {}]; assert.ok(f.feast(0).every((k) => k[0] !== "*"), "全部そろったら、ふつうの力");
+});
+test("称号は1人に1つ、同じものは2人につかず、目立ったところから選ばれる", () => {
+  const A = [9, 1, 1], B = [5, 6, 0], L = [["甲", (i) => A[i], 3], ["乙", (i) => B[i], 3], ["丙", () => 1, 1], ["丁", () => 1, 1]]; assert.deepEqual(honor(3, L, [0, 1, 2]), ["甲", "乙", "丙"]); assert.deepEqual(honor(3, L, [2, 1, 0]), ["甲", "乙", "丙"]);
+  for (const seed of [1, 2, 3]) { const g = Object.assign(new Tama({ seats: Array.from({ length: 4 }, () => ({ cpu: true })), seed, goal: 3 }), bots.tama); for (let n = 0; n < 30 * 900 && !g.over; n++) { g.drive(1 / 30); g.tick(1 / 30); g.frame(0); } const T = g.over.rank.map((q) => q.title); assert.ok(T.every(Boolean)); assert.equal(new Set(T).size, 4); const [k, d, b] = g.over.stats.map((q) => q[1]); assert.ok(k.reduce((a, n) => a + n, 0) >= 3); assert.ok(d.every((n, i) => n >= b[i] && b[i] >= 0)); }
 });
 test("魂撃ち: クラスを選んでから始まり、不正な操作は通らない", () => {
   const step = (g, n) => { for (let k = 0; k < n; k++) g.tick(1 / 30); }, g = new Tama({ seats: [{}, {}, {}], seed: 4 }); for (const m of [{ t: "cls", c: "x" }, { t: "cls", c: "__proto__" }, { t: "cls" }, { t: "mv", a: 1 }, { t: "dash" }, { t: "pick", n: 0 }]) g.input(0, m); assert.deepEqual(g.cls, [null, null, null]); assert.equal(g.f, null); assert.ok(g.frame(0));

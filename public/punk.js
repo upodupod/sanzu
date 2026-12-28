@@ -47,3 +47,7 @@ export function scene(g, W, H, t, home) {
   tape(g, -30, H * 0.53, W * 1.5, 30, -0.2, INK, "#fff", t * 26); const who = (first + Math.floor(t / 9)) % 4, k = t % 9; if (!hero || hero.cls !== FACE[who]) hero = new Fighter(FACE[who]); if (k < 0.1 && hero.a !== "ult") hero.act("ult"); if (k > 4.5 && k < 4.6 && !hero.a) hero.act("atk");
   const s = Math.min(1.25, H / 560), e = Math.min(1, k / 0.35), z = 1 - (1 - e) ** 3; hero.draw(g, W * 0.6 + (1 - z) * W, H * 0.79, s, true, dt, { rimw: 9 }); tape(g, -30, H * 0.72, W * 1.5, 26, 0.09, GOLD, INK, -t * 20);
 }
+// 決めの一瞬の集中線。(x, y) へ向かって、まわりから墨の線が刺さる。k: 0から1の濃さ
+export function focus(g, w, h, x, y, k, t = 0, col = INK) { if (k <= 0) return; const R = Math.hypot(w, h), n = 34, j = Math.floor(t * 18); g.save(); g.fillStyle = col; g.beginPath(); for (let i = 0; i < n; i++) { const q = Math.abs(Math.sin((i + 1) * 91.7 + j * 13.3)), a = ((i + q * 0.7) / n) * 6.283, d = 0.03 + q * 0.035, r = Math.min(w, h) * (0.58 - 0.22 * k * q) + (1 - k) * R * 0.6; g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.lineTo(x + Math.cos(a - d) * R * 1.4, y + Math.sin(a - d) * R * 1.4); g.lineTo(x + Math.cos(a + d) * R * 1.4, y + Math.sin(a + d) * R * 1.4); } g.fill(); g.restore(); }
+// 止めの一枚。いまの画面を、赤地に墨の版画のようにする
+export const negative = (g, w, h) => { g.save(); for (const [op, c] of [["saturation", "#000"], ["difference", "#fff"], ["color-burn", "#8a8a8a"], ["multiply", "#ff1a38"]]) { g.globalCompositeOperation = op; g.fillStyle = c; g.fillRect(0, 0, w, h); } g.restore(); };
