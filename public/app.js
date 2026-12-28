@@ -3,7 +3,7 @@ import * as snd from "./sound.js";
 import { kage } from "./kage.js";
 import { hajiki } from "./hajiki.js";
 import { wana } from "./wana.js";
-import { nie } from "./nie.js";
+import { oni } from "./oni.js";
 import { doku } from "./doku.js";
 import { tama, SIZES, STAGES } from "./tama.js";
 import * as how from "./howto.js";
@@ -14,7 +14,7 @@ const GAMES = [
   { id: "tama", el: "play", name: "魂撃ち", desc: "クラスを選んで戦い、1戦ごとに強くなる。" },
   { id: "hajiki", el: "play", name: "奈落はじき", desc: "引っぱって飛ばし、髑髏をなぎ倒し、相手を奈落へ落とす。" },
   { id: "wana", el: "play", name: "罠の道", desc: "全員で罠を置いた道を、いっせいに走りぬける。" },
-  { id: "nie", el: "play", name: "いけにえ", desc: "札を捧げて強い札を出し、決闘のたびに山札を育てる。" },
+  { id: "oni", el: "play", name: "鬼札", desc: "妖怪の花札を3枚並べて、打点をぶつけ合う。勝っても負けても山札が育つ。" },
   { id: "kage", el: "play", name: "影踏み", desc: "線で囲んで、土地を奪い合う。100秒で広かった人の勝ち。" },
   { id: "doku", el: "doku", name: "毒杯", desc: "札で嘘をつき、見抜き合う。負けたら毒かもしれない杯を飲む。" },
 ];
@@ -24,7 +24,7 @@ let ws, code = null, room = { players: [], cast: [], you: 0, seat: -1, phase: "l
 const id = store(sessionStorage, "sanzu-id") || Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
 store(sessionStorage, "sanzu-id", id);
 const send = (o) => ws?.readyState === 1 && ws.send(JSON.stringify(o));
-const io = { send, room: () => room }, mods = { kage: kage(io), hajiki: hajiki(io), wana: wana(io), nie: nie(io), doku: doku(io), tama: tama(io) };
+const io = { send, room: () => room }, mods = { kage: kage(io), hajiki: hajiki(io), wana: wana(io), oni: oni(io), doku: doku(io), tama: tama(io) };
 let now = null; // 遊んでいるゲーム
 const inGame = () => screen && screen !== "home" && screen !== "lobby";
 
@@ -103,7 +103,7 @@ function render() {
     const b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", q.id === pick);
     b.append(Object.assign(document.createElement("b"), { textContent: q.name }));
     b.onclick = () => { pick = q.id; render(); }; return b;
-  })); $("about").textContent = GAMES.find((q) => q.id === pick).desc; const goal = room.goals[pick]; $("opts").hidden = !goal; $("stage").hidden = $("size").hidden = pick !== "tama"; $("goalN").textContent = `${goal}${pick === "nie" ? "勝" : "点"}`; $("less").disabled = goal <= 1; $("more").disabled = goal >= (pick === "nie" ? 5 : 20);
+  })); $("about").textContent = GAMES.find((q) => q.id === pick).desc; const goal = room.goals[pick]; $("opts").hidden = !goal; $("stage").hidden = $("size").hidden = pick !== "tama"; $("goalN").textContent = `${goal}${pick === "oni" ? "勝" : "点"}`; $("less").disabled = goal <= 1; $("more").disabled = goal >= (pick === "oni" ? 5 : 20);
   seg("stage", [["rand", "ランダム"], ...Object.entries(STAGES).map(([k, s]) => [k, s.name])], room.stage); seg("size", SIZES.map((s, k) => [k, s.name]), room.size);
   $("start").disabled = n < 2; $("start").textContent = n === 4 ? "はじめる" : n > 1 ? `${n}人ではじめる` : "友達を呼ぶか、CPUを入れる";
 }

@@ -23,6 +23,8 @@ export const go = () => tone(780, 760, 0.35, 0.16, "triangle");
 export const grab = (n = 1) => { tone(240 + n * 6, 520 + n * 12, 0.18, 0.14, "triangle"); hiss(1600, 0.1, 0.05); };
 export const die = () => { tone(190, 32, 0.9, 0.5, "sawtooth"); hiss(700, 0.5, 0.45, 0.6); tone(60, 30, 1.2, 0.6); };
 export const slay = () => { hiss(2200, 0.12, 0.3, 2); tone(330, 660, 0.22, 0.16, "square"); tone(90, 50, 0.3, 0.4); };
+// 打点が積み上がる音。続くほど高くなる
+export const ding = (n, v = 0.13) => { const f = 392 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24][Math.min(10, n)] / 12); tone(f, f, 0.22, v, "triangle"); tone(f * 2, f * 2, 0.12, v * 0.4, "sine", 0.02); };
 export const item = () => { tone(620, 940, 0.12, 0.13, "triangle"); tone(940, 1240, 0.16, 0.1, "triangle", 0.08); };
 export const put = () => tone(180, 130, 0.09, 0.22, "triangle");
 export const boom = () => { hiss(260, 0.5, 0.7, 0.5); tone(120, 34, 0.45, 0.55); };

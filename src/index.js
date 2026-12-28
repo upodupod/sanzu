@@ -2,13 +2,13 @@ import { DurableObject } from "cloudflare:workers";
 import { Kage } from "./kage.js";
 import { Hajiki } from "./hajiki.js";
 import { Wana } from "./wana.js";
-import { Nie } from "./nie.js";
+import { Oni } from "./oni.js";
 import { Doku } from "./doku.js";
 import { Tama } from "./tama.js";
 import * as brains from "./brains.js";
 import { STAGES } from "../public/tama-core.js";
 
-const MAX = 4, GAMES = { tama: Tama, hajiki: Hajiki, wana: Wana, nie: Nie, kage: Kage, doku: Doku }, GOALS = { tama: [5, 8, 20], hajiki: [8, 10, 20], wana: [10, 12, 20], nie: [3, 3, 5] }, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)];
+const MAX = 4, GAMES = { tama: Tama, hajiki: Hajiki, wana: Wana, oni: Oni, kage: Kage, doku: Doku }, GOALS = { tama: [5, 8, 20], hajiki: [8, 10, 20], wana: [10, 12, 20], oni: [3, 3, 5] }, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)];
 // GOALS: 何点先取か。[3人まで, 4人, 上限]
 const json = (o) => Response.json(o, { headers: { "cache-control": "no-store" } });
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];

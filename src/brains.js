@@ -1,7 +1,7 @@
 // CPUの考え方。席の cpu が付いた人だけを動かす（テストでは全員をこれで戦わせる）
 import { KAGE } from "../public/shared.js";
 import { DRAG, VMAX } from "../public/hajiki-core.js";
-import { CARDS as FUDA, CLASS as CLAN, LANES, fit, isOff, worth } from "../public/nie-core.js";
+import { CARDS as FUDA, CLASS as CLAN, YAKU as SET, alike, axes, count, cut, fit as suits } from "../public/oni-core.js";
 import { DIR, H, START, TRAPS, W, fits, jump, route, stride } from "../public/wana-core.js";
 import { CLASS, COMBO, R, ring, shut, sees, vents } from "../public/tama-core.js";
 const { N } = KAGE, A = N * N;
@@ -143,37 +143,24 @@ export const tama = {
 };
 // 強さ。反応の間隔(秒)、弾を避けたがる度合い、必殺でよける確率
 export const CPU = { slow: 0.3, wary: 0.45, nerve: 0.05 };
-// いけにえ: 出し方を何十通りかためし、戦いの結果がいちばん良いものを選ぶ。相手がこの番に出す札は知らない
-const SKILL = { tobu: 1.2, miha: 0.4, doku: 1.8, ryo: 1, mitsu: 2, nido: 2, toge: 0.8, tate: 1.4, tsura: 0.9, sente: 1, suu: 0.8, nie3: 1.5, nokoru: 1.8, uke: 0.8, nioi: 1.2, hidane: 0.8, yomi: 1.5, hone: 0.8, michi: 1.2, noroi: 1.1, haka: 1.2, ko: 1.2, fueru: 1.2, gou: 1.4, mure: 2, kui: 1.2, sodatsu: 1.4, hiku: 1 };
-const price = (c, a = c.a) => a * 1.5 + Math.max(0, c.h) * 0.7 + c.s.reduce((n, k) => n + (SKILL[k] || 0), 0) * 0.8;
+// 鬼札: 手札の並べ方をいくつかためし、この番の打点と、あとに残るもの(牙・魂・毒・羽虫)の両方で選ぶ
+const VALUE = { kui: 4, esa: 2, kiba: 2.5, kibam: 4, otosu: 1, yomi: 3, tama: 3, yobu: 4, doku: 2.2, dokup: 3, dokum: 4, suu: 2, fuya: 1.6, muship: 3, mushim: 4, haji: 2, bai: 4, yaku: 3, soro: 1.2, kuri: 4, gou: 1.4, hashi: 3, hitori: 0.5, gyaku: 1.5, mamori: 0.3, hi: 0.3, hiku: 1, noroi: 0.7, fuu: 3 };
 const auto = (s) => s.cpu || s.away; // 電波が切れた人のぶんも、戻るまでCPUが続ける
-export const nie = {
-  score(d, i) {
-    const o = 1 - i, S = d.sd, end = () => (d.over === i ? 500 : d.over === o ? -500 : 0); d.fight(); let v = end() + (S[i].dmg - S[o].dmg) * 3.2; for (const [k, m] of [[i, 1], [o, -1]]) S[k].lane.forEach((c, n) => c && (v += m * price(c, d.atk(k, n)))); for (const c of S[i].hand) v += isOff(c) ? 0.8 : 1.6; v += Math.min(8, S[i].bone) * 0.35;
-    if (d.over < 0) { const was = S[i].dmg - S[o].dmg; d.turn++; d.fight(); v += end() * 0.4 + (S[i].dmg - S[o].dmg - was) * 1.6; } return v;
-  },
-  // いちばん安く血をはらう組み合わせ
-  pay(d, i, c, lane) { const s = d.sd[i], b = d.cost(s, c), at = s.lane[lane]; if (at && at.s.includes("nokoru")) return null; const L = at ? [at] : []; if (at && !b) return null; const P = [...s.hand.filter((q) => q !== c && isOff(q)).map((q) => [q, 1]), ...s.lane.filter((q) => q && q !== at).map((q) => [q, q.s.includes("nokoru") ? 0 : price(q) + 0.3])].map(([q, v]) => [q, v / worth(q) + this.r() * 0.8]).sort((x, y) => x[1] - y[1]); const sum = () => L.reduce((n, q) => n + worth(q), 0); while (sum() < b && P.length) L.push(P.shift()[0]); if (sum() < b) return null; for (const q of [...L]) if (q !== at && sum() - worth(q) >= b) L.splice(L.indexOf(q), 1); return at && sum() - worth(at) >= b ? null : L.map((q) => q.u); },
-  plan(q, i, tries) {
-    let best = [], bs = -1e9; const op = q.d.sd[1 - i]; for (let n = 0; n < tries; n++) {
-      const d = q.d.clone(), s = () => d.sd[i], P = []; d.sd[1 - i].lane = op.undo.lane.map((c) => c && { ...c, s: [...c.s] }); d.sd[1 - i].spark = 0; if (n) for (let k = 0; k < 9; k++) { const L = []; for (const c of s().hand) for (let l = 0; l < LANES; l++) { if (isOff(c) && (s().lane[l] || this.r() < 0.5)) continue; const off = this.pay(d, i, c, l); if (off && d.can(i, c.u, l, off)) L.push([(isOff(c) ? 0.25 : 1 + price(c) * 0.25) * (op.undo.lane[l] ? 1.2 : 1), c.u, l, off]); } if (!L.length || this.r() < 0.07) break; let x = this.r() * L.reduce((a, q) => a + q[0], 0); const m = L.find((q) => (x -= q[0]) <= 0) || L[0]; if (!d.play(i, m[1], m[2], m[3])) break; P.push(m); }
-      const v = this.score(d, i) + this.r() * 0.6; if (v > bs) { bs = v; best = P; }
-    } return best;
-  },
-  like(c, p) { const m = p.deck.filter((q) => q.id === c.id).length; return price(c) - c.b * 2.1 - c.c * 0.9 + (c.b + c.c === 0 ? 0.6 : 0) + (m ? 0.8 : 0) + (FUDA[c.id].cls === p.cls ? 0.5 : 0); },
+export const orders = (H, n = 3) => { const out = [], go = (L, R) => { if (L.length) out.push(L); if (L.length < n) R.forEach((c, i) => go([...L, c], R.filter((_, j) => j !== i))); }; go([], H); return out; };
+export const oni = {
+  // 残りの番数を見こんで、貯まったものに値段をつける
+  value(d, i, L, far) { const c = d.ctx(i), o = count(c, [L[0] || null, L[1] || null, L[2] || null]), left = Math.max(1, 4.5 - d.turn * 0.7), gain = o.n - c.n; let v = o.sum * d.night(); if (far) { v += gain * left * { kemo: 5, haka: 1.6, mushi: 2, noroi: 0 }[c.cls] + (o.od - c.od) * left * 1.7 + o.hp * 0.8 + Math.min(20, o.guard) * 0.45 + o.draw * 3; for (const q of L) for (const [k, n] of q.s.map(cut)) v += k === "noroi" ? n * 1.8 : k === "fuu" ? 9 : k === "ito" || k === "sabaki" || k === "utsusu" ? 14 : 0; } return v; },
+  plan(q, i, w) { const d = q.d, pick = () => { let best = null, all = orders(d.sd[i].hand), full = all.filter((L) => L.length === 3); if (w.look) all = Array.from({ length: w.look }, () => (full.length ? full : all)[Math.floor(this.r() * (full.length || all.length))]); for (const L of all) { if (!L) continue; const v = this.value(d, i, L, this.r() < w.far); if (!best || v > best[0]) best = [v, L]; } return best; }; let b = pick(); if (!b) return; const s = d.sd[i], low = 14 + 11 * (this.n || 1); d.set(i, b[1].map((c) => c.u)); if (this.r() < w.redo && s.redo > 0 && d.turn > 1 - (b[0] < low ? 1 : 0) && b[0] < low * 1.3 && d.again(i)) { b = pick(); d.set(i, b[1].map((c) => c.u)); } },
+  like(c, p) { const D = p.deck, ax = axes(c), same = D.filter((q) => alike(q.m, c.m)).length / D.length; return c.p * 0.5 + c.s.reduce((t, s) => { const [k, n] = cut(s); return t + (VALUE[k] || 6) * (["doku", "kiba", "fuya", "otosu", "soro", "gou", "mamori", "hi", "noroi", "bai", "yaku", "hashi", "fuu"].includes(k) ? n || 1 : 1); }, 0) + ax.reduce((t, a) => t + D.filter((q) => axes(q).includes(a)).length * 0.35, 0) + same * 2.5; },
   drive(dt) {
-    for (const q of this.duels) if (q.ph === "plan") q.who.forEach((i, s) => {
-      if (i >= 0 && !auto(this.seats[i])) return; const b = ((q.b ||= [{}, {}])[s]); if (b.v !== q.d.turn) { b.v = q.d.turn; b.w = 1 + this.r() * 3; b.P = null; } if (q.d.sd[s].done || (b.w -= dt) > 0) return; b.P ||= this.plan(q, s, WIT.tries); for (const m of b.P) q.d.play(s, m[1], m[2], m[3]); q.d.sd[s].done = true; this.bump();
-    });
+    for (const q of this.duels) if (q.ph === "plan") q.who.forEach((i, s) => { if (i >= 0 && !auto(this.seats[i])) return; const b = ((q.b ||= [{}, {}])[s]); if (b.v !== q.d.turn) { b.v = q.d.turn; b.w = 2 + this.r() * 3.5; } if (q.d.sd[s].done || (b.w -= dt) > 0) return; this.plan(q, s, WIT); q.d.sd[s].done = true; this.bump(); });
     this.pl.forEach((p, i) => {
-      if (!auto(this.seats[i])) return; const b = (p.b ||= {}), k = `${this.n}${p.st}${p.picks}${this.ph}`; if (b.k !== k) { b.k = k; b.w = 0.8 + this.r() * 2.5; } if ((b.w -= dt) > 0) return; const top = (L) => L.sort((x, y) => y[0] - x[0])[0]?.[1];
+      if (!auto(this.seats[i])) return; const b = (p.b ||= {}), k = `${this.n}${p.st}${this.ph}`; if (b.k !== k) { b.k = k; b.w = 1.5 + this.r() * 3; } if ((b.w -= dt) > 0) return; const top = (L) => L.sort((x, y) => y[0] - x[0])[0]?.[1];
       if (this.ph === "class") { if (!p.cls) { const K = Object.keys(CLAN), F = K.filter((k) => !this.pl.some((q) => q.cls === k)); this.input(i, { t: "cls", c: (F.length ? F : K)[Math.floor(this.r() * (F.length || 4))] }); } return; }
-      if (p.st === "card") return this.input(i, { t: "take", n: top(p.offer.map((id, n) => [this.like(FUDA[id], p) + this.r() * 1.5, n])) });
-      if (p.st === "charm") return this.input(i, { t: "take", n: Math.floor(this.r() * p.charm.length) });
-      if (p.st === "rite") {
-        const D = p.deck, all = D.map((c, n) => [price(c), n]), low = (k, f = -1) => top(all.filter(([, n]) => fit(k, D, n, f)).map(([v, n]) => [-v + this.r(), n])), high = (k, f = -1) => top(all.filter(([, n]) => fit(k, D, n, f)).map(([v, n]) => [v + this.r() * 2, n])); const n = top(p.rites.map((k, n) => [{ kasane: 1.6, utsusu: 1.6, kitae: 1.3, usui: 1.4, utsushi: 1.2, suteru: 1 }[k] + this.r() * 1.8, n])), k = p.rites[n], m = { t: "rite", n }; if (k === "utsusu") { m.a = top(D.map((c, n) => [c.s.reduce((v, q) => v + SKILL[q], 0) - (c.a + c.h) * 0.4 + this.r(), n]).filter(([, n]) => fit(k, D, n))); m.b = high(k, m.a); } else if (k === "kasane") { m.a = high(k); m.b = high(k, m.a); } else if (k === "suteru") { m.a = low(k); m.b = low(k, m.a); } else m.a = high(k); this.input(i, m); if (p.st === "rite") this.input(i, { t: "skip" });
-      }
+      if (p.st === "card") return this.input(i, { t: "take", n: p.offer.map((id, n) => [this.like(FUDA[id], p) + this.r() * 2, n]).sort((x, y) => y[0] - x[0]).slice(0, p.picks).map((q) => q[1]) });
+      if (p.st === "boon") { const main = Object.keys(SET).map((k) => [p.deck.filter((c) => k === "s" || alike(c.m, k)).length * (k === "s" ? 0.45 : 1), k]).sort((a, b) => b[0] - a[0])[0][1], n = top(p.boon.map(([k, x], n) => [({ kiwami: 2, mamori: 2, horu: 2.4, kitae: 1.6, utsushi: 1.8, suteru: 1.6, oni: 1.4 }[k] ?? (x === main ? 2.6 : 0.8)) + this.r() * 1.4, n])), w = p.boon[n]; this.input(i, { t: "boon", n, a: top(p.deck.map((c, n) => [n, c]).filter(([n]) => suits(w, p.deck, n)).map(([n, c]) => [(w[0] === "suteru" ? -1 : 1) * this.like(c, p) + this.r(), n])) ?? 0 }); }
     });
   },
 };
-export const WIT = { tries: 46 }; // いけにえのCPUが、1番にためす出し方の数
+// 鬼札のCPUの強さ。ためす並べ方の数(0なら全部)、先のことまで考える割合、引き直しを使う割合
+export const WIT = { look: 6, far: 0.5, redo: 0.4 };
