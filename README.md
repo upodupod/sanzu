@@ -109,6 +109,7 @@ npm run deploy
 - `public/wana-core.js` `public/wana-art.js` … 罠の道の罠・力・走る計算、絵。サーバー、先読み、見本、CPUが同じ計算を使う
 - `public/kenka-core.js` … 喧嘩札の札・護符・リーダーの一覧と、決闘の計算。サーバー、画面の先読み、CPUで同じものを使う
 - `public/kenka-card.js` … 札の絵
+- `public/kenka-fx.js` … 極の札と奥義の、1つずつ専用の演出（どれも1秒ほどで、操作は止めない）
 - `public/kenka.js` … 喧嘩札の画面。決闘中は、状態の印・護符・攻撃の数をおすと説明が出る。上の「山札」で残りの札、自分のリーダーをおすと挑発。札をもらう画面では、いまの山札とかみ合う札に「相性◎」がつく（`kenka-core.js` の `fit` と `suits`）
 - `src/kenka-brain.js` … 喧嘩札のCPU。手札の使い方をいくつも試して選ぶ
 - `public/leaders.js` `public/chibi.js` … 動くリーダーの絵（大きな姿と、走り回る小さな姿）。遅いスマホでは自動で軽くする
