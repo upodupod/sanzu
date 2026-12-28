@@ -38,13 +38,13 @@ export function rag(n, amp = 9, steps = 18, side = 0) { const r = seeded(n), A =
 export function dress() { const s = document.documentElement.style; [1, 2, 3, 4].forEach((n) => s.setProperty(`--rag${n}`, rag(n * 5 + 2))); for (const [k, c] of [["red", RED], ["ink", INK], ["white", "#fff"]]) s.setProperty(`--brush-${k}`, `url(${stroke(c, k.length + 2).toDataURL()})`); s.setProperty("--blot", `url(${blot(INK, 3).toDataURL()})`); }
 
 // 入口と部屋の背景。W×H の画面にそのまま描く
-let hero, last = 0; const FACE = ["oni", "kitsune", "mukuro", "kumo"], first = Math.floor(Math.random() * 4);
+let hero, last = 0; const FACE = ["oni", "kitsune", "mukuro", "kumo", "tengu"], first = Math.floor(Math.random() * 5);
 export function scene(g, W, H, t, home) {
   const dt = Math.min(0.05, Math.max(0, t - last)); last = t; g.fillStyle = home ? RED : INK; g.fillRect(0, 0, W, H);
   if (!home) { g.drawImage(waves("rgba(255,255,255,.05)"), 0, (t * 4) % 40 - 40, 480, 480); g.drawImage(waves("rgba(255,255,255,.05)"), 0, 440 + ((t * 4) % 40) - 40, 480, 480); g.save(); g.translate(W * 0.5, H * 0.02); g.rotate(-0.16); g.fillStyle = RED; g.fillRect(-W, -H * 0.2, W * 2, H * 0.36); g.drawImage(stroke(RED, 7), -W * 0.75, H * 0.08, W * 1.5, 150); g.restore(); g.globalAlpha = 0.55; g.drawImage(blot(RED, 9), W * 0.45, H * 0.62, 330, 330); g.globalAlpha = 1; return; }
   g.drawImage(waves("rgba(120,0,16,.28)"), ((t * 9) % 80) - 80, -20, 700, 700); g.save(); g.translate(0, H); g.scale(1, -1); g.globalAlpha = 0.9; g.drawImage(halftone("#a10018", 13), 0, -20, Math.max(W, 480), H * 0.8); g.restore();
   g.fillStyle = "#fff"; g.beginPath(); g.arc(W * 0.7, H * 0.36, W * 0.33, 0, TAU); g.fill(); g.drawImage(blot(INK, 4), W * 0.2, H * 0.06, W * 1.05, W * 1.05);
-  tape(g, -30, H * 0.53, W * 1.5, 30, -0.2, INK, "#fff", t * 26); const who = (first + Math.floor(t / 9)) % 4, k = t % 9; if (!hero || hero.cls !== FACE[who]) hero = new Fighter(FACE[who]); if (k < 0.1 && hero.a !== "ult") hero.act("ult"); if (k > 4.5 && k < 4.6 && !hero.a) hero.act("atk");
+  tape(g, -30, H * 0.53, W * 1.5, 30, -0.2, INK, "#fff", t * 26); const who = (first + Math.floor(t / 9)) % 5, k = t % 9; if (!hero || hero.cls !== FACE[who]) hero = new Fighter(FACE[who]); if (k < 0.1 && hero.a !== "ult") hero.act("ult"); if (k > 4.5 && k < 4.6 && !hero.a) hero.act("atk");
   const s = Math.min(1.25, H / 560), e = Math.min(1, k / 0.35), z = 1 - (1 - e) ** 3; hero.draw(g, W * 0.6 + (1 - z) * W, H * 0.79, s, true, dt, { rimw: 9 }); tape(g, -30, H * 0.72, W * 1.5, 26, 0.09, GOLD, INK, -t * 20);
 }
 // 決めの一瞬の集中線。(x, y) へ向かって、まわりから墨の線が刺さる。k: 0から1の濃さ

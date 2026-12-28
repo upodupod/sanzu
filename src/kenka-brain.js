@@ -1,13 +1,13 @@
 // 喧嘩札のCPU。手札の使い方をいくつも試し、いちばんよくなる順に使う
-import { CARDS, LEADER } from "../public/kenka-core.js";
+import { CARDS, LEADER, MOON } from "../public/kenka-core.js";
 // 強さ。弱い、ふつう、強い
 export const WIT = [{ slow: [1, 1.8], blur: 30, deep: 6, miss: 0.5 }, { slow: [0.8, 1.5], blur: 18, deep: 20, miss: 0.25 }, { slow: [0.6, 1.1], blur: 4, deep: 60, miss: 0 }]; // 札を使う間隔(秒)、見こみちがいの幅、試す手の数、うっかり適当に使う割合。強くしすぎると、初めての人が勝てない
-const PW = { g: 14, i: 16, d: 16, p: 22, t: 14 };
+const PW = { g: 14, i: 16, d: 16, p: 22, t: 14, w: 9 };
 // i から見た、いまの有利さ
 export function gauge(d, i) {
   const x = d.sd[i], o = d.sd[1 - i], left = Math.max(2, 7 - d.turn), hurt = Math.max(0, x.inc - x.tate) + x.doku, wall = o.max > 0 ? 7 : 0;
   let v = 0; if (hurt >= x.hp) v -= 300 + hurt - x.hp; v -= hurt * (1 + 12 / Math.max(6, x.hp)); const big = Math.max(0, o.next - wall); v += o.next * 0.55 + big * 0.45; if (big >= o.hp) v += 60; if (o.doku + Math.max(0, o.inc - o.tate) >= o.hp) v += 200;
-  v += o.doku * (x.cls === "kumo" ? Math.min(left, 5) : 2.4) * 0.9; v += x.ikari * (x.cls === "oni" ? 4.5 : 3) * Math.min(1, left / 4); for (const k in x.pw) v += (PW[k] || 0) * x.pw[k] * (k === "g" || k === "t" ? 0.25 : 1) * (left / 5); if (x.cls === "mukuro") v += Math.max(0, x.tate - x.inc) * 0.75; if (x.inc && x.tate >= x.inc) v += x.ret * 0.8; v += x.ult * 1.2 + x.tw * 5 + x.hp * 0.5 + o.st * 3.5 + x.ki * 0.4; return v;
+  v += o.doku * (x.cls === "kumo" ? Math.min(left, 5) : 2.4) * 0.9; v += x.ikari * (x.cls === "oni" ? 4.5 : 3) * Math.min(1, left / 4); for (const k in x.pw) v += (PW[k] || 0) * x.pw[k] * (k === "g" || k === "t" ? 0.25 : 1) * (left / 5); v += x.kaze * (d.turn >= MOON - 1 ? 0.5 : 0.68 + 0.5 * Math.max(0, x.hp - hurt - x.doku) / x.max); v -= Math.min(o.tate, o.inc) * 0.7 + (o.cls === "mukuro" ? Math.max(0, o.tate - o.inc) * 0.6 : 0); if (x.cls === "mukuro") v += Math.max(0, x.tate - x.inc) * 0.75; if (x.inc && x.tate >= x.inc) v += x.ret * 0.8; v += x.ult * 1.2 + x.tw * 5 + x.hp * 0.5 + o.st * 3.5 + x.ki * 0.4; return v;
 }
 const clone = (d, r) => { const c = Object.create(Object.getPrototypeOf(d)); Object.assign(c, d, { r, sd: d.sd.map((x) => ({ ...x, pw: { ...x.pw }, hand: [...x.hand], deck: [...x.deck], disc: [...x.disc] })) }); for (const x of c.sd) c.mix(x.deck); return c; };
 // 次に使う札の番号。"ult" は奥義、null は番を終える。玉藻は使う枚数が多く、順番も大事なので、同じ条件だと1人だけ弱くなる。その分よく考えさせる
@@ -20,7 +20,7 @@ export function think(d, i, r, wit = WIT[1]) {
   for (const u of L) { n = each; const w = clone(d, r); if (u === "ult") w.burst(i); else w.use(i, u); const v = gauge(w, i) + (r() - 0.5) * blur; if (v > best) { best = v; step = u; } go(w, u, 1); } return step;
 }
 // 札の好み。自分の技の軸に合うほど高い
-const LIKE = { oni: (k, h) => (k === "a" ? h * 1.1 : ["i", "ix", "pwi", "b"].includes(k) ? 3 : 0), kitsune: (k) => (["ac", "tw", "pwd", "fr"].includes(k) ? 3 : k === "a" ? 2.5 : k === "d" || k === "k" ? 1.5 : 0), mukuro: (k) => (["as", "gx", "g", "pwg", "pwt", "ret"].includes(k) ? 2.2 : 0), kumo: (k) => (["p", "px", "ap", "pwp"].includes(k) ? 3.5 : ["g", "st"].includes(k) ? 1 : 0) };
+const LIKE = { oni: (k, h) => (k === "a" ? h * 1.1 : ["i", "ix", "pwi", "b"].includes(k) ? 3 : 0), kitsune: (k) => (["ac", "tw", "pwd", "fr"].includes(k) ? 3 : k === "a" ? 2.5 : k === "d" || k === "k" ? 1.5 : 0), mukuro: (k) => (["as", "gx", "g", "pwg", "pwt", "ret"].includes(k) ? 2.2 : 0), kumo: (k) => (["p", "px", "ap", "pwp"].includes(k) ? 3.5 : ["g", "st"].includes(k) ? 1 : 0), tengu: (k) => (["w", "wr", "wv", "wx", "pww"].includes(k) ? 3 : k === "wg" ? 2 : k === "g" ? 0.8 : 0) };
 export const taste = (id, cls) => { const c = CARDS[id]; return { "": 0, s: 2, n: 3, r: 5.5, g: 9 }[c.r] + c.ops.reduce((a, [k, , h]) => a + LIKE[cls](k, h), 0) + (c.cls === cls ? 1 : 0) + (cls === "kitsune" && !c.cost ? 2 : 0); };
 export const kenka = {
   drive(dt) {

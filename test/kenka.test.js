@@ -54,5 +54,16 @@ test("喧嘩札: 2人とも放置しても、いつか終わる", () => { const 
 
 test("山札の型: 仕込み3枚と決め手2枚でそろう", () => {
   const D = deck("oni"), A = axes(D, "oni")[0]; assert.deepEqual([A.k, A.on, A.full, A.lack], ["i", 3, false, "決め手がほしい"]); gain(D, "hyaku"); assert.equal(axes(D, "oni")[0].on, 4); gain(D, "renda"); const B = axes(D, "oni")[0]; assert.ok(B.full && B.on === 5 && !B.lack);
-  for (const c in LEADER) { const L = axes(deck(c), c); assert.equal(L.length, 4); assert.equal(L[0].k, { oni: "i", kitsune: "z", mukuro: "g", kumo: "p" }[c], c); assert.ok(!L[0].full, c); }
+  for (const c in LEADER) { const L = axes(deck(c), c); assert.equal(L.length, 5); assert.equal(L[0].k, { oni: "i", kitsune: "z", mukuro: "g", kumo: "p", tengu: "w" }[c], c); assert.ok(!L[0].full, c); }
+});
+
+test("喧嘩札: 風は残すほどふくらみ、放つと全部まとめて1発になる", () => {
+  const d = duel("tengu", "mukuro"), x = d.sd[0], o = d.sd[1]; const use = (id) => { x.hand = [fresh(id)]; x.ki = 5; return d.use(0, x.hand[0].u); }; use("oikaze"); assert.equal(x.kaze, 5); d.land(); assert.equal(x.kaze, 8); d.open(); use("oikaze"); assert.equal(x.kaze, 13);
+  const n = o.next; use("kazayoke"); assert.deepEqual([x.tate, x.kaze], [17, 13]); use("kamaitachi"); assert.deepEqual([o.next - n, x.kaze], [17, 0]); assert.equal(o.nhits, 1); o.tate = 21; x.doku = 7; use("kazakiri"); assert.deepEqual([o.tate, x.doku], [10, 3]); d.land(); assert.equal(x.kaze, 0);
+  const e = duel("tengu", "oni"); e.sd[0].kaze = 20; e.sd[0].ult = 99; e.burst(0); assert.deepEqual([e.sd[1].next, e.sd[0].kaze], [32, 0]);
+});
+
+test("喧嘩札: 極の札と奥義には、専用の演出がある", async () => {
+  globalThis.Path2D ||= class { moveTo() {} arc() {} closePath() {} lineTo() {} }; const { UNI, CUE } = await import("../public/kenka-fx.js");
+  for (const id of [...Object.keys(LEADER), ...Object.values(CARDS).filter((c) => c.r === "g").map((c) => c.id)]) { assert.ok(UNI[id]?.T <= 1.2 && (UNI[id].front || UNI[id].back), id); assert.ok(CUE[id]?.length, id); }
 });

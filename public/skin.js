@@ -6,6 +6,7 @@ export const SKIN = {
   kitsune: [{ name: "紅狐" }, { name: "蒼狐", col: "#22c4ff", red: "#1c56d8", orange: "#2fc0ff", gold: "#c9f3ff" }, { name: "黒狐", col: "#b26bff", fur: "#2a2034", orange: "#6d35b8", dark: "#f1ebfa" }, { name: "金狐", col: "#ffd23a", red: "#f6f0e0", orange: "#ffc21f", gold: "#e8122f", dark: "#5e2c05" }],
   mukuro: [{ name: "蒼骨" }, { name: "赤備え", col: "#ff4a3a", navy: "#6e0f1c", cyan: "#ffc93a", red: "#241014" }, { name: "翠骨", col: "#35e88f", navy: "#0f3d30", cyan: "#3dff9a", red: "#7a2fe0" }, { name: "金骨", col: "#ffd23a", navy: "#1d1418", cyan: "#ffd23a", fur: "#ffce3a", red: "#e8122f" }],
   kumo: [{ name: "紫蜘蛛" }, { name: "紅蜘蛛", col: "#ff3a55", purple: "#8e0f25", lime: "#ffb12e" }, { name: "白蜘蛛", col: "#6fdcff", purple: "#c4d6ee", dark: "#eef3ff", lime: "#1fb6ff" }, { name: "金蜘蛛", col: "#ffd23a", purple: "#2a1a20", lime: "#ffcf2e", dark: "#fff" }],
+  tengu: [{ name: "翠天狗" }, { name: "緋天狗", col: "#ff4a3a", cyan: "#ff5a50", navy: "#4a0d18", orange: "#ffc93a" }, { name: "白天狗", col: "#9fd8ff", cyan: "#3f9dff", navy: "#dfeaf6", fur: "#26364d", orange: "#ff5a7a" }, { name: "金天狗", col: "#ffd23a", cyan: "#ffe27a", navy: "#2a1608", gold: "#fff2c4", orange: "#e8122f" }],
 };
 // まとまりごとの、もとの明るさ。明暗の差は、色を変えても残す
 const REF = { red: 0.48, orange: 0.52, gold: 0.59, lime: 0.62, cyan: 0.69, navy: 0.14, purple: 0.26, fur: 0.97, dark: 0.08 };

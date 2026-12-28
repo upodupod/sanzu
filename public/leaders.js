@@ -1,4 +1,4 @@
-// 喧嘩札のリーダー4人。関節と、風になびく髪や布を持つ切り絵。白いふちを付けて、どの背景でも前に出す
+// 両方のゲームのリーダー5人。関節と、風になびく髪や布を持つ切り絵。白いふちを付けて、どの背景でも前に出す
 // 座標: 足もとが (0,0)、上がマイナス、右を向いている。背の高さはおよそ330
 import { dye, kin } from "./skin.js";
 const P = (d) => new Path2D(d);
@@ -171,7 +171,51 @@ const kumo = {
     });
   },
 };
-const WHO = { oni, kitsune, mukuro, kumo };
+// ---- 鞍馬 ----
+const WING = "M8 -8 Q-28 -84 -108 -108 Q-168 -118 -212 -90 L-170 -76 L-208 -44 L-160 -40 L-188 0 L-140 -8 L-156 38 L-110 18 L-116 64 L-76 32 L-74 72 L-40 34 L-28 60 L10 22Z", WINGI = "M-8 -16 Q-42 -76 -108 -92 Q-138 -98 -164 -90 L-126 -68 L-142 -40 L-100 -44 L-104 -8 L-66 -26 L-56 8 L-30 -12Z";
+const BLADES = [-1.12, -0.74, -0.37, 0, 0.37, 0.74, 1.12];
+const tengu = {
+  ropes: () => ({ s: [0, 1, 2].map((i) => new Rope(7, 132 - i * 16, 22, ["#19c79a", "#fff", "#0f8a6c"][i], { wind: 2.1, grav: 210, shape: (k) => 0.75 + Math.sin(k * 5) * 0.2 })), c: [0, 1].map((i) => new Rope(5, 58, 5, "#ff8a1f", { wind: 1.2, grav: 300 })) }),
+  draw(p, o, R, t, dt) {
+    const { lean: L, arm: A, crouch: C, head: H, br } = o, hy = -118 + C * 22, S = -88 - br * 2, flap = Math.sin(t * 2.1) * 0.07 + o.rage * Math.sin(t * 11) * 0.12;
+    // 翼。力むほど大きく広がる
+    const wing = (k, x, r, sx) => p.part(k, x, hy + S + 20, r, (p) => { p.f(WING, k === "wa" ? "#0b2230" : "#0e2c3d"); p.d(WINGI, k === "wa" ? "#0d6f58" : "#12a07c"); p.l("M-20 -26 Q-58 -76 -120 -92 M-96 -62 L-148 -62 M-84 -44 L-128 -26 M-64 -34 L-94 2", "#5dffd0", 3); }, sx, 1.04 + o.rage * 0.06);
+    wing("wa", 14, 0.16 - flap - L * 0.08 + C * 0.5 + A * 0.1, -0.92); wing("wb", -14, -0.1 + flap - L * 0.1 - C * 0.5 - A * 0.12, 1.06);
+    // 脚と一本歯の下駄
+    p.part("la", -24, hy + 4, 0.12 - L * 0.1 + C * 0.13, (p) => { p.f("M-10 62 L8 62 L8 100 L-12 100Z", "#fff"); p.d("M-11 72 L8 70 L8 76 L-11 78Z M-11 86 L8 84 L8 90 L-12 92Z", "#19c79a"); p.f("M-34 -12 Q-54 40 -44 74 Q-16 88 14 72 Q22 30 20 -12Z", "#0c3a38"); p.l("M-30 6 Q-40 40 -34 66 M-10 4 L-12 74 M8 6 L4 68", "#19c79a", 3.4); p.f("M-22 98 L18 98 L18 106 L-22 106Z M-8 106 L6 106 L3 120 L-5 120Z", "#8a4a1c"); });
+    p.part("lb", 28, hy + 4, -0.2 - L * 0.1 - C * 0.13, (p) => { p.f("M-6 62 L14 62 L16 100 L-6 100Z", "#fff"); p.d("M-6 72 L15 70 L15 76 L-6 78Z M-6 86 L16 84 L16 90 L-6 92Z", "#19c79a"); p.f("M-22 -12 Q-24 40 -14 74 Q16 88 46 70 Q46 30 30 -12Z", "#0f4a47"); p.l("M-8 6 L-4 72 M12 4 L18 74 M26 6 Q36 36 34 66", "#19c79a", 3.4); p.f("M-16 98 L28 98 L28 106 L-16 106Z M-2 106 L13 106 L10 120 L1 120Z", "#a55a22"); });
+    p.at(0, hy, L * 0.13, () => {
+      // 奥の腕と錫杖
+      p.at(-40, S + 8, 0.5 - A * 1.2 + C * -0.9, () => { p.part("rod", -20, 62, -0.32 + A * 1.6, (p) => { p.f("M-4 96 L4 96 L4 -112 L-4 -112Z", "#7a3d16"); p.f("M0 -112 Q-26 -124 -22 -150 Q-14 -172 0 -178 Q14 -172 22 -150 Q26 -124 0 -112Z M0 -126 Q-12 -134 -11 -150 Q-7 -160 0 -164 Q7 -160 11 -150 Q12 -134 0 -126Z", "#ffcf2e", 3.4); p.l("M-20 -136 q-10 4 -8 16 q8 6 12 -6 M20 -136 q10 4 8 16 q-8 6 -12 -6", "#ffcf2e", 5); }); p.part("sa", 0, 0, 0, (p) => { p.f("M-12 -10 Q-40 22 -44 74 L4 76 Q14 30 14 -6Z", "#cfdedb"); p.d("M-43 60 L-44 74 L4 76 L5 62Z", "#19c79a"); p.f("M-28 70 Q-28 90 -14 90 Q0 90 -4 72Z", "#122f3a"); }); });
+      R.s.forEach((r, i) => { r.step(-16 + i * 4, S - 10 + i * 4, 2.9 + i * 0.08, dt, t); p.f(r.path(0.8), r.col); });
+      // 胴。白い鈴懸に、袈裟と房
+      const K = S / -88; p.part("body", 0, 0, 0, (p) => { const S = -88; p.f(`M-44 ${S + 4} Q-44 ${S + 48} -34 2 L36 2 Q44 ${S + 48} 42 ${S + 2} Q20 ${S - 14} 0 ${S - 12} Q-24 ${S - 14} -44 ${S + 4}Z`, "#fff"); p.d(`M-44 ${S + 4} Q-44 ${S + 48} -34 2 L-18 2 Q-30 ${S + 40} -24 ${S - 6}Z`, "#c3d6d2"); p.f(`M-10 ${S - 12} L6 ${S + 30} L22 ${S - 12} L12 ${S - 14} L5 ${S + 4} L-2 ${S - 14}Z`, "#19c79a", 2.6);
+        p.f(`M-32 ${S - 4} L-20 ${S - 10} L-4 ${S + 62} L-16 ${S + 66}Z M36 ${S - 4} L25 ${S - 10} L14 ${S + 62} L26 ${S + 66}Z`, "#ffcf2e", 3); for (const [x, y] of [[-24, 20], [-16, 48], [30, 20], [24, 48]]) { const q = new Path2D(); q.arc(x, S + y, 10, 0, TAU); p.f(q, "#ff8a1f", 3.4); p.d(`M${x - 5} ${S + y - 5} l5 -3 l3 5 l-4 2Z`, "#ffd9a8"); }
+        p.f("M-38 -16 L40 -18 L42 6 L-38 8Z", "#0b141d"); p.l("M-36 -8 L40 -10", "#19c79a", 4); p.f("M-8 -20 L12 -21 L16 2 L-6 4Z", "#ffcf2e", 3); }, 1, K);
+      R.c.forEach((r, i) => { r.step(-2 + i * 10, 2, 1.6, dt, t); p.f(r.path(1), r.col, 2); });
+      // 頭: 鴉の面、金のくちばし、白いたてがみ、頭襟
+      p.at(6 + H * 8, S - 20, H * 0.2 + L * 0.12, () => {
+        p.part(o.mouth ? "hb" : "ha", 0, 0, 0, (p) => {
+          p.f("M-6 -70 L-52 -104 L-36 -72 L-88 -84 L-54 -52 L-98 -40 L-56 -28 L-84 2 L-46 -4 L-54 30 L-20 12 L0 26 L22 10Z", "#fff"); p.l("M-40 -62 L-66 -70 M-44 -42 L-74 -38 M-40 -22 L-62 -8 M-32 -4 L-40 14", "#b9cbc8", 4);
+          p.f("M-38 -38 Q-38 -74 4 -76 Q36 -74 42 -44 Q44 -12 24 6 Q4 18 -14 8 Q-36 -6 -38 -38Z", "#123243"); p.d("M-38 -38 Q-36 -6 -14 8 Q-24 -12 -20 -44Z", "#0a1c28");
+          p.f(o.mouth ? "M20 -6 Q50 4 70 14 Q48 24 22 12Z" : "M16 -4 Q46 2 66 0 Q44 16 18 10Z", "#d99a12"); if (o.mouth) p.d("M18 -14 L62 6 L22 6Z", "#e8122f");
+          p.f(o.mouth ? "M8 -44 Q46 -58 82 -28 Q100 -12 98 12 Q84 -4 60 -6 Q34 -6 14 -4 Q2 -22 8 -44Z" : "M8 -40 Q46 -54 82 -24 Q100 -8 98 18 Q82 2 60 0 Q34 2 14 0 Q2 -18 8 -40Z", "#ffcf2e"); p.l(o.mouth ? "M26 -38 Q56 -42 78 -20" : "M26 -34 Q56 -38 78 -16", "#fff3b0", 5); p.d(o.mouth ? "M32 -26 l12 -3 l-5 8Z" : "M32 -22 l12 -3 l-5 8Z", INK);
+          p.d("M-22 -36 Q-8 -52 14 -34 Q4 -20 -10 -22 Q-20 -26 -22 -36Z", INK); p.d("M-15 -35 Q-6 -44 7 -33 Q0 -26 -8 -27 Q-14 -30 -15 -35Z", o.eye || "#5dffd0"); p.d("M-4 -38 l5 3 l-4 6 l-4 -5Z", INK);
+          p.f("M-34 -50 Q-10 -66 22 -42 L16 -36 Q-8 -52 -30 -40Z", "#fff", 3); p.l("M-28 -12 L-12 -6 M-24 -2 L-10 2", "#19c79a", 4);
+          p.f("M-10 -72 L-6 -96 L8 -104 L24 -98 L28 -74 Q8 -84 -10 -72Z", "#0b141d"); p.l("M-4 -76 L-1 -94 M8 -80 L8 -101 M20 -77 L18 -96", "#ffcf2e", 3); p.l("M-12 -72 Q-32 -56 -34 -30 M28 -74 Q38 -64 40 -50", "#ff8a1f", 4);
+        }); p.glow(-4, -34, 40, "rgba(40,255,190,.55)", 0.4 + o.rage * 0.7);
+      });
+      // 手前の腕と羽団扇
+      p.at(40, S + 6, -0.95 - A * 1.0 - C * 0.3 + Math.sin(t * 1.3) * 0.03, () => {
+        p.part("sb", 0, 0, 0, (p) => { p.f("M-16 -10 Q-26 36 -34 80 L28 86 Q26 36 16 -8Z", "#fff"); p.d("M-31 64 L-34 80 L28 86 L27 70Z", "#19c79a"); p.l("M-12 14 Q-16 38 -20 56 M6 16 L6 60", "#b9cbc8", 3.4); p.f("M-10 78 Q-12 100 2 102 Q18 100 16 80Z", "#123243"); });
+        p.part("fan", 4, 96, 1.5 + A * 1.7 + C * 0.4 + Math.sin(t * 1.7) * 0.05, (p) => { p.f("M-5 26 L5 26 L6 -14 L-6 -14Z", "#7a3d16"); for (const i of [0, 6, 1, 5, 2, 4, 3]) p.at(0, -8, BLADES[i], () => { const l = 96 - Math.abs(i - 3) * 6; p.f(`M-5 0 Q-20 ${-l * 0.55} 0 ${-l} Q20 ${-l * 0.55} 5 0Z`, i % 2 ? "#12a07c" : "#19c79a", 3.4); p.d(`M-11 ${-l * 0.7} L0 ${-l * 0.62} L11 ${-l * 0.7} L0 ${-l + 3}Z`, "#fff"); p.l(`M0 -8 L0 ${-l * 0.6}`, "#0c3a38", 2.6); }); const c = new Path2D(); c.arc(0, -8, 10, 0, TAU); p.f(c, "#ffcf2e", 3.2); });
+      });
+    });
+    // まわりを舞う羽
+    if (!p.rim) for (let i = 0; i < 4; i++) { const k = (t * 0.33 + i / 4) % 1, x = Math.cos(t * 1.7 + i * 1.57) * (96 + i * 14) + L * 30, y = hy - 200 * k + 60; p.part("feather", x, y, t * 2 + i, (p) => { p.f("M-16 0 Q0 -10 18 0 Q0 10 -16 0Z", "#0e2c3d", 3); p.l("M-12 0 L14 0", "#5dffd0", 2); }, Math.sin(k * 3.14), Math.sin(k * 3.14)); }
+  },
+};
+const WHO = { oni, kitsune, mukuro, kumo, tengu };
 
 // 動き。act で始め、draw のたびに進む
 const LONG = { atk: 0.42, guard: 0.6, hurt: 0.45, cast: 0.6, ult: 0.95, win: 9e9, die: 9e9 };
@@ -213,11 +257,11 @@ let slow = 0, held = 0, fine = 1; export function tempo(dt) { const q = dt > 0.0
 const fits = new Map(); function shade(w, h) { const k = w * 9999 + h; let c = fits.get(k); if (!c) { c = Object.assign(document.createElement("canvas"), { width: w, height: h }); c.getContext("2d").drawImage(screen(), 0, 0, w, h); if (fits.size > 5) fits.clear(); fits.set(k, c); } return c; }
 let dots; function screen() { if (dots) return dots; const c = (dots = Object.assign(document.createElement("canvas"), { width: 1320, height: 1080 })), g = c.getContext("2d"); g.fillStyle = "rgba(20,0,16,.34)"; for (let y = 0; y < 1090; y += 11) for (let x = (y / 11) % 2 ? 0 : 5.5; x < 1330; x += 11) { const k = Math.max(0, Math.min(1, ((640 - x) / 1000) + (y - 540) / 900)); if (k > 0.04) { g.beginPath(); g.arc(x, y, 7.4 * Math.sqrt(k), 0, 7); g.fill(); } } return c; }
 // 顔のあたりを切り抜いた絵。選ぶ画面の札や、名前の横に使う
-const faces = new Map(), AIM = { oni: [6, -256, 1], kitsune: [8, -246, 1], mukuro: [6, -262, 0.86], kumo: [8, -240, 1] };
+const faces = new Map(), AIM = { oni: [6, -256, 1], kitsune: [8, -246, 1], mukuro: [6, -262, 0.86], kumo: [8, -240, 1], tengu: [16, -254, 0.94] };
 export function face(id, w, h, zoom = 1, bg = null) { const k = [id, w, h, zoom, bg].join(), old = faces.get(k); if (old) return old; const d = Math.min(2, globalThis.devicePixelRatio || 1), c = Object.assign(document.createElement("canvas"), { width: w * d, height: h * d }), g = c.getContext("2d"), f = new Fighter(id), [x, y, z] = AIM[kin(id)] || [6, -250, 1], s = (Math.min(w, h) / 105) * zoom * z; f.t = 2; const tmp = document.createElement("canvas").getContext("2d"); for (let i = 0; i < 30; i++) f.draw(tmp, 0, 0, 0.25, false, 0.034); g.scale(d, d); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } f.draw(g, w / 2 - x * s, h * 0.56 - y * s, s, false, 0, { rimw: 9 }); faces.set(k, c); return c; }
 export const faceNode = (id, w, h, zoom, bg) => { const a = face(id, w, h, zoom, bg), c = Object.assign(document.createElement("canvas"), { width: a.width, height: a.height }); c.getContext("2d").drawImage(a, 0, 0); c.style.width = `${w}px`; c.style.height = `${h}px`; return c; };
 // 頭だけの絵。首のつけ根が (0,0) に来る。魂撃ちの小さな姿で使う
-const HEAD = { oni: ["mane", "ha"], kitsune: ["head"], mukuro: ["ha", "hb"], kumo: ["ha"] }, mugs = new Map();
+const HEAD = { oni: ["mane", "ha"], kitsune: ["head"], mukuro: ["ha", "hb"], kumo: ["ha"], tengu: ["ha"] }, mugs = new Map();
 export function mug(id, rim, flat = null, z = 0.8) {
   const k = [id, rim, flat, z].join(), old = mugs.get(k); if (old) return old; const tmp = document.createElement("canvas").getContext("2d"), f = new Fighter(id); f.t = 2; f.draw(tmp, 0, 0, z, false, 0, { rim, rimw: 17, drop: null });
   const c = Object.assign(document.createElement("canvas"), { width: 240 * z, height: 230 * z }), g = c.getContext("2d"), put = (B) => { for (const h of HEAD[kin(id)]) { const q = B.get(h) || B.get(h + "ふち"); g.drawImage(q.v, q.X, q.Y, q.w, q.h); } }; g.setTransform(z, 0, 0, z, 120 * z, 180 * z); put(bank(id + z + rim + 17)); put(bank(id + z)); if (kin(id) === "mukuro") { const p = new Pen(g, dye(id)); g.lineJoin = "round"; fire(p, -7, -20, 11, 1, ["#5fe0ff", "#fff"]); fire(p, 27, -20, 11, 3, ["#5fe0ff", "#fff"]); }
