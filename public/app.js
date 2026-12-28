@@ -16,7 +16,7 @@ import * as how from "./howto.js";
 const $ = (id) => document.getElementById(id);
 const store = (s, k, v) => { try { return v === undefined ? s.getItem(k) : s.setItem(k, v); } catch { return null; } };
 const GAMES = [
-  { id: "tama", el: "play", name: "魂撃ち", mark: "撃", desc: "リーダーを選んで撃ち合う。1戦ごとに強くなる。4人なら2対2も。" },
+  { id: "tama", el: "play", name: "魂撃ち", mark: "撃", desc: "リーダーを選んで撃ち合う。1戦ごとに強くなる。4人なら2\u2060対\u20602\u2060も。" },
   { id: "kenka", el: "play", name: "喧嘩札", mark: "殴", max: 2, unit: "勝", top: 5, desc: "攻めと守りの札で殴り合う1対1。札を集めて自分の戦い方を作る。" },
   { id: "hajiki", el: "play", name: "奈落はじき", mark: "落", desc: "引っぱって飛ばし、相手を奈落へ突き落とす。" },
   { id: "wana", el: "play", name: "罠の道", mark: "罠", desc: "全員で罠を置いた道を、いっせいに走りぬける。" },
