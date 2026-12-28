@@ -8,7 +8,7 @@ import { Wana } from "../src/wana.js";
 import * as WN from "../public/wana-core.js";
 import * as bots from "../src/brains.js";
 import { Tama } from "../src/tama.js";
-import { GEM, CARDS, CLASS, COMBO, STAGES, SIZES, Field, combos, fogAt, pool, ring, stride, vents } from "../public/tama-core.js";
+import { GEM, ODD, CARDS, CLASS, COMBO, STAGES, SIZES, Field, combos, fogAt, pool, ring, stride, vents } from "../public/tama-core.js";
 import { place, spots } from "../src/maps.js";
 import { honor } from "../src/honor.js";
 import { Kenka } from "../src/kenka.js";
@@ -255,4 +255,13 @@ test("魂撃ち: 新しい合体技が、書いてあるとおりに働く", () 
   f = make("bomb", COMBO.jiware.need, 4.5); f.rush(0); assert.equal(f.late.length, 4); const h3 = f.p[1].hp; run(f, 1); assert.ok(f.p[1].hp < h3, "地割れ");
   f = make("rei", COMBO.mayu.need); const n = f.men.length; f.hurt(f.p[0], 5, 1, 0); assert.equal(f.men.length, n + 2, "糸の繭"); f = make("kama", COMBO.shinsoku.need, 5); f.rush(0); run(f, 0.6); assert.ok(f.ev.some((e) => e[0] === "cut" && e[4] === 1), "神速");
   f = make("rei", COMBO.michi.need, 2.5); const h4 = f.p[1].hp; f.rush(0); run(f, 1.2); assert.ok(f.ev.some((e) => e[0] === "blast"), "道連れ"); assert.ok(f.p[1].hp < h4 - 25);
+});
+test("魂撃ち: 異変。3戦目から2戦に1回、全員に同じ変化", () => {
+  const start = (odd, over = {}) => { const g = new Tama({ seats: [{}, {}, {}, {}], seed: 11, goal: 9, ...over }); g.cls = ["gun", "kama", "bomb", "rei"]; g.n = 2; g.odds = [odd]; g.setup(); return g; };
+  { const g = new Tama({ seats: [{}, {}], seed: 3, goal: 9 }); g.cls = ["gun", "ten"]; const L = []; for (let n = 0; n < 9; n++) { g.setup(); L.push(g.m.odd); } assert.ok([0, 1, 3, 5, 7].every((n) => !L[n]), "1、2戦目と偶数の戦には来ない"); const O = [2, 4, 6, 8].map((n) => L[n]); assert.ok(O.every((k) => ODD[k])); assert.equal(new Set(O).size, 4, "同じ異変は続かない"); }
+  for (const k of Object.keys(ODD)) { assert.equal(ODD[k].length, 4); for (let size = 0; size < 3; size++) { const g = start(k, { size }), f = g.f; assert.equal(g.round().m.odd, k); for (let n = 0; n < 200; n++) { f.p.forEach((p, i) => { p.a = n / 9 + i; }); g.tick(1 / 30); } assert.ok(f.p.every((p) => Number.isFinite(p.x + p.hp))); } }
+  { const a = start("idaten").f.p, b = start("dai").f.p; a.forEach((p, i) => assert.ok(p.s.spd > b[i].s.spd && p.s.rest < b[i].s.rest)); }
+  for (const stage of Object.keys(STAGES)) for (let size = 0; size < 3; size++) { const g = start("hozuki", { stage, size }), m = g.m, P = m.pots; assert.ok(P.length > 7 && P.length < 30, `${stage}${size} ${P.length}`); for (const [x, y] of P) { assert.ok(P.some(([a, b]) => a === m.w - x && b === y) && P.some(([a, b]) => a === x && b === m.h - y), "左右と上下に対称"); assert.ok(!m.graves.some(([a, b]) => Math.floor(x) === a && Math.floor(y) === b && x % 1 && y % 1), "墓に重ならない"); assert.ok(g.f.p.every((p) => Math.hypot(p.x - x, p.y - y) > 2), "始まる所の近くにはない"); } }
+  { const g = start("housu"), f = g.f; let n = 0; g.ph = "fight"; g.t = 99; for (let k = 0; k < 30 * 12; k++) { f.p.forEach((p) => { p.hp = p.max; }); [f.p[0].x, f.p[0].y] = f.gem; f.step(1 / 30); n += f.ev.filter((e) => e[0] === "gem").length; f.ev = []; } assert.ok(n >= 2, `宝珠が何度も現れる ${n}`); }
+  const gain = (odd) => { const f = start(odd).f; f.p[0].inv = f.p[1].inv = 0; f.hurt(f.p[1], 20, 0, 0); return f.p[0].ou; }; assert.ok(Math.abs(gain("ougi") / gain("dai") - 3) < 0.01, "奥義が3倍の早さでたまる");
 });

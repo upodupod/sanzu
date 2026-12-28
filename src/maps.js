@@ -23,3 +23,8 @@ export function place(stage, size, n, r) {
   }
   return { w, h, graves: unit.flat(), river, gem, hell: stage === "goku" ? 1 + Math.floor(r() * 9999) : 0, ...(gate && { gate }), ...(pots.length && { pots }) };
 }
+// 異変「鬼灯畑」: どの場所にも、鬼灯を左右と上下に対称に足す。墓、川、始まる所、宝珠はよける
+export function sow(m, n, r) {
+  const { w, h } = m, P = (m.pots = [...(m.pots || [])]), G = m.graves.map(([x, y]) => [x + 0.5, y + 0.5]), S = [...spots(n, w, h), ...spots(4, w, h)], D = (m.gate || []).flatMap(([a, b, c, d]) => [[a, b], [c, d]]), top = Math.min(22, P.length + Math.round((w * h) / 14)); // 22: スマホへは印1つずつで送るので、30より少なく
+  for (let k = 0; k < 500 && P.length < top; k++) { const x = 1 + Math.round(r() * (w - 2) * 2) / 2, y = 1 + Math.round(r() * (h - 2) * 2) / 2, L = [[x, y], [w - x, y], [x, h - y], [w - x, h - y]].filter(([a, b], i, A) => !A.slice(0, i).some(([c, d]) => c === a && d === b)); if (L.some(([a, b], i) => S.some(([c, d]) => Math.hypot(a - c, b - d) < 2.4) || D.some(([c, d]) => Math.hypot(a - c, b - d) < 1.6) || G.some(([c, d]) => Math.hypot(a - c, b - d) < 0.95) || Math.hypot(m.gem[0] - a, m.gem[1] - b) < 1.8 || (m.river && b > m.river[0] - 0.4 && b < m.river[1] + 0.4) || [...P, ...L.slice(0, i)].some(([c, d]) => Math.hypot(a - c, b - d) < 1.6))) continue; P.push(...L); }
+}
