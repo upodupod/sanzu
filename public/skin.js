@@ -33,6 +33,16 @@ export const apart = (cls, sk) => { const seen = new Set(); return cls.map((c, i
 const keep = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
 export const wins = () => Math.max(0, Math.floor(+keep("sanzu-wins")) || 0);
 // 1勝を足す。新しく使えるようになった色の番号を返す(なければ 0)。tag: 試合の印。つなぎ直しで同じ結果が2度届いても、1度しか数えない
-export function won(tag) { if (tag && keep("sanzu-last") === tag) return 0; keep("sanzu-last", tag || ""); const n = wins() + 1; keep("sanzu-wins", n); return Math.max(0, NEED.indexOf(n)); }
+export function won(tag) { if (again(tag)) return 0; mark(tag); const n = wins() + 1; keep("sanzu-wins", n); return Math.max(0, NEED.indexOf(n)); }
+// リーダーごとの戦績と段位。勝つと3、負けても1たまる
+export const GRADE = [["亡者", 0], ["餓鬼", 3], ["獄卒", 9], ["修羅", 20], ["夜叉", 36], ["鬼神", 58], ["閻魔", 90]];
+const book = () => { try { const o = JSON.parse(keep("sanzu-rec")); return o && typeof o === "object" ? o : {}; } catch { return {}; } };
+// n: 試合、w: 勝ち、s: いまの連勝、b: いちばん長い連勝、x: たまった分、g: 段位
+export function rec(id) { const q = book()[kin(id)] || {}, v = (k) => Math.max(0, Math.floor(+q[k]) || 0), x = v("x"); return { n: v("n"), w: v("w"), s: v("s"), b: v("b"), x, g: GRADE.findLastIndex(([, m]) => x >= m) }; }
+// 1試合を足す。戻り値は [前, 後]
+export function log(id, win) { const a = rec(id), s = win ? a.s + 1 : 0, o = book(); o[kin(id)] = { n: a.n + 1, w: a.w + (win ? 1 : 0), s, b: Math.max(a.b, s), x: a.x + (win ? 3 : 1) }; keep("sanzu-rec", JSON.stringify(o)); return [a, rec(id)]; }
+export const mark = (tag) => keep("sanzu-last", tag || "");
+// 同じ結果が、つなぎ直しで2度届いたか
+export const again = (tag) => !!tag && keep("sanzu-last") === tag;
 export const worn = () => { try { const o = JSON.parse(keep("sanzu-skin")) || {}, out = {}; for (const id in SKIN) if (NEED[o[id]] <= wins()) out[id] = o[id]; return out; } catch { return {}; } };
 export const put = (o) => keep("sanzu-skin", JSON.stringify(o));

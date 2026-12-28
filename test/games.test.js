@@ -12,7 +12,7 @@ import { CARDS, CLASS, COMBO, STAGES, SIZES, Field, combos, fogAt, pool, ring, s
 import { place, spots } from "../src/maps.js";
 import { honor } from "../src/honor.js";
 import { Kenka } from "../src/kenka.js";
-import { NEED, SKIN, apart, dye, kin, look, zone } from "../public/skin.js";
+import { GRADE, NEED, SKIN, again, apart, dye, kin, log, look, mark, rec, zone } from "../public/skin.js";
 function play(G, seed, max, n = 3) { const g = Object.assign(new G({ seats: Array.from({ length: n }, () => ({ cpu: true })), seed }), bots[G.id]), dt = 1 / G.fps; let t = 0; const ev = {}; while (!g.over && t < max) { g.drive(dt); g.tick(dt); t += dt; for (let i = 0; i < n; i++) { const f = g.frame(i); if (i === 0) for (const e of f?.e || []) ev[e[0]] = (ev[e[0]] || 0) + 1; } } return { g, t, ev }; }
 const tally = (rs, n = 3) => [...Array(n).keys()].map((i) => rs.filter((r) => r.g.over?.win === i).length).join("/");
 const avg = (rs, f) => Math.round((rs.reduce((a, r) => a + (f(r) || 0), 0) / rs.length) * 10) / 10;
@@ -208,4 +208,15 @@ test("魂撃ち 2対2: 味方には当たらず、点は合計、倒れた味方
 test("魂撃ち: 挑発は2秒に1回まで。選ぶ画面では使えず、倒れていても使える", () => {
   const g = new Tama({ seats: [{}, {}], seed: 3, goal: 3 }), n = () => g.f.ev.filter((e) => e[0] === "yell").length; g.input(0, { t: "yell" }); assert.equal(g.f, null); for (const i of [0, 1]) g.input(i, { t: "cls", c: "gun" }); while (g.ph !== "fight") g.tick(1 / 30); for (const p of g.f.p) p.cd = 1e9;
   g.input(0, { t: "yell" }); g.input(0, { t: "yell" }); g.input(1, { t: "yell" }); assert.equal(n(), 2); for (let k = 0; k < 61; k++) g.tick(1 / 30); g.f.p[0].alive = false; g.input(0, { t: "yell" }); assert.equal(n(), 3); assert.deepEqual(g.f.ev.at(-1), ["yell", 0, 2]);
+});
+test("リーダーの段位: 勝ち3・負け1でたまり、色違いも同じ人として数え、こわれた記録でも止まらない", () => {
+  const box = {}; globalThis.localStorage = { getItem: (k) => box[k] ?? null, setItem: (k, v) => { box[k] = String(v); } };
+  try {
+    assert.deepEqual(rec("oni"), { n: 0, w: 0, s: 0, b: 0, x: 0, g: 0 }); const [a, b] = log("oni:2", true); assert.equal(a.g, 0); assert.equal(b.g, 1); log("oni", true); log("oni", false); assert.deepEqual(rec("oni"), { n: 3, w: 2, s: 0, b: 2, x: 7, g: 1 }); assert.equal(rec("kumo").n, 0);
+    for (let k = 0; k < 40; k++) log("kumo", true); assert.equal(GRADE[rec("kumo").g][0], "閻魔"); mark("t1"); assert.ok(again("t1") && !again("t2") && !again(""));
+    for (const v of ["{", "3", "null", '{"oni":5}', '{"oni":{"x":"a","w":-4}}']) { box["sanzu-rec"] = v; assert.equal(rec("oni").g, 0); assert.equal(rec("oni").w, 0); log("oni", true); assert.equal(rec("oni").w, 1); }
+  } finally { delete globalThis.localStorage; }
+});
+test("段位は見せるだけ。おかしな番号は 0 になる", () => {
+  for (const [G, c] of [[Tama, "gun"], [Kenka, "oni"]]) { const g = new G({ seats: [{}, {}], seed: 2, goal: 2 }); g.input(0, { t: "cls", c, g: 6 }); g.input(1, { t: "cls", c, g: "x" }); assert.deepEqual(G === Tama ? g.dan : g.pl.map((p) => p.dan), [6, 0]); g.input(0, { t: "cls", c, g: 99 }); assert.equal(G === Tama ? g.dan[0] : g.pl[0].dan, 0); }
 });

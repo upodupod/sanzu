@@ -6,7 +6,7 @@ import { Select, Versus, Champion, seal, shout, den, rush, poster, cutin as band
 import { INK, RED, GOLD, text, slab, star, dark, ease, pop, frame, blot, stroke, halftone, focus, negative } from "./punk.js";
 import { CUE, UNI, uni, warm } from "./kenka-fx.js";
 import { SOUL } from "./art.js";
-import { look, wear } from "./skin.js";
+import { GRADE, look, rec, wear } from "./skin.js";
 import { start, stop } from "./stage.js";
 import * as snd from "./sound.js";
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), GOTH = "Goth,sans-serif", CW = 100, CH = 156;
@@ -27,8 +27,8 @@ export function kenka(io) {
   // ---- 届いた知らせ ----
   function take(n, l) {
     const old = r, was = r?.ph; r = n; left = l; if (was !== r.ph && r.ph !== "land" && was !== "land") book = note = null; if (r.yell) for (const i of [0, 1]) { if (r.yell[i] > heard[i] && old) cry(i, r.yell[i]); heard[i] = r.yell[i]; }
-    if (r.ph === "class") { if (!sel) { sfx("v_choose"); snd.ready("duel"); } sel ||= new Select({ roster: ROSTER, onpick: (id, k) => io.send({ t: "cls", c: id, k }) }); if (r.cls[0] && !sel.sent) sel.sent = r.cls[0]; return; }
-    if (r.ph === "vs") { if (was !== "vs" || !vs) { const near = [0, 1].map((i) => r.n > 1 && r.wins[i] === r.goal - 1), last = near[0] && near[1]; snd.heat(near[0] || near[1] ? 1.05 : 1); snd.music("duel"); sfx(last ? "v_final" : near[0] || near[1] ? "v_prep" : `v_r${Math.min(5, r.n)}`, { at: 0.75 }); title = last ? "最後の決闘" : ""; low = [0, 1].map((i) => Math.max(r.n > 1 ? low[i] : 0, r.wins[1 - i] - r.wins[i])); vs = new Versus([0, 1].map((i) => ({ id: idOf(r, i), name: names[i ? 1 - me : me], col: col(i), lead: leadOf(i), sub: r.n > 1 ? `${r.wins[i]}勝` : "", mark: near[i] && !last ? "王手" : "" }))); f = [0, 1].map((i) => new Fighter(idOf(r, i))); ko = null; seen = 0; fx = []; fancy = []; setTimeout(warm, 400, [0, 1].map((i) => idOf(r, i))); hand = []; land = null; wall = null; turn0 = 0; shown = null; gone = new Set(); champ = null; } }
+    if (r.ph === "class") { if (!sel) { sfx("v_choose"); snd.ready("duel"); } sel ||= new Select({ roster: ROSTER, onpick: (id, k) => io.send({ t: "cls", c: id, k, g: rec(id).g }) }); if (r.cls[0] && !sel.sent) sel.sent = r.cls[0]; return; }
+    if (r.ph === "vs") { if (was !== "vs" || !vs) { const near = [0, 1].map((i) => r.n > 1 && r.wins[i] === r.goal - 1), last = near[0] && near[1]; snd.heat(near[0] || near[1] ? 1.05 : 1); snd.music("duel"); sfx(last ? "v_final" : near[0] || near[1] ? "v_prep" : `v_r${Math.min(5, r.n)}`, { at: 0.75 }); title = last ? "最後の決闘" : ""; low = [0, 1].map((i) => Math.max(r.n > 1 ? low[i] : 0, r.wins[1 - i] - r.wins[i])); vs = new Versus([0, 1].map((i) => ({ id: idOf(r, i), name: names[i ? 1 - me : me], col: col(i), lead: leadOf(i), dan: GRADE[r.dan?.[i] || 0][0], sub: r.n > 1 ? `${r.wins[i]}勝` : "", mark: near[i] && !last ? "王手" : "" }))); f = [0, 1].map((i) => new Fighter(idOf(r, i))); ko = null; seen = 0; fx = []; fancy = []; setTimeout(warm, 400, [0, 1].map((i) => idOf(r, i))); hand = []; land = null; wall = null; turn0 = 0; shown = null; gone = new Set(); champ = null; } }
     if (!f && D()) f = [0, 1].map((i) => new Fighter(idOf(r, i))); if (!shown && D()) shown = D().sd.map((q) => ({ hp: q.hp, inc: q.inc, next: q.next, tate: q.tate }));
     const d = D(); if (d) {
       if (r.ph === "play") { if (was !== "play" || d.turn !== old?.duel?.turn) { gone.clear(); turn0 = t; land = null; pick = null; run = [0, 0]; if (d.turn === 1) { sfx("go"); sfx("v_fight", { at: 0.05 }); } else sfx("deal"); } for (const e of d.act) if (e.n > seen) { seen = e.n; acted(e); } }
