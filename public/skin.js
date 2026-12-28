@@ -44,5 +44,7 @@ export function log(id, win) { const a = rec(id), s = win ? a.s + 1 : 0, o = boo
 export const mark = (tag) => keep("sanzu-last", tag || "");
 // 同じ結果が、つなぎ直しで2度届いたか
 export const again = (tag) => !!tag && keep("sanzu-last") === tag;
+// 画面の中の案内を、もうできた人には出さない
+export const knows = (k) => (keep("sanzu-tip") || "").includes(k), learn = (k) => { if (!knows(k)) keep("sanzu-tip", (keep("sanzu-tip") || "") + k); };
 export const worn = () => { try { const o = JSON.parse(keep("sanzu-skin")) || {}, out = {}; for (const id in SKIN) if (NEED[o[id]] <= wins()) out[id] = o[id]; return out; } catch { return {}; } };
 export const put = (o) => keep("sanzu-skin", JSON.stringify(o));

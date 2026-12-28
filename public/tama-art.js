@@ -3,7 +3,7 @@ import { ULT, fogAt, orbs, ring, vents } from "./tama-core.js";
 import { LEAD, chibi, dummy, drum, mite, wisp } from "./chibi.js";
 import { look } from "./skin.js";
 import { face } from "./leaders.js";
-import { INK, RED, GOLD, TAU, seeded, splat, halftone, text, slab, ease } from "./punk.js";
+import { INK, RED, GOLD, TAU, seeded, sprite, splat, halftone, text, slab, ease } from "./punk.js";
 export { GOLD };
 export const disc = (g, x, y, r) => { g.beginPath(); g.arc(x, y, Math.max(0, r), 0, 7); g.fill(); };
 // 場所の色: 床、床の影、大きな字、白線、壁
@@ -27,6 +27,26 @@ export class Floor {
   }
   // 倒れた跡、爆発の跡
   stain(x, y, r, col, n = 1, a = 0.85) { const g = this.g; g.save(); g.beginPath(); g.rect(0, 0, this.w, this.h); g.clip(); g.globalAlpha = a; splat(g, x, y, r, n, col); g.restore(); }
+}
+// 柵の外の観客。亡者たちが揺れ、だれかが倒れると、倒した人の色の灯を振って沸く。1人ずつ絵にしておき、貼るだけ
+const FAN = [
+  (g, o, i) => { o((q) => { q.moveTo(16, 132); q.lineTo(16, 62); q.arc(50, 58, 34, Math.PI, 0); q.lineTo(84, 132); }); g.fillStyle = "#fff"; g.beginPath(); g.moveTo(36, 36); g.lineTo(50, 12); g.lineTo(64, 36); g.fill(); i(38, 64); i(62, 64); },
+  (g, o, i) => { o((q) => { q.moveTo(12, 132); q.lineTo(18, 60); q.lineTo(24, 14); q.lineTo(40, 34); q.lineTo(60, 34); q.lineTo(76, 14); q.lineTo(82, 60); q.lineTo(88, 132); }); i(38, 66, 1); i(62, 66, 1); },
+  (g, o) => { o((q) => { q.moveTo(50, 6); q.lineTo(92, 74); q.lineTo(74, 68); q.lineTo(62, 78); q.lineTo(50, 68); q.lineTo(38, 78); q.lineTo(26, 68); q.lineTo(8, 74); }); o((q) => { q.moveTo(43, 74); q.lineTo(57, 74); q.lineTo(57, 132); q.lineTo(43, 132); }); g.fillStyle = "#fff"; disc(g, 50, 50, 11); g.fillStyle = INK; disc(g, 51, 51, 5); },
+  (g, o) => { o((q) => { q.moveTo(8, 132); q.quadraticCurveTo(12, 98, 26, 92); q.arc(50, 60, 32, 2.4, 0.74); q.quadraticCurveTo(88, 98, 92, 132); }); g.fillStyle = "#fff"; disc(g, 50, 58, 15); g.fillStyle = RED; disc(g, 50, 59, 8); g.fillStyle = INK; disc(g, 50, 59, 4); },
+  (g, o, i) => { o((q) => { q.moveTo(14, 132); q.lineTo(22, 66); q.lineTo(18, 14); q.lineTo(40, 36); q.lineTo(60, 36); q.lineTo(82, 14); q.lineTo(78, 66); q.lineTo(86, 132); }); i(38, 62, 1); i(62, 62, 1); g.fillStyle = "#fff"; g.beginPath(); g.moveTo(42, 78); g.lineTo(58, 78); g.lineTo(50, 88); g.fill(); },
+  (g, o) => { o((q) => { q.ellipse(50, 66, 34, 44, 0, 0, TAU); }, "#e8541c"); g.strokeStyle = "#8d2508"; g.lineWidth = 4; for (const y of [44, 60, 76, 92]) { g.beginPath(); g.ellipse(50, y, 32, 6, 0, 0, Math.PI); g.stroke(); } g.fillStyle = INK; g.fillRect(34, 16, 32, 10); g.fillRect(34, 106, 32, 10); g.fillStyle = "#fff3b0"; disc(g, 38, 56, 7); disc(g, 62, 56, 7); g.fillStyle = INK; disc(g, 39, 57, 3); disc(g, 63, 57, 3); },
+];
+const fan = (n, c) => sprite(`客${n}${c}`, 100, 132, (g) => { const eye = (x, y, slant) => { g.fillStyle = "#fff"; g.beginPath(); if (slant) { const s = x < 50 ? 1 : -1; g.moveTo(x - s * 9, y - 7); g.lineTo(x + s * 8, y + 2); g.lineTo(x - s * 5, y + 5); } else g.ellipse(x, y, 5, 7, 0, 0, TAU); g.fill(); }; FAN[n](g, (f, col = c) => { g.beginPath(); f(g); g.closePath(); g.lineJoin = "round"; g.lineWidth = 9; g.strokeStyle = INK; g.stroke(); g.fillStyle = col; g.fill(); }, eye); });
+// roar: 0〜1 の沸き具合。hue: 振る灯の色。x0, x1: 映っている幅
+export function crowd(g, S, time, roar, hue, x0, x1) {
+  const p = S.stage ? PLACE[S.stage] : S, y = -0.4, amp = 0.03 + roar * 0.13, sp = 2.6 + roar * 9; g.save(); g.beginPath(); g.rect(x0 - 1, y - 9, x1 - x0 + 2, 9); g.clip();
+  for (const [row, gap, size, dy, c] of [[1, 0.66, 0.66, -0.3, p.d], [0, 0.76, 0.78, 0, p.n]]) for (let k = Math.floor((x0 - 1) / gap); k * gap < x1 + 1; k++) {
+    const h = Math.abs(Math.imul(k * 2 + row + 77, 2654435761) >> 8), n = h % 13 === 0 ? 5 : h % 5, x = k * gap + row * 0.4 + ((h >> 4) % 10) * 0.012, b = Math.abs(Math.sin(time * sp * (0.8 + ((h >> 6) % 5) * 0.1) + h)) * amp * (1 + (h % 3) * 0.3), Y = y + dy - size * 0.76 - b;
+    g.drawImage(fan(n, c), x, Y, size, size * 1.32);
+    if (hue && roar > 0.08 && h % 2) { const a = Math.sin(time * 9 + h) * 0.55, L = 0.62 * Math.min(1, roar * 3); g.save(); g.translate(x + size * 0.95, Y + size * 0.62); g.rotate(a); g.lineCap = "round"; for (const [w, q] of [[0.23, INK], [0.14, hue], [0.05, "#fff"]]) { g.lineWidth = w; g.strokeStyle = q; g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -L); g.stroke(); } g.restore(); }
+  }
+  g.restore();
 }
 function water(g, S, time) {
   const { w } = S, [y0, y1, v] = S.world.river, q = y1 - y0; g.fillStyle = INK; g.fillRect(0, y0 - 0.14, w, q + 0.28); g.fillStyle = "#0a6f9c"; g.fillRect(0, y0, w, q); g.save(); g.beginPath(); g.rect(0, y0, w, q); g.clip(); g.lineCap = "round"; g.lineJoin = "miter"; const o = (((time * v) % 1.6) + 1.6) % 1.6, D = Math.sign(v);
@@ -56,7 +76,7 @@ function lane(g, L, w, h, time) {
 }
 // S: 場の全部。who は人、men はお供、b は弾、lobs は投げた爆弾、mines は地雷、pools は床に残るもの。an は動きの覚え
 export function paint(g, S, time, dt = 0.016) {
-  const { w, h, cols } = S, F0 = S.floor; g.drawImage(F0.c, -F0.M, -F0.M, w + F0.M * 2, h + F0.M * 2); if (S.world.river) water(g, S, time); S.under?.(); const V = S.world.hell ? vents(S.world, S.t) : [];
+  const { w, h, cols } = S, F0 = S.floor; g.drawImage(F0.c, -F0.M, -F0.M, w + F0.M * 2, h + F0.M * 2); S.fans?.(); if (S.world.river) water(g, S, time); S.under?.(); const V = S.world.hell ? vents(S.world, S.t) : [];
   for (const [x, y, r, k] of V) { if (k >= 1) continue; const on = k > 0.65 && Math.sin(time * 40) > 0; g.fillStyle = "rgba(255,90,20,.25)"; disc(g, x, y, r); g.fillStyle = on ? "#fff" : "#ff5a1f"; disc(g, x, y, r * k); g.fillStyle = PLACE.goku.d; disc(g, x, y, r * k - 0.12); g.lineWidth = 0.12; g.strokeStyle = on ? "#fff" : GOLD; g.setLineDash([0.34, 0.2]); g.lineDashOffset = -time; g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.setLineDash([]); g.fillStyle = on ? "#fff" : GOLD; poly(g, [[x - 0.1, y - 0.42], [x + 0.1, y - 0.42], [x + 0.06, y + 0.12], [x - 0.06, y + 0.12]], g.fillStyle); disc(g, x, y + 0.3, 0.09); }
   for (const L of S.lanes || []) lane(g, L, w, h, time);
   for (const c of S.pools) { if (c.kind === 2) { g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); web(g, c, time, cols[c.by]); g.restore(); continue; } const a = Math.min(1, c.t * 1.4); g.globalAlpha = a * 0.8; if (c.kind) { g.fillStyle = INK; spike(g, c.x, c.y, c.r, 12, 0.8, c.x); g.fill(); g.fillStyle = "#e23a12"; spike(g, c.x, c.y, c.r * 0.86, 12, 0.78, c.x); g.fill(); g.globalAlpha = a; for (let k = 0; k < 5; k++) { const q = k * 2.4 + c.x, z = c.r * (0.2 + (k % 3) * 0.24); wisp(g, c.x + Math.cos(q) * z, c.y + Math.sin(q) * z, 0.15 + Math.sin(time * 9 + k * 2) * 0.03, "#ffb21f", time + k); } } else { g.fillStyle = INK; for (let k = 0; k < 6; k++) disc(g, c.x + Math.cos(k * 1.05 + time * 0.6) * c.r * 0.5, c.y + Math.sin(k * 1.05 + time * 0.6) * c.r * 0.5, c.r * 0.56); g.fillStyle = "#8ee81f"; for (let k = 0; k < 6; k++) disc(g, c.x + Math.cos(k * 1.05 + time * 0.6) * c.r * 0.5, c.y + Math.sin(k * 1.05 + time * 0.6) * c.r * 0.5, c.r * 0.48); g.fillStyle = "#d9ff8a"; for (let k = 0; k < 3; k++) disc(g, c.x + Math.cos(k * 2.1 + time) * c.r * 0.45, c.y + Math.sin(k * 2.1 + time) * c.r * 0.45, 0.09); } g.globalAlpha = 1; }
