@@ -1,17 +1,11 @@
 // 進化の中身。合体技の材料を重ねきった人に、戦いのあいだ勝手に起きること
 // ev: 弾の見た目の番号。1狐火 2太陽 3怨霊 4血の刃 5鏡の欠片 6竜巻 7金の羽 8金剛の光 9氷の欠片 10糸玉 11火の鳥の羽（絵は tama-evo-art.js）
 // F: 戦いの場(Field)、f: その人、e: 進化ごとの時計。強さは、体力の増え方に合わせて F.pw で伸びる
-import { R, blades, firm } from "./tama-core.js";
-const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), TAU = Math.PI * 2;
-export const every = (e, k, T, dt, first = 0.6) => (e[k] = (e[k] ?? T * first) - dt) <= 0 && ((e[k] += T), true);
-const ringOf = (F, f, n, o, a0 = 0, x = f.x, y = f.y) => { for (let k = 0; k < n; k++) F.shoot(f, x, y, a0 + (k / n) * TAU, 1, { ev: 1, kid: 1, bo: 0, ...o }); };
-// 狐火: 壁も抜けて、敵を追う
-const fox = (F, d, o = {}) => ({ d: d * F.pw, r: 0.21, h: 2.5, nuke: 1, v: 5.6, u0: 0.24, life: 1.5, el: 1, ...o });
-export const wipe = (F, f, q) => { for (const b of F.b) if (!b.dead && !firm(b) && !F.mate(b.by, f.i) && far(b, f) < q + b.r) { b.dead = true; F.say("pop", b.x, b.y, b.by); } };
-// まわりの敵をまとめて凍らせる
-export const chill = (F, f, q, d, ice, pull = 0) => { F.say("chill", f.x, f.y, q, f.i); for (const o of F.foes(f.i)) if (o.dash <= 0 && o.inv <= 0 && far(o, f) < q + R) { if (pull) F.push(o, f, 99, -pull); F.touch(o, d * F.pw, f, 0, 0.5); o.ice = Math.max(o.ice, ice); } for (const m of [...F.men]) if (!F.mate(m.by, f.i) && far(m, f) < q) F.break(m, d * F.pw, f.i); };
+import { blades } from "./tama-core.js";
+import { TAU, chill, every, far, firm, fox, ringOf, wipe } from "./kin-lib.js";
+import { KIN, all } from "./kin.js";
 // 流派でないほうの進化(添え技)の強さの調整
-export const AID = { hanabi: 3, nage: 3, arashi: 1.94, bourei: 0.35, yomeiri: 3, tatsu: 2.67, oni: 2.17, hyou: 1.65, shinsoku: 2.69, kagami: 0.57, umi: 2.87, kiri: 3, hara: 0.35, raiko: 1.91, jiware: 3, hyakki: 3, michi: 2.77, onibi: 3, issei: 3, mayu: 0.38, tsubame: 0.35, tsumuji: 0.49, fubuki: 0.35, kaza: 3, kogara: 3 };
+export const AID = { hanabi: 3.5, nage: 3.5, arashi: 1.77, bourei: 0.44, yomeiri: 3.5, tatsu: 3.5, oni: 2.3, hyou: 3.5, shinsoku: 1.81, kagami: 0.93, umi: 3.5, kiri: 3.5, hara: 0.39, raiko: 2.01, jiware: 3.5, hyakki: 3.5, michi: 2.58, onibi: 3.5, issei: 3.5, mayu: 1.64, tsubame: 0.35, tsumuji: 0.82, fubuki: 0.35, kaza: 3.5, kogara: 3.5, jibaku: 1.72, arashi2: 1.63, shinshutsu: 3.5, nyudo: 0.35, haze: 3.5, hiwa: 3.5, kane: 2.72, mata: 1.61, nomi: 0.35, shiro: 3.5, haneiwa: 2.81, renda: 2.07, inseki: 0.35, katana: 2.71, yoroi2: 3.5, mandara: 3.5, tenme: 2.59, jagan: 2.68, senri: 3.5, tobime: 3.5, bakufu: 3.5, tsurara: 2.76, uzu: 0.48, nagare: 3.5, sumo: 3.5, yama: 0.35, kyomon: 0.56, midare: 2.03, gakudan: 0.35, daion: 0.35, nanakubi: 3.5, kubiwa: 3.5, kubinage: 3.5, nukekubi: 2.54, hibuki: 3.5, hihi: 3.5, moko: 1.75, orochi: 3.35, raiju: 3.47, sanmi: 3.5 };
 // f.s.E[名] は 1:進化 2:極。z: 極か
 const top = (f, k) => f.s.E[k] > 1;
 export const TICK = {
@@ -48,6 +42,7 @@ export const TICK = {
   tsumuji: (F, f, e, dt) => { if (every(e, "t", 2.9, dt)) { const T = F.near(f.i, f.x, f.y); if (T) for (const w of top(f, "tsumuji") ? [-0.4, 0.4] : [0]) F.shoot(f, f.x, f.y, Math.atan2(T.y - f.y, T.x - f.x) + w, 1, { ev: 6, d: 7 * F.pw, r: 0.8, v: 3.4, h: 1.4, u0: 0.2, life: 2.5, kind: 1, big: 1, kid: 1, nuke: 1, bo: 99, hm: 0, tt: 0 }); } },
   fubuki: (F, f, e, dt) => { if (every(e, "f", 1.25, dt) && F.near(f.i, f.x, f.y)) { e.o = (e.o || 0) + 0.4; const n = top(f, "fubuki") ? 12 : 6; for (let k = 0; k < n; k++) { const b = F.leaf(f, e.o + (k / n) * TAU, 2.2, 0.42, 0.56); if (b) b.r *= 0.72; } } },
   kaza: (F, f, e, dt) => { if ((e.k = (e.k ?? 0.9) - dt) > 0) return; const near = F.foes(f.i).some((o) => far(o, f) < 2.9) || F.b.some((b) => !firm(b) && !F.mate(b.by, f.i) && far(b, f) < 1.7); if (near) { const q = top(f, "kaza") ? 3.8 : 2.5; e.k = 1.75; wipe(F, f, q); F.blast(f.x, f.y, q, 11 * F.pw, f, 9, 2, "gale"); } },
+  ...all("tick"),
 };
 // 盾が割れた時
 export const GUARD = {
@@ -58,4 +53,4 @@ export const GUARD = {
 export const phoenix = (F, o) => { F.blast(o.x, o.y, 3.2, 12 * F.pw, o, 15, 2, "lava"); ringOf(F, o, 14, fox(F, 6, { life: 1.8, ev: 11 })); };
 // 凍った敵が砕け散る
 export const shardsOf = (F, o, f) => { F.blast(o.x, o.y, 1.6, 9 * F.pw, f, 3, 0, "ice"); ringOf(F, f, top(f, "hyouzuke") ? 16 : 8, { ev: 9, d: 5 * F.pw, r: 0.17, v: 8, life: 0.6, skip: o.i }, F.r() * TAU, o.x, o.y); };
-export { ringOf, fox };
+export { chill, every, fox, ringOf, wipe };

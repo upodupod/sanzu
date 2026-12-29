@@ -35,8 +35,8 @@ export const HOW = {
   kenka: HOWTO,
   tama: [
     ["指で動く。\n自動で攻撃", mock(["gun"], (g, d) => { const a = d.f.p[0].a; finger(g, 6, 6.1, 0, a === null ? 0 : Math.sin(a) * 0.85); })],
-    ["ボタンで必殺技。\n戦って力をためて\n「奥義」を放つ", mock(["kama", "ten", "bomb", "gun", "rei"], (g, d) => { button(g, 8, 6.4, CLASS[d.cls].act, d.T > 1.62 && d.T < 2, A); gem(g, 4.4, 6.4, d.T / 3.7, d.T > 3.92 && d.T < 4.3); }, 6.3)],
-    ["1戦ごとに強化\n重ねて「進化」\n攻撃ごと変わる", grown([["bomb", "umi"], ["gun", "arashi"], ["rei", "hyakki"], ["ten", "tsumuji"], ["kama", "tatsu"]])],
+    ["ボタンで必殺技。\n戦って力をためて\n「奥義」を放つ", mock(["kama", "tanu", "ten", "kubi", "bomb", "moku", "gun", "nue", "rei", "kapa", "hebi", "kaji", "biwa"], (g, d) => { button(g, 8, 6.4, CLASS[d.cls].act, d.T > 1.62 && d.T < 2, A); gem(g, 4.4, 6.4, d.T / 3.7, d.T > 3.92 && d.T < 4.3); }, 6.3)],
+    ["1戦ごとに強化\n重ねて「進化」\n攻撃ごと変わる", grown([["bomb", "umi"], ["tanu", "nyudo"], ["gun", "arashi"], ["kubi", "nanakubi"], ["kapa", "bakufu"], ["moku", "mandara"], ["rei", "hyakki"], ["ten", "tsumuji"], ["kama", "tatsu"]])],
     ["撃破で1点\n冠つきで2点\n先に{n}点で勝ち", (g, t, dt) => { floor(g); const k = t % 3, hit = k > 1.1; for (const [n, x, c, id] of [[0, 3.2, B, "kumo"], [1, 8.8, Z, "mukuro"]]) { if (!hit || k < 1.22) { g.save(); g.translate(x, 5.4); g.scale(1.9, 1.9); chibi(g, id, { x: 0, y: 0, f: n ? 2.6 : 0.5, col: c, flash: hit ? 1 : 0 }, (an[n] ||= {}), t, dt || 0.016); if (n) crown(g, 0, -2.25, 0.95); g.restore(); } else { g.fillStyle = c; for (let q = 0; q < 14; q++) { const d = (k - 1.2) * (3 + (q % 4)), a = q * 0.9, z = Math.max(0, 0.4 - (k - 1.2) * 0.35); g.beginPath(); g.moveTo(x + Math.cos(a) * d + z, 4.4 + Math.sin(a) * d); g.lineTo(x + Math.cos(a) * d, 4.4 + Math.sin(a) * d + z); g.lineTo(x + Math.cos(a) * d - z, 4.4 + Math.sin(a) * d - z * 0.4); g.fill(); } g.save(); g.scale(0.05, 0.05); text(g, n ? "2点" : "1点", x * 20, 104 - Math.min(1, (k - 1.1) * 2) * 24, 42, n ? "#ffd21f" : "#fff", { al: "center", rim: "#0b0507", w: 0.24 }); g.restore(); } } }],
   ],
   hajiki: [

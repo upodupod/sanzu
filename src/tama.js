@@ -4,11 +4,13 @@ import { camps, place, sow, spots } from "./maps.js";
 import { rng, r2 } from "./rng.js";
 import { honor, table } from "./honor.js";
 import { apart } from "../public/skin.js";
+import { KIN } from "../public/kin.js";
+import { pack, sub } from "../public/kin-net.js";
 const GOLD = 3, PICK = 14, MORE = 6, CHOOSE = 30, SPLIT = 20, KINDS = Object.keys(CLASS), PLACES = Object.keys(STAGES);
 const LONG = [0, 0, 0.12, 0.6, 1.6, 2.6, 3.6, 4.6, 5.4, 6.2, 7, 7.8, 8.6]; // 何戦目かごとの、増える体力の割合。力が重なっても一瞬で終わらないように
 const GAIN = (n) => (n < 3 ? 1 : n < 7 ? 2 : 3); // 何戦目のあとに力をいくつ取れるか。撃破なしの人はもう1つ
 // 人数で変わる有利不利を、命と攻撃の量でならす。大勢だと、近づいて戦う骸は囲まれ、まとめて当てる羅刹は得をする
-export const CROWD = { 2: { bomb: 1.15, kama: 0.79, gun: 1.11, rei: 1.14, ten: 0.97 }, 3: { kama: 0.95, gun: 1.14, rei: 1.0, bomb: 1.0, ten: 1.0 }, 4: { kama: 0.95, gun: 1.16, rei: 1.12, bomb: 1.05, ten: 0.99 }, duo: { kama: 0.66, gun: 1.25, bomb: 1.18, rei: 1.17, ten: 0.95 } };
+export const CROWD = { 2: { bomb: 1.19, kama: 0.84, gun: 1.08, rei: 1.19, ten: 0.84, tanu: 1.07, hebi: 0.93, kaji: 1.01, moku: 1.01, kapa: 0.97, biwa: 0.94, kubi: 1.2, nue: 0.92 }, 3: { kama: 0.91, gun: 1.09, rei: 1.02, bomb: 1.1, ten: 0.89, tanu: 1.07, hebi: 0.99, kaji: 0.98, moku: 1.06, kapa: 0.95, biwa: 0.85, kubi: 1.23, nue: 1.1 }, 4: { kama: 1.07, gun: 1.28, rei: 1.03, bomb: 1.13, ten: 0.89, tanu: 1.1, hebi: 0.94, kaji: 1.03, moku: 1.15, kapa: 1.01, biwa: 0.84, kubi: 1.14, nue: 1.11 }, duo: { kama: 0.74, gun: 1.13, bomb: 1.2, rei: 1.2, ten: 0.91, tanu: 1.08, hebi: 0.91, kaji: 1.03, moku: 1.08, kapa: 1.07, biwa: 0.82, kubi: 1.06, nue: 0.98 } };
 export class Tama {
   static id = "tama"; static fps = 30;
   wait = 0.1; over = null;
@@ -62,7 +64,7 @@ export class Tama {
     else if (m.t === "pick" && this.ph === "pick" && u.picks > 0 && u.offer[m.n | 0]) { const k = u.offer[m.n | 0], c = this.c[i]; const o = (this.c[i] = gain(c, k, this.menu[this.cls[i]])); for (const [f, z] of [[tops, "!"], [evos, "^"], [combos, "*"]]) for (const q of f(o)) if (!f(c).includes(q)) u.got.push(z + q); for (const q in o) if (q[0] !== "*" && o[q] !== c[q]) u.got.push(q); u.picks--; u.offer = u.picks ? this.deal(i) : []; if (!u.offer.length) u.picks = 0; this.v++; }
     else if (m.t === "redo" && this.ph === "pick" && u.picks > 0 && u.redo > 0) { u.redo--; u.offer = u.offer.some((k) => k[0] === "*") ? this.feast(i, u.offer) : this.deal(i, u.offer); this.v++; } // 引き直し。1戦ごとに1回
     else if (m.t === "yell") { if (!this.f || this.k < (u.hush || 0) || !["ready", "fight", "end"].includes(this.ph)) return; u.hush = this.k + 60; u.yells = (u.yells || 0) + 1; this.f.say("yell", i, u.yells); } // 挑発。2秒に1回まで
-    else if ((m.t === "mv" || m.t === "dash" || m.t === "ult") && this.f) { const f = this.f.p[i]; u.q = m.q | 0; u.qk = 0; if (m.t === "mv") f.a = Number.isFinite(m.a) ? m.a : null; else if (this.ph === "fight") m.t === "ult" ? this.f.burst(i) : this.f.rush(i); }
+    else if ((m.t === "mv" || m.t === "dash" || m.t === "ult") && this.f) { const f = this.f.p[i]; u.q = m.q | 0; u.qk = 0; if (m.t === "mv") f.a = Number.isFinite(m.a) ? m.a : null; else if (this.ph === "fight") m.t === "ult" ? this.f.burst(i) : (Number.isFinite(m.s) && (f.z.tap = m.s), this.f.rush(i)); }
   }
   tick(dt) {
     if (this.over) return; this.k++; for (const u of this.u) u.qk++; this.t -= dt;
@@ -99,10 +101,10 @@ export class Tama {
   intro() { this.v++; return { r: this.round() }; }
   shot() {
     const f = this.f, i5 = (n) => Math.round(n * 50), o = { k: this.k, l: r2(this.t) }; if (this.v !== this.sent) { this.sent = this.v; o.r = this.round(); } if (!f) return o;
-    Object.assign(o, { s: r2(f.t), z: this.ph === "fight" ? 1 : this.ph === "end" ? this.z : 0, p: f.p.map((p) => [r2(p.x), r2(p.y), r2(p.f), p.a === null ? 0 : 1, Math.ceil(p.hp), p.alive ? 1 : 0, p.dash > 0 ? 1 : 0, Math.ceil(p.po), p.slow || 0, p.inv > 0 ? 1 : 0, p.max, p.sh, p.ch, r2(Math.max(0, p.rest)), r2(p.ou), ...(this.team ? [p.alive || !p.up ? -1 : r2(p.re)] : [])]) });
+    Object.assign(o, { s: r2(f.t), z: this.ph === "fight" ? 1 : this.ph === "end" ? this.z : 0, p: f.p.map((p) => [r2(p.x), r2(p.y), r2(p.f), p.a === null ? 0 : 1, Math.ceil(p.hp), p.alive ? 1 : 0, p.dash > 0 ? 1 : 0, Math.ceil(p.po), p.slow || 0, p.inv > 0 ? 1 : 0, p.max, p.sh, p.ch, r2(Math.max(0, p.rest)), r2(p.ou), ...(this.team || KIN[p.s.cls] ? [p.alive || !p.up ? -1 : r2(p.re)] : []), ...pack(p)]) });
     if (this.k % 2 === 0 || this.ph !== "fight") {
-      o.b = f.b.flatMap((b) => [b.id, i5(b.x), i5(b.y), Math.round(b.vx * 10), Math.round(b.vy * 10), i5(b.r), b.by + (b.bo > 0 ? 4 : 0) + (b.kind ? 8 : 0) + (b.ult ? 16 : 0) + (b.nuke ? 32 : 0) + (b.ev || 0) * 64]); if (f.men.length) o.m = f.men.flatMap((m) => [m.id, i5(m.x), i5(m.y), m.by + (m.rush > 0 ? 4 : 0) + (m.big ? 8 : 0) + (m.kid ? 16 : 0) + (m.air > 0 ? Math.max(1, Math.round((m.air / 0.42) * 7)) * 32 : 0)]);
-      if (f.lobs.length) o.g = f.lobs.map((b) => [b.by, r2(b.x0), r2(b.y0), r2(b.x), r2(b.y), r2(b.t), r2(b.T), r2(b.r), b.ult ? 1 : 0]); if (f.mines.length) o.w = f.mines.map((m) => [m.by, r2(m.x), r2(m.y), m.t > 0.7 ? 1 : 0]); if (f.pools.length) o.c = f.pools.map((c) => [r2(c.x), r2(c.y), r2(c.r), r2(c.t), c.by, c.kind]); if (f.pots.length) o.j = f.pots.reduce((n, q, i) => n | (q.t <= 0 ? 1 << i : 0), 0); if (f.gem) o.v = Math.max(0, Math.round((f.gemT - f.t) * 10) / 10); if (f.lanes.length) o.n = f.lanes.map((L) => [L.by, r2(L.x), r2(L.y), r2(L.a), r2(L.t), L.T, L.w]); if (f.heart) o.h = [r2(f.heart.x), r2(f.heart.y)]; o.a = 1; // a: 場にあるものが全部入っている回
+      o.b = f.b.flatMap((b) => [b.id, i5(b.x), i5(b.y), Math.round(b.vx * 10), Math.round(b.vy * 10), i5(b.r), b.by + (b.bo > 0 ? 4 : 0) + (b.kind ? 8 : 0) + (b.ult ? 16 : 0) + (b.nuke ? 32 : 0) + (b.ev || 0) * 64]); if (f.men.length) o.m = f.men.flatMap((m) => [m.id, i5(m.x), i5(m.y), m.by + (m.rush > 0 ? 4 : 0) + (m.big ? 8 : 0) + (m.kid ? 16 : 0) + (m.air > 0 ? Math.max(1, Math.round((m.air / 0.42) * 7)) * 32 : 0) + (m.k ? m.k * 256 + sub(m) * 2048 : 0)]);
+      if (f.lobs.length) o.g = f.lobs.map((b) => [b.by, r2(b.x0), r2(b.y0), r2(b.x), r2(b.y), r2(b.t), r2(b.T), r2(b.r), b.ult ? 1 : 0]); if (f.mines.length) o.w = f.mines.map((m) => [m.by, r2(m.x), r2(m.y), m.t > 0.7 ? 1 : 0]); if (f.pools.length) o.c = f.pools.map((c) => [r2(c.x), r2(c.y), r2(c.r), r2(c.t), c.by, c.kind]); if (f.pots.length) o.j = f.pots.reduce((n, q, i) => n | (q.t <= 0 ? 1 << i : 0), 0); if (f.gem) o.v = Math.max(0, Math.round((f.gemT - f.t) * 10) / 10); if (f.lanes.length) o.n = f.lanes.map((L) => [L.by, r2(L.x), r2(L.y), r2(L.a), r2(L.t), L.T, L.w]); if (f.heart) o.h = [r2(f.heart.x), r2(f.heart.y)]; if (f.gone.length) o.d = f.gone.map((q) => q.c); if (f.things.length) { const L = f.things.filter((q) => q.k !== "after"); if (L.length) o.x = L.map((q) => [q.id || 0, q.k, q.by, i5(q.x || 0), i5(q.y || 0), r2(q.t), r2(q.a || 0), r2(q.m || 0)]); } o.a = 1; // a: 場にあるものが全部入っている回
     }
     if (f.ev.length) { o.e = f.ev.map((e) => e.map((q) => (typeof q === "number" ? r2(q) : q))); f.ev = []; } return o;
   }

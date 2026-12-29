@@ -1,42 +1,8 @@
-// 両方のゲームのリーダー5人。関節と、風になびく髪や布を持つ切り絵。白いふちを付けて、どの背景でも前に出す
+// 両方のゲームのリーダー。はじめの5人の絵と、動かし方。関節と、風になびく髪や布を持つ切り絵。白いふちを付けて、どの背景でも前に出す
 // 座標: 足もとが (0,0)、上がマイナス、右を向いている。背の高さはおよそ330
 import { dye, kin } from "./skin.js";
-const P = (d) => new Path2D(d);
-const TAU = Math.PI * 2, ease = (k) => 1 - (1 - k) ** 3, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-const INK = "#0c0508";
-
-// 布や髪。上の端を持って、ほかは揺れるにまかせる
-class Rope {
-  constructor(n, len, w, col, o = {}) { Object.assign(this, { n, len, w, col, grav: 520, drag: 0.9, wind: 1, ...o }); this.p = null; }
-  // (x,y) が持つ所、dir は生える向き
-  step(x, y, dir, dt, t) {
-    const L = this.len / this.n; if (!this.p) this.p = Array.from({ length: this.n + 1 }, (_, i) => { const a = [x + Math.cos(dir) * L * i, y + Math.sin(dir) * L * i]; return [...a, ...a]; });
-    const q = this.p, h = Math.min(dt, 0.034); q[0][0] = x; q[0][1] = y;
-    for (let i = 1; i < q.length; i++) { const p = q[i], vx = (p[0] - p[2]) * this.drag, vy = (p[1] - p[3]) * this.drag; p[2] = p[0]; p[3] = p[1]; const k = 1 - i / q.length; p[0] += vx + (this.wind * (-150 + Math.sin(t * 2.3 + i * 0.7 + this.len) * 190) + Math.cos(dir) * 900 * k * k) * h * h; p[1] += vy + (this.grav * (0.4 + i / q.length) + Math.sin(dir) * 900 * k * k + Math.sin(t * 3.1 + i) * 120 * this.wind) * h * h; }
-    for (let r = 0; r < 4; r++) for (let i = 1; i < q.length; i++) { const a = q[i - 1], b = q[i], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, f = (d - L) / d; if (i > 1) { a[0] += dx * f * 0.5; a[1] += dy * f * 0.5; b[0] -= dx * f * 0.5; b[1] -= dy * f * 0.5; } else { b[0] -= dx * f; b[1] -= dy * f; } }
-  }
-  path(tip = 0) { const q = this.p, A = [], B = [], p = new Path2D(); for (let i = 0; i < q.length; i++) { const a = q[Math.max(0, i - 1)], b = q[Math.min(q.length - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, k = i / (q.length - 1), w = this.w * (this.shape ? this.shape(k) : 1 - k * (1 - tip)) * 0.5; A.push([q[i][0] - (dy / d) * w, q[i][1] + (dx / d) * w]); B.unshift([q[i][0] + (dy / d) * w, q[i][1] - (dx / d) * w]); } const L = [...A, ...B]; p.moveTo(...L[0]); for (let i = 1; i < L.length; i++) { const [x, y] = L[i], [u, v] = L[(i + 1) % L.length]; p.quadraticCurveTo(x, y, (x + u) / 2, (y + v) / 2); } p.closePath(); return p; }
-}
-// 1回目は白いふちだけ、2回目に色をぬる
-class Pen {
-  constructor(g, dye = null) { this.g = g; this.rim = 0; this.flash = null; this.dye = dye; }
-  f(d, col, lw = 3.2) { const { g } = this, p = typeof d === "string" ? P(d) : d; if (this.rim) return g.stroke(p); g.fillStyle = this.dye ? this.dye(col, lw > 3) : col; g.fill(p); if (lw) { g.lineWidth = lw; g.strokeStyle = this.flash || INK; g.stroke(p); } }
-  // ふちには出ない細かい絵
-  d(d, col) { if (this.rim) return; const { g } = this; g.fillStyle = this.dye ? this.dye(col) : col; g.fill(typeof d === "string" ? P(d) : d); }
-  l(d, col, w = 3) { if (this.rim) return; const { g } = this; g.lineWidth = w; g.strokeStyle = this.dye ? this.dye(col) : col; g.stroke(typeof d === "string" ? P(d) : d); }
-  // 形の変わらない部品は、1回だけ描いて紙にしておき、動かして貼る。fn の中に、時間で変わるものを入れないこと
-  part(k, x, y, r, fn, sx = 1, sy = 1) {
-    const { g, bank: B, z } = this, key = this.rim ? k + "ふち" : k; let c = B.get(key);
-    if (!c) { const t = small(), pen = (e) => { const p = new Pen(e, this.dye); p.rim = this.rim; p.bank = null; e.lineJoin = e.lineCap = "round"; e.lineWidth = g.lineWidth; e.strokeStyle = g.strokeStyle; return p; }; t.setTransform(1, 0, 0, 1, 0, 0); t.clearRect(0, 0, 120, 120); t.setTransform(0.25, 0, 0, 0.25, 60, 60); fn(pen(t)); const d = t.getImageData(0, 0, 120, 120).data; let x0 = 120, y0 = 120, x1 = 0, y1 = 0; for (let n = 3; n < d.length; n += 4) if (d[n]) { const q = (n >> 2) % 120, u = Math.floor(n / 480); x0 = Math.min(x0, q); x1 = Math.max(x1, q); y0 = Math.min(y0, u); y1 = Math.max(y1, u); }
-      const X = (x0 - 61) * 4, Y = (y0 - 61) * 4, w = Math.max(4, (x1 - x0 + 3) * 4), h = Math.max(4, (y1 - y0 + 3) * 4), v = Object.assign(document.createElement("canvas"), { width: Math.ceil(w * z), height: Math.ceil(h * z) }), e = v.getContext("2d"); e.setTransform(z, 0, 0, z, -X * z, -Y * z); fn(pen(e)); c = { v, X, Y, w: v.width / z, h: v.height / z }; B.set(key, c); }
-    this.at(x, y, r, () => g.drawImage(c.v, c.X, c.Y, c.w, c.h), sx, sy);
-  }
-  at(x, y, r, fn, sx = 1, sy = sx) { const { g } = this; g.save(); g.translate(x, y); if (r) g.rotate(r); if (sx !== 1 || sy !== 1) g.scale(sx, sy); fn(); g.restore(); }
-  glow(x, y, r, col, a = 1) { if (this.rim) return; const { g } = this; g.save(); g.globalCompositeOperation = "lighter"; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, this.dye ? this.dye(col) : col); q.addColorStop(1, "transparent"); g.globalAlpha = a; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); }
-}
-// 炎。kは大きさ
-const fire = (p, x, y, s, t, cols) => cols.forEach((c, i) => { const k = 1 - i * 0.3, w = s * k, q = new Path2D(), f = (n) => Math.sin(t * 13 + n * 2.1 + i) * s * 0.14; q.moveTo(x - w * 0.62, y); q.bezierCurveTo(x - w * 0.8, y - w * 0.7, x - w * 0.2 + f(1), y - w * 0.9, x + f(2), y - w * (1.75 + 0.2 * Math.sin(t * 17 + i))); q.bezierCurveTo(x + w * 0.3 + f(3), y - w * 0.9, x + w * 0.8, y - w * 0.6, x + w * 0.62, y); q.bezierCurveTo(x + w * 0.4, y + w * 0.5, x - w * 0.4, y + w * 0.5, x - w * 0.62, y); i ? p.d(q, c) : p.f(q, c, 0); });
-
+import { INK, P, Pen, Rope, TAU, clamp, ease, fire } from "./paper.js";
+import { AIM2, FORM, HEAD2, WHO2 } from "./leaders2.js";
 // ---- 羅刹 ----
 const oni = {
   ropes: () => ({ m: [[-34, 92, 40], [-14, 104, 44], [6, 92, 40], [24, 70, 32]].map(([, l, w], i) => new Rope(6, l, w, i % 2 ? "#fff" : "#e9e2dc", { grav: 260, wind: 1.3 })), s: [0, 1, 2].map((i) => new Rope(5, 78 - i * 8, 15, i % 2 ? "#fff" : "#ffcf2e", { wind: 1.5 })) }),
@@ -215,7 +181,7 @@ const tengu = {
     if (!p.rim) for (let i = 0; i < 4; i++) { const k = (t * 0.33 + i / 4) % 1, x = Math.cos(t * 1.7 + i * 1.57) * (96 + i * 14) + L * 30, y = hy - 200 * k + 60; p.part("feather", x, y, t * 2 + i, (p) => { p.f("M-16 0 Q0 -10 18 0 Q0 10 -16 0Z", "#0e2c3d", 3); p.l("M-12 0 L14 0", "#5dffd0", 2); }, Math.sin(k * 3.14), Math.sin(k * 3.14)); }
   },
 };
-const WHO = { oni, kitsune, mukuro, kumo, tengu };
+const WHO = { oni, kitsune, mukuro, kumo, tengu, ...WHO2 };
 
 // 動き。act で始め、draw のたびに進む
 const LONG = { atk: 0.42, guard: 0.6, hurt: 0.45, cast: 0.6, ult: 0.95, win: 9e9, die: 9e9 };
@@ -248,7 +214,7 @@ export class Fighter {
     g.save(); g.translate(x, y); g.scale(flip ? -s : s, s); g.drawImage(c, -310 + q.dx * 0.7, -476 + q.dy, W, H); g.restore();
   }
 }
-let shadow, tiny, pace = 1 / 25; const small = () => (tiny ||= Object.assign(document.createElement("canvas"), { width: 120, height: 120 }).getContext("2d", { willReadFrequently: true }));
+let shadow, pace = 1 / 25;
 // 部品の置き場。古いものから捨てる
 const banks = new Map(), bank = (k) => { let b = banks.get(k); if (b) banks.delete(k); else b = new Map(); banks.set(k, b); if (banks.size > 14) banks.delete(banks.keys().next().value); return b; };
 // 遅いスマホでは、描き直す回数をへらし、それでも遅ければ絵を少し粗くする(行ったり来たりしないよう、戻さない)
@@ -257,13 +223,17 @@ let slow = 0, held = 0, fine = 1; export function tempo(dt) { const q = dt > 0.0
 const fits = new Map(); function shade(w, h) { const k = w * 9999 + h; let c = fits.get(k); if (!c) { c = Object.assign(document.createElement("canvas"), { width: w, height: h }); c.getContext("2d").drawImage(screen(), 0, 0, w, h); if (fits.size > 5) fits.clear(); fits.set(k, c); } return c; }
 let dots; function screen() { if (dots) return dots; const c = (dots = Object.assign(document.createElement("canvas"), { width: 1320, height: 1080 })), g = c.getContext("2d"); g.fillStyle = "rgba(20,0,16,.34)"; for (let y = 0; y < 1090; y += 11) for (let x = (y / 11) % 2 ? 0 : 5.5; x < 1330; x += 11) { const k = Math.max(0, Math.min(1, ((640 - x) / 1000) + (y - 540) / 900)); if (k > 0.04) { g.beginPath(); g.arc(x, y, 7.4 * Math.sqrt(k), 0, 7); g.fill(); } } return c; }
 // 顔のあたりを切り抜いた絵。選ぶ画面の札や、名前の横に使う
-const faces = new Map(), AIM = { oni: [6, -256, 1], kitsune: [8, -246, 1], mukuro: [6, -262, 0.86], kumo: [8, -240, 1], tengu: [16, -254, 0.94] };
-export function face(id, w, h, zoom = 1, bg = null) { const k = [id, w, h, zoom, bg].join(), old = faces.get(k); if (old) return old; const d = Math.min(2, globalThis.devicePixelRatio || 1), c = Object.assign(document.createElement("canvas"), { width: w * d, height: h * d }), g = c.getContext("2d"), f = new Fighter(id), [x, y, z] = AIM[kin(id)] || [6, -250, 1], s = (Math.min(w, h) / 105) * zoom * z; f.t = 2; const tmp = document.createElement("canvas").getContext("2d"); for (let i = 0; i < 30; i++) f.draw(tmp, 0, 0, 0.25, false, 0.034); g.scale(d, d); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } f.draw(g, w / 2 - x * s, h * 0.56 - y * s, s, false, 0, { rimw: 9 }); faces.set(k, c); return c; }
+const faces = new Map(), AIM = { oni: [6, -256, 1], kitsune: [8, -246, 1], mukuro: [6, -262, 0.86], kumo: [8, -240, 1], tengu: [16, -254, 0.94], ...AIM2 };
+const nameOf = (...a) => a.join();
+function* bake(id, w, h, zoom, bg) { const k = nameOf(id, w, h, zoom, bg); if (faces.has(k)) return; const d = Math.min(2, globalThis.devicePixelRatio || 1), c = Object.assign(document.createElement("canvas"), { width: w * d, height: h * d }), g = c.getContext("2d"), f = new Fighter(id), [x, y, z] = AIM[kin(id)] || [6, -250, 1], s = (Math.min(w, h) / 105) * zoom * z; f.t = 2; const tmp = document.createElement("canvas").getContext("2d"); for (let i = 0; i < 30; i++) { if (i % 5 === 4) yield; f.draw(tmp, 0, 0, 0.25, false, 0.034, { rim: null, drop: null }); } g.scale(d, d); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } yield; f.draw(g, w / 2 - x * s, h * 0.56 - y * s, s, false, 0, { rimw: 9 }); if (!faces.has(k)) faces.set(k, c); }
+export function face(id, w, h, zoom = 1, bg = null) { const k = nameOf(id, w, h, zoom, bg); if (!faces.has(k)) for (const _ of bake(id, w, h, zoom, bg)); return faces.get(k); }
+// このあと使う顔を、すき間に少しずつ作っておく(奥義の瞬間に引っかからないように)
+const chores = []; export const brew = (id, w, h, zoom = 1, bg = null) => { chores.push(bake(id, w, h, zoom, bg)); }, chore = () => { if (chores.length && chores[0].next().done) chores.shift(); };
 export const faceNode = (id, w, h, zoom, bg) => { const a = face(id, w, h, zoom, bg), c = Object.assign(document.createElement("canvas"), { width: a.width, height: a.height }); c.getContext("2d").drawImage(a, 0, 0); c.style.width = `${w}px`; c.style.height = `${h}px`; return c; };
 // 頭だけの絵。首のつけ根が (0,0) に来る。魂撃ちの小さな姿で使う
-const HEAD = { oni: ["mane", "ha"], kitsune: ["head"], mukuro: ["ha", "hb"], kumo: ["ha"], tengu: ["ha"] }, mugs = new Map();
+const HEAD = { oni: ["mane", "ha"], kitsune: ["head"], mukuro: ["ha", "hb"], kumo: ["ha"], tengu: ["ha"], ...HEAD2 }, mugs = new Map();
 export function mug(id, rim, flat = null, z = 0.8) {
-  const k = [id, rim, flat, z].join(), old = mugs.get(k); if (old) return old; const tmp = document.createElement("canvas").getContext("2d"), f = new Fighter(id); f.t = 2; f.draw(tmp, 0, 0, z, false, 0, { rim, rimw: 17, drop: null });
-  const c = Object.assign(document.createElement("canvas"), { width: 240 * z, height: 230 * z }), g = c.getContext("2d"), put = (B) => { for (const h of HEAD[kin(id)]) { const q = B.get(h) || B.get(h + "ふち"); g.drawImage(q.v, q.X, q.Y, q.w, q.h); } }; g.setTransform(z, 0, 0, z, 120 * z, 180 * z); put(bank(id + z + rim + 17)); put(bank(id + z)); if (kin(id) === "mukuro") { const p = new Pen(g, dye(id)); g.lineJoin = "round"; fire(p, -7, -20, 11, 1, ["#5fe0ff", "#fff"]); fire(p, 27, -20, 11, 3, ["#5fe0ff", "#fff"]); }
+  const k = [id, rim, flat, z].join(), old = mugs.get(k); if (old) return old; const [own, fm] = id.split("#"); id = own; const tmp = document.createElement("canvas").getContext("2d"), f = new Fighter(id); f.t = 2; f.draw(tmp, 0, 0, z, false, 0, { rim, rimw: 17, drop: null });
+  const c = Object.assign(document.createElement("canvas"), { width: 240 * z, height: 230 * z }), g = c.getContext("2d"), put = (B) => { for (const h of HEAD[kin(id)]) { const q = B.get(h) || B.get(h + "ふち"); g.drawImage(q.v, q.X, q.Y, q.w, q.h); } }; g.setTransform(z, 0, 0, z, 120 * z, 180 * z); g.lineJoin = g.lineCap = "round"; const pen = new Pen(g, dye(id)), ember = () => { for (const [x, y, s, n] of [[-34, -42, 22, 1], [38, -44, 21, 2], [-18, -60, 28, 3], [22, -62, 28, 4], [2, -66, 34, 0]]) fire(pen, x, y, s, n * 1.7, ["#ff5a14", "#ffb02e", "#fff3b0"]); }, edge = (fn) => { pen.rim = 17; g.lineWidth = 17; g.strokeStyle = rim; fn(); pen.rim = 0; }; if (fm) { edge(() => FORM[fm](pen)); FORM[fm](pen); } else { if (kin(id) === "kaji") edge(ember); put(bank(id + z + rim + 17)); if (kin(id) === "kaji") ember(); put(bank(id + z)); } if (kin(id) === "mukuro") { const p = new Pen(g, dye(id)); g.lineJoin = "round"; fire(p, -7, -20, 11, 1, ["#5fe0ff", "#fff"]); fire(p, 27, -20, 11, 3, ["#5fe0ff", "#fff"]); }
   if (flat) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = flat === "氷" ? "source-atop" : "source-in"; g.fillStyle = flat === "氷" ? "rgba(140,222,255,.55)" : flat; g.fillRect(0, 0, 999, 999); } mugs.set(k, c); return c;
 }

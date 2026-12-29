@@ -12,7 +12,7 @@ import { GRADE, look, rec, wear } from "./skin.js";
 import { start, stop } from "./stage.js";
 import * as snd from "./sound.js";
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), GOTH = "Goth,sans-serif", CW = 100, CH = 156, BLUE = "#38a8ff";
-export const ROSTER = Object.entries(LEADER).map(([id, q]) => ({ id, name: q.name, en: q.en, col: q.col, role: q.way, tag: { oni: "はじめて向き", mukuro: "玄人向き", tengu: "玄人向き" }[id], text: `${q.trait}\n「${q.line}」`, bars: q.bars.map((n, i) => [["攻め", "守り", "溜め"][i], n]) }));
+export const ROSTER = Object.entries(LEADER).map(([id, q]) => ({ id, name: q.name, en: q.en, col: q.col, role: q.way, tag: { oni: "はじめて向き", mukuro: "玄人向き", tengu: "玄人向き" }[id], one: q.line, text: q.trait, bars: q.bars.map((n, i) => [["攻め", "守り", "溜め"][i], n]) }));
 const idOf = (o, i) => look(o.cls[i], o.skin?.[i]), lead = (o, i) => wear(ROSTER.find((r) => r.id === o.cls[i]), idOf(o, i));
 // 三すくみ。自分の色と相手の色から、どうなるかをひとことで
 const VS = { a: [["a", "数の勝負", 0], ["d", "防がれる", -1], ["c", "直撃!", 1]], d: [["a", "防げる", 1], ["d", "にらみ合い", 0], ["c", "溜められる", -1]], c: [["a", "もろに食らう", -1], ["d", "無傷", 1], ["c", "無傷", 0]] }, KAN = { a: "攻", d: "守", c: "溜" };
