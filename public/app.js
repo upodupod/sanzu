@@ -18,7 +18,7 @@ const $ = (id) => document.getElementById(id);
 const store = (s, k, v) => { try { return v === undefined ? s.getItem(k) : s.setItem(k, v); } catch { return null; } };
 const GAMES = [
   { id: "tama", el: "play", name: "魂撃ち", desc: "動き回って撃ち合う。1戦ごとに強くなる。" },
-  { id: "kenka", el: "play", name: "喧嘩札", max: 2, unit: "勝", top: 5, desc: "攻めと守りの札で殴り合う。山札を育てて勝つ。" },
+  { id: "kenka", el: "play", name: "喧嘩札", max: 2, unit: "勝", top: 5, desc: "1枚ずつ同時に出してぶつけ合う。次の手を読め。" },
   { id: "hajiki", el: "play", name: "奈落はじき", desc: "引っぱって飛ばし、相手を奈落へ突き落とす。" },
   { id: "wana", el: "play", name: "罠の道", desc: "みんなで罠だらけにした道を走りぬける。" },
   { id: "kage", el: "play", name: "影踏み", desc: "線で囲んで土地を奪い合う。100秒勝負。" },
