@@ -295,3 +295,7 @@ test("魂撃ち: だれかがあと1点なら最終決戦。全員の奥義が�
   const at = (sc, goal, team) => { const g = new Tama({ seats: sc.map(() => ({})), seed: 5, goal, ...(team ? { duo: 1 } : {}) }); g.cls = sc.map((_, i) => KIND[i]); g.n = 3; g.sc = sc; g.setup(); return g; };
   assert.deepEqual(at([6, 2], 7).f.p.map((p) => p.ou), [1, 1]); assert.equal(at([6, 2], 7).round().last, 1); assert.ok(at([5, 2], 7).f.p.every((p) => p.ou < 1)); assert.equal(at([5, 2], 7).round().last, 0);
 });
+test("魂撃ち 2対2: 復活なしの設定では、味方がそばに立っても生き返らず、1人ずつ倒して終わる", () => {
+  for (const rise of [0, 1]) { const g = new Tama({ seats: [{}, {}, {}, {}], seed: 6, duo: 1, rise }); g.cls = ["gun", "kama", "bomb", "rei"]; g.setup(); assert.equal(g.round().rise, rise); const f = g.f, [a, b] = f.p; for (const p of f.p) p.cd = 1e9; f.men = []; f.hurt(b, 1e6, 2, 0); assert.equal(b.alive, false); for (let k = 0; k < 30 * 4; k++) { a.x = b.x; a.y = b.y; f.p[2].x = f.p[3].x = 0.5; f.p[2].y = f.p[3].y = 0.5; for (const p of f.p) if (p.alive) p.hp = p.max; f.men = []; f.b = []; f.lobs = []; f.step(1 / 30); } assert.equal(b.alive, !!rise); }
+  assert.equal(new Tama({ seats: [{}, {}, {}], seed: 6 }).rise, 0, "個人戦では復活しない"); assert.equal(new Tama({ seats: [{}, {}, {}, {}], seed: 6, duo: 2 }).rise, 1, "はじめはあり");
+});

@@ -22,7 +22,7 @@ export class Room extends DurableObject {
     this.stop(); this.players = []; // {id, name, ws, wins}
     this.phase = "lobby"; // lobby | teach | ready | play | over
     this.game = null; this.next = undefined; this.seats = []; this.cast = []; // cast: 勝負に出ている人（人のあとにCPU）
-    this.cpus = []; this.set = { goals: {}, size: null, stage: "rand", wit: 1, duo: 0 }; // 遊びの決まり。無いものは人数に合わせる
+    this.cpus = []; this.set = { goals: {}, size: null, stage: "rand", wit: 1, duo: 0, rise: 1 }; // 遊びの決まり。無いものは人数に合わせる
   }
   async fetch(req) {
     if (req.headers.get("upgrade") !== "websocket") return json({ used: this.players.length > 0 });
@@ -47,7 +47,7 @@ export class Room extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
   send(p, o) { try { p.ws?.send(JSON.stringify(o)); } catch {} }
-  rules() { const n = this.players.length + this.cpus.length, many = n > 3, at = Math.max(0, Math.min(2, n - 2)); return { goals: Object.fromEntries(Object.entries(GOALS).map(([k, g]) => [k, this.set.goals[k] ?? (many && this.set.duo && k === "tama" ? TAG : g[at])])), size: this.set.size ?? (many ? 1 : 0), stage: this.set.stage, wit: this.set.wit, duo: many ? this.set.duo : 0 }; }
+  rules() { const n = this.players.length + this.cpus.length, many = n > 3, at = Math.max(0, Math.min(2, n - 2)); return { goals: Object.fromEntries(Object.entries(GOALS).map(([k, g]) => [k, this.set.goals[k] ?? (many && this.set.duo && k === "tama" ? TAG : g[at])])), size: this.set.size ?? (many ? 1 : 0), stage: this.set.stage, wit: this.set.wit, duo: many ? this.set.duo : 0, rise: this.set.rise }; }
   // players: 部屋にいる人とCPU。cast と seat: いまの勝負での席
   sync() {
     const face = (p) => ({ name: p.name, on: p.cpu || !!p.ws, wins: p.wins, cpu: !!p.cpu }), players = [...this.players, ...this.cpus].map(face), cast = this.cast.map(face);
@@ -71,7 +71,7 @@ export class Room extends DurableObject {
       return this.sync();
     }
     if (m.t === "set" && this.phase === "lobby") {
-      if (m.d && Object.hasOwn(GOALS, m.game)) this.set.goals[m.game] = Math.max(1, Math.min(GOALS[m.game][3], this.rules().goals[m.game] + (m.d > 0 ? 1 : -1))); if ([0, 1, 2].includes(m.size)) this.set.size = m.size; if ([0, 1, 2].includes(m.wit)) this.set.wit = m.wit; if ([0, 1, 2, 3].includes(m.duo)) { this.set.duo = m.duo; this.fill(); } if (PLACES.includes(m.stage)) this.set.stage = m.stage;
+      if (m.d && Object.hasOwn(GOALS, m.game)) this.set.goals[m.game] = Math.max(1, Math.min(GOALS[m.game][3], this.rules().goals[m.game] + (m.d > 0 ? 1 : -1))); if ([0, 1, 2].includes(m.size)) this.set.size = m.size; if ([0, 1, 2].includes(m.wit)) this.set.wit = m.wit; if ([0, 1].includes(m.rise)) this.set.rise = m.rise; if ([0, 1, 2, 3].includes(m.duo)) { this.set.duo = m.duo; this.fill(); } if (PLACES.includes(m.stage)) this.set.stage = m.stage;
       return this.sync();
     }
     const seat = this.cast.indexOf(this.players[i]);
