@@ -18,7 +18,7 @@ const seats = (n) => Array.from({ length: n }, (_, i) => i);
 // ---- リーダーを選ぶ ----
 // roster: [{id,name,en,col,role,text,bars:[[名,1〜5]]}] inset: 動く見本を描く関数(なくてもよい)
 export class Select {
-  constructor(o) { Object.assign(this, { t: 0, in: 0, stamp: 9, sent: null, hot: null, wins: wins(), skin: worn(), mini: {}, book: {}, dye: 9, no: 9 }, o); this.go(Math.floor(Math.random() * this.roster.length)); }
+  constructor(o) { Object.assign(this, { t: 0, in: 0, stamp: 9, sent: null, hot: null, wins: wins(), skin: worn(), mini: {}, book: {}, dye: 9, no: 9 }, o); const new1 = this.first && this.roster.every((q) => !rec(q.id).n); this.go(new1 ? this.roster.findIndex((q) => q.id === this.first) : Math.floor(Math.random() * this.roster.length)); } // first: まだ1度も戦っていない人に、最初に見せるリーダー
   id(r = this.roster[this.cur]) { return look(r.id, this.skin[r.id]); }
   go(n) { this.cur = n; this.in = 0; this.f = new Fighter(this.id()); }
   // 色違いの札。縦にあきがなければ2列にする
@@ -41,7 +41,7 @@ export class Select {
     q.bars.forEach(([n, v], i) => { const y = y0 + 12 + i * 20; g.font = "15px Fude"; text(g, n, 14, y + 14, 15, "#fff", { rim: INK, w: 0.34 }); for (let j = 0; j < 5; j++) slab(g, 52 + j * 17, y + 2, 13, 12, 5, j < v * ease(this.in / 0.3 - j * 0.12) ? "#fff" : "rgba(11,5,7,.75)"); }); g.restore();
     // 説明の板
     g.fillStyle = INK; g.beginPath(); g.moveTo(0, Y + 8); g.lineTo(W, Y - 8); g.lineTo(W, H); g.lineTo(0, H); g.fill(); g.fillStyle = q.col; g.beginPath(); g.moveTo(0, Y + 4); g.lineTo(W, Y - 12); g.lineTo(W, Y - 7); g.lineTo(0, Y + 11); g.fill();
-    slab(g, 12, Y + 14, text(g, q.role, -999, 0, 16, INK) + 18, 24, 5, "#fff"); text(g, q.role, 23, Y + 32, 16, INK); g.font = "700 14px Goth,sans-serif"; g.textAlign = "left"; g.fillStyle = "#fff"; const rx = 23 + g.measureText("").width; L.forEach((l, i) => { g.font = "700 14px Goth,sans-serif"; g.fillStyle = l.startsWith("奥義") ? GOLD : "#fff"; g.fillText(l, i ? 14 : rx + this.rw + 14, Y + 32 + i * 19); });
+    slab(g, 12, Y + 14, text(g, q.role, -999, 0, 16, INK) + 18, 24, 5, "#fff"); text(g, q.role, 23, Y + 32, 16, INK); if (q.tag) { const w = text(g, q.tag, -999, 0, 15, INK) + 18; slab(g, W - 12 - w, Y + 14, w, 24, 5, q.tag[0] === "は" ? GOLD : "#5b3b44"); text(g, q.tag, W - 3 - w, Y + 31, 15, q.tag[0] === "は" ? INK : "#fff"); } g.font = "700 14px Goth,sans-serif"; g.textAlign = "left"; g.fillStyle = "#fff"; const rx = 23 + g.measureText("").width; L.forEach((l, i) => { g.font = "700 14px Goth,sans-serif"; g.fillStyle = l.startsWith("奥義") ? GOLD : "#fff"; g.fillText(l, i ? 14 : rx + this.rw + 14, Y + 32 + i * 19); });
     if (this.inset) { g.save(); g.translate(W - 142, top + 14); g.rotate(0.03); g.fillStyle = "#fff"; g.fillRect(-5, -5, 140, 89); this.inset(g, own, 0, 0, 130, 79, dt, this.skin[own] || 0); g.restore(); }
     // このリーダーの段位と戦績
     { const c = (this.book[own] ||= rec(own)), x = W - 12, y = Y - 24, s = c.n ? `${c.w}勝${c.n - c.w}敗${c.s > 1 ? `　${c.s}連勝中` : ""}` : "まだ戦っていない", w = Math.max(text(g, GRADE[c.g][0], -999, 0, 25, INK), text(g, s, -999, 0, 13, INK)) + 24; g.save(); g.translate(x + (1 - k) * 160, y); g.rotate(-0.03); slab(g, -w, -34, w, 50, 9, INK); slab(g, -5, -34, 5, 50, 9, q.col); text(g, GRADE[c.g][0], -13, -9, 25, GOLD, { al: "right" }); text(g, s, -13, 9, 13, "#fff", { al: "right" }); g.restore(); }
