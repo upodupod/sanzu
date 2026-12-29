@@ -5,8 +5,8 @@ import { crown } from "./tama-art.js";
 import { Demo as Flick } from "./hajiki.js";
 import { Demo as Trap } from "./wana.js";
 import { HOWTO } from "./kenka.js";
-import { Demo as Fight } from "./tama-demo.js";
-import { CARDS, CLASS, COMBO, EVO } from "./tama-core.js";
+import { Demo as Fight, grown as evolved } from "./tama-demo.js";
+import { CLASS, EVO } from "./tama-core.js";
 import { chibi, wisp } from "./chibi.js";
 import { text } from "./punk.js";
 const [A, B, Z] = SOUL, INK = "#272b43", ease = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }, lerp = (a, b, k) => a + (b - a) * ease(k);
@@ -29,14 +29,14 @@ function flick(scene, o) {
 // 魂撃ちも、本物の動き。L のリーダーを T 秒ごとに入れ替える
 const an = [], mock = (L, over, T = 0) => { let d, n = 0; return (g, t, dt) => { if (!d || (T && d.T > T)) { d = new Fight(L[n++ % L.length], {}, null, SOUL[0], !!T); d.T = T ? 0.9 : 0; } d.into(g, 12, 8, t, dt); over(g, d); }; };
 // 進化の見本。材料を重ねきった姿を、4秒ごとに入れ替える
-const grown = (L) => { let d, n = 0; return (g, t, dt) => { if (!d || d.T > 4.2) { const [cls, k] = L[n++ % L.length], [a, b] = COMBO[k].need; d = new Fight(cls, { [a]: CARDS[a].max, [b]: CARDS[b].max - 1 }, b, SOUL[0]); d.T = 0; } d.into(g, 12, 8, t, dt); g.save(); g.scale(0.05, 0.05); text(g, EVO[d.add]?.[0] || "", 228, 34, 26, "#ffd21f", { al: "right", rim: "#0b0507", w: 0.26 }); g.restore(); }; };
+const grown = (L) => { let d, n = 0; return (g, t, dt) => { if (!d || d.T > 4.2) d = evolved(...L[n++ % L.length], SOUL[0]); d.into(g, 12, 8, t, dt); g.save(); g.scale(0.05, 0.05); text(g, EVO[d.add]?.[0] || "", 228, 34, 26, "#ffd21f", { al: "right", rim: "#0b0507", w: 0.26 }); g.restore(); }; };
 const trap = (scene, c = {}, over) => { let d; return (g, t, dt) => { if (!d) { d = new Trap(c, null, SOUL[0]); d.add = scene; d.reset(); } for (let n = Math.min(4, Math.round(dt * 90)); n > 0; n--) d.step(1 / 90); const m = g.getTransform(), w = g.canvas.width, h = g.canvas.height; g.setTransform(1, 0, 0, 1, 0, 0); d.show(g, w, h, t, dt); g.setTransform(m); over?.(g, d); }; };
 export const HOW = {
   kenka: HOWTO,
   tama: [
     ["指で動く。\n自動で攻撃", mock(["gun"], (g, d) => { const a = d.f.p[0].a; finger(g, 6, 6.1, 0, a === null ? 0 : Math.sin(a) * 0.85); })],
     ["ボタンで必殺技。\n戦って力をためて\n「奥義」を放つ", mock(["kama", "ten", "bomb", "gun", "rei"], (g, d) => { button(g, 8, 6.4, CLASS[d.cls].act, d.T > 1.62 && d.T < 2, A); gem(g, 4.4, 6.4, d.T / 3.7, d.T > 3.92 && d.T < 4.3); }, 6.3)],
-    ["1戦ごとに力を選ぶ\n同じ力を重ねて\n「進化」", grown([["gun", "arashi"], ["rei", "hyakki"], ["bomb", "raiko"], ["ten", "tsumuji"], ["kama", "tatsu"]])],
+    ["1戦ごとに強化\n重ねて「進化」\n攻撃ごと変わる", grown([["bomb", "umi"], ["gun", "arashi"], ["rei", "hyakki"], ["ten", "tsumuji"], ["kama", "tatsu"]])],
     ["撃破で1点\n冠つきで2点\n先に{n}点で勝ち", (g, t, dt) => { floor(g); const k = t % 3, hit = k > 1.1; for (const [n, x, c, id] of [[0, 3.2, B, "kumo"], [1, 8.8, Z, "mukuro"]]) { if (!hit || k < 1.22) { g.save(); g.translate(x, 5.4); g.scale(1.9, 1.9); chibi(g, id, { x: 0, y: 0, f: n ? 2.6 : 0.5, col: c, flash: hit ? 1 : 0 }, (an[n] ||= {}), t, dt || 0.016); if (n) crown(g, 0, -2.25, 0.95); g.restore(); } else { g.fillStyle = c; for (let q = 0; q < 14; q++) { const d = (k - 1.2) * (3 + (q % 4)), a = q * 0.9, z = Math.max(0, 0.4 - (k - 1.2) * 0.35); g.beginPath(); g.moveTo(x + Math.cos(a) * d + z, 4.4 + Math.sin(a) * d); g.lineTo(x + Math.cos(a) * d, 4.4 + Math.sin(a) * d + z); g.lineTo(x + Math.cos(a) * d - z, 4.4 + Math.sin(a) * d - z * 0.4); g.fill(); } g.save(); g.scale(0.05, 0.05); text(g, n ? "2点" : "1点", x * 20, 104 - Math.min(1, (k - 1.1) * 2) * 24, 42, n ? "#ffd21f" : "#fff", { al: "center", rim: "#0b0507", w: 0.24 }); g.restore(); } } }],
   ],
   hajiki: [

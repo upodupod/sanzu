@@ -16,17 +16,19 @@ export function den(g, q, x, y, w, h, t, big = 150) {
 const seats = (n) => Array.from({ length: n }, (_, i) => i);
 
 // ---- リーダーを選ぶ ----
-// roster: [{id,name,en,col,role,text,bars:[[名,1〜5]]}] inset: 動く見本を描く関数(なくてもよい)
+// roster: [{id,name,en,col,role,text,bars:[[名,1〜5]]}] inset: 動く見本を描く関数(なくてもよい) evo: この試合に出る進化 (id) => [{k,name,text,own}](なくてもよい)
 export class Select {
   constructor(o) { Object.assign(this, { t: 0, in: 0, stamp: 9, sent: null, hot: null, wins: wins(), skin: worn(), mini: {}, book: {}, dye: 9, no: 9 }, o); const new1 = this.first && this.roster.every((q) => !rec(q.id).n); this.go(new1 ? this.roster.findIndex((q) => q.id === this.first) : Math.floor(Math.random() * this.roster.length)); } // first: まだ1度も戦っていない人に、最初に見せるリーダー
   id(r = this.roster[this.cur]) { return look(r.id, this.skin[r.id]); }
-  go(n) { this.cur = n; this.in = 0; this.f = new Fighter(this.id()); }
+  go(n) { this.cur = n; this.in = 0; this.peek = null; this.f = new Fighter(this.id()); }
   // 色違いの札。縦にあきがなければ2列にする
-  chips() { const o = this.room >= 176 ? 1 : 2; return [0, 1, 2, 3].map((k) => [12 + (k % o) * 50 - Math.floor(k / o) * 3, 82 + Math.floor(k / o) * 44, 46, 40]); }
+  chips() { const o = this.room >= 198 ? 1 : 2; return [0, 1, 2, 3].map((k) => [12 + (k % o) * 50 - Math.floor(k / o) * 3, 82 + Math.floor(k / o) * 44, 46, 40]); }
   tint(k) { const { id } = this.roster[this.cur]; if (NEED[k] > this.wins) { this.no = 0; this.want = k; snd.sfx("no"); return; } if ((this.skin[id] || 0) === k) return; this.skin[id] = k; put(this.skin); this.f = new Fighter(this.id()); this.f.act("cast"); this.dye = 0; snd.sfx("pick", { rate: 1.3 }); if (this.sent === id) this.onpick(id, k); }
   tiles(W, H) { const n = this.roster.length, w = (W - 22) / n; return this.roster.map((_, i) => [8 + i * w, H - 162, w - 3, 84]); }
+  // この試合の進化の札。押したものの中身を、説明の板と見本に出す
+  evos() { const L = this.evo?.(this.roster[this.cur].id) || [], w = (this.W - 22) / (L.length || 1); return L.map((q, i) => ({ ...q, box: [10 + i * w, this.H - 205, w - 4, 29] })); }
   touch(k, x, y) {
-    if (k !== "down" || !this.s) return true; x /= this.s; y /= this.s; const c = this.chips().findIndex(([a, b, w, h]) => x > a - 3 && x < a + w + 3 && y > b - 2 && y < b + h + 2); if (c >= 0) { this.tint(c); return true; } const n = this.tiles(this.W, this.H).findIndex(([a, b, w, h]) => x > a - 2 && x < a + w + 4 && y > b - 8 && y < b + h + 6);
+    if (k !== "down" || !this.s) return true; x /= this.s; y /= this.s; const c = this.chips().findIndex(([a, b, w, h]) => x > a - 3 && x < a + w + 3 && y > b - 2 && y < b + h + 2); if (c >= 0) { this.tint(c); return true; } const e = this.evos().find(({ box: [a, b, w, h] }) => x > a - 2 && x < a + w + 2 && y > b - 9 && y < b + h + 3); if (e) { this.peek = this.peek === e.k ? null : e.k; this.look = 0; snd.sfx("tick"); return true; } const n = this.tiles(this.W, this.H).findIndex(([a, b, w, h]) => x > a - 2 && x < a + w + 4 && y > b - 8 && y < b + h + 6);
     if (n >= 0) { if (n !== this.cur) { this.go(n); snd.sfx("pick"); } else if (this.sent !== this.roster[n].id) this.lock(); return true; } if (y > this.H - 74) this.lock(); return true;
   }
   lock() { const q = this.roster[this.cur]; if (this.sent === q.id) return; this.sent = q.id; this.stamp = 0; this.f.act("ult"); snd.sfx("lock"); navigator.vibrate?.(25); this.onpick(q.id, this.skin[q.id] || 0); }
@@ -37,12 +39,14 @@ export class Select {
     const z = Math.min(1.42, (bot - top) / 285); this.f.draw(g, W * 0.655 + (1 - k) * 150, bot + z * 82, z, true, dt, { cap: 2.4 });
     g.restore();
     // 名前と強み
-    const L = this.wrap(g, q.text, W - 28), Y = bot - 40 - 19 * (L.length - 1), y0 = Y - 72; this.room = y0 - 62 - 82; g.save(); g.translate(-(1 - k) * 120, 0); g.globalAlpha = k; g.save(); g.translate(14, y0 - 6); g.rotate(-0.07); text(g, this.skin[own] ? `${q.en} ${SKIN[own][this.skin[own]].name}` : q.en, 4, q.name.length > 2 ? -50 : -62, 19, GOLD, { rim: INK, w: 0.34 }); text(g, q.name, 0, 0, q.name.length > 2 ? 54 : 66, "#fff", { rim: INK, w: 0.26 }); g.restore();
+    const E = this.evos(), eye = E.find((e) => e.k === this.peek), base = this.wrap(g, q.text, W - 28), L = eye ? this.wrap(g, `「${eye.name}」\n${eye.text}`, W - 28) : base, Y = bot - (E.length ? 96 : 40) - 19 * (base.length - 1), y0 = Y - 72; this.room = y0 - 62 - 82; g.save(); g.translate(-(1 - k) * 120, 0); g.globalAlpha = k; g.save(); g.translate(14, y0 - 6); g.rotate(-0.07); text(g, this.skin[own] ? `${q.en} ${SKIN[own][this.skin[own]].name}` : q.en, 4, q.name.length > 2 ? -50 : -62, 19, GOLD, { rim: INK, w: 0.34 }); text(g, q.name, 0, 0, q.name.length > 2 ? 54 : 66, "#fff", { rim: INK, w: 0.26 }); g.restore();
     q.bars.forEach(([n, v], i) => { const y = y0 + 12 + i * 20; g.font = "15px Fude"; text(g, n, 14, y + 14, 15, "#fff", { rim: INK, w: 0.34 }); for (let j = 0; j < 5; j++) slab(g, 52 + j * 17, y + 2, 13, 12, 5, j < v * ease(this.in / 0.3 - j * 0.12) ? "#fff" : "rgba(11,5,7,.75)"); }); g.restore();
     // 説明の板
     g.fillStyle = INK; g.beginPath(); g.moveTo(0, Y + 8); g.lineTo(W, Y - 8); g.lineTo(W, H); g.lineTo(0, H); g.fill(); g.fillStyle = q.col; g.beginPath(); g.moveTo(0, Y + 4); g.lineTo(W, Y - 12); g.lineTo(W, Y - 7); g.lineTo(0, Y + 11); g.fill();
-    slab(g, 12, Y + 14, text(g, q.role, -999, 0, 16, INK) + 18, 24, 5, "#fff"); text(g, q.role, 23, Y + 32, 16, INK); if (q.tag) { const w = text(g, q.tag, -999, 0, 15, INK) + 18; slab(g, W - 12 - w, Y + 14, w, 24, 5, q.tag[0] === "は" ? GOLD : "#5b3b44"); text(g, q.tag, W - 3 - w, Y + 31, 15, q.tag[0] === "は" ? INK : "#fff"); } g.font = "700 14px Goth,sans-serif"; g.textAlign = "left"; g.fillStyle = "#fff"; const rx = 23 + g.measureText("").width; L.forEach((l, i) => { g.font = "700 14px Goth,sans-serif"; g.fillStyle = l.startsWith("奥義") ? GOLD : "#fff"; g.fillText(l, i ? 14 : rx + this.rw + 14, Y + 32 + i * 19); });
-    if (this.inset) { g.save(); g.translate(W - 142, top + 14); g.rotate(0.03); g.fillStyle = "#fff"; g.fillRect(-5, -5, 140, 89); this.inset(g, own, 0, 0, 130, 79, dt, this.skin[own] || 0); g.restore(); }
+    slab(g, 12, Y + 14, text(g, q.role, -999, 0, 16, INK) + 18, 24, 5, "#fff"); text(g, q.role, 23, Y + 32, 16, INK); if (q.tag) { const w = text(g, q.tag, -999, 0, 15, INK) + 18; slab(g, W - 12 - w, Y + 14, w, 24, 5, q.tag[0] === "は" ? GOLD : "#5b3b44"); text(g, q.tag, W - 3 - w, Y + 31, 15, q.tag[0] === "は" ? INK : "#fff"); } g.font = "700 14px Goth,sans-serif"; g.textAlign = "left"; g.fillStyle = "#fff"; const rx = 23 + g.measureText("").width; L.forEach((l, i) => { g.font = "700 14px Goth,sans-serif"; g.fillStyle = l.startsWith("奥義") || (eye && !i) ? GOLD : "#fff"; g.fillText(l, i ? 14 : rx + this.rw + 14, Y + 32 + i * 19); });
+    // この試合の進化
+    if (E.length) { this.look = (this.look ?? 9) + dt; text(g, "この試合で狙える進化", 14, bot - 44, 14, GOLD); text(g, "押して見る", W - 14, bot - 44, 12, "#b79aa3", { al: "right" }); E.forEach((e, i) => { const [x, y, ww, hh] = e.box, on = e.k === this.peek, z = on && this.look < 0.16 ? 1.14 - this.look * 0.9 : 1; g.save(); g.translate(x + ww / 2, y + hh / 2); g.scale(z, z); g.translate(-ww / 2, -hh / 2); slab(g, 0, 0, ww, hh, 5, on ? "#fff" : e.own ? "#ff2e88" : "#5b3b44"); if (!on) slab(g, 2, 2, ww - 4, hh - 4, 4, e.own ? "#5c0f35" : "#2a191e"); text(g, e.name, ww / 2, hh / 2 + 6, 15, on ? INK : "#fff", { al: "center", max: ww - 10 }); g.restore(); }); }
+    if (this.inset) { g.save(); g.translate(W - 142, top + 14); g.rotate(0.03); g.fillStyle = "#fff"; g.fillRect(-5, -5, 140, 89); this.inset(g, own, 0, 0, 130, 79, dt, this.skin[own] || 0, this.peek); g.restore(); }
     // このリーダーの段位と戦績
     { const c = (this.book[own] ||= rec(own)), x = W - 12, y = Y - 24, s = c.n ? `${c.w}勝${c.n - c.w}敗${c.s > 1 ? `　${c.s}連勝中` : ""}` : "まだ戦っていない", w = Math.max(text(g, GRADE[c.g][0], -999, 0, 25, INK), text(g, s, -999, 0, 13, INK)) + 24; g.save(); g.translate(x + (1 - k) * 160, y); g.rotate(-0.03); slab(g, -w, -34, w, 50, 9, INK); slab(g, -5, -34, 5, 50, 9, q.col); text(g, GRADE[c.g][0], -13, -9, 25, GOLD, { al: "right" }); text(g, s, -13, 9, 13, "#fff", { al: "right" }); g.restore(); }
     // 色違い。まだ使えないものは影で見せる

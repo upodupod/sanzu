@@ -23,6 +23,10 @@ const vajra = (c) => art(`金剛${c}`, 1.2, 1.2, (g) => { burst(g, 0.52, 4, 0.36
 const silk = (c) => art(`糸玉${c}`, 1, 1, (g) => { dot(g, 0, 0, 0.36, INK); dot(g, 0, 0, 0.29, c); dot(g, 0, 0, 0.22, "#fff"); g.lineWidth = 0.035; g.strokeStyle = "#8d7fa8"; for (const a of [0.3, 1.35, 2.4]) { g.beginPath(); g.ellipse(0, 0, 0.21, 0.09, a, 0, TAU); g.stroke(); } });
 const plume = (c, n) => art(`火羽${c}${n}`, 1.9, 1, (g) => { g.translate(0.2, 0); const w = n ? 0.1 : -0.1, F = (z, L) => { g.beginPath(); g.moveTo(0.68 * z, 0); g.quadraticCurveTo(0.25, -0.4 * z, -0.35, -0.3 * z); g.lineTo(-0.28, -0.12 * z); g.lineTo(-L * 0.7, -0.22 * z + w); g.lineTo(-0.5, 0); g.lineTo(-L, 0.14 * z + w); g.lineTo(-0.28, 0.16 * z); g.lineTo(-0.35, 0.32 * z); g.quadraticCurveTo(0.25, 0.4 * z, 0.68 * z, 0); g.closePath(); }; F(1.1, 1.05); inked(g, 0.12, c); F(0.86, 0.9); g.fillStyle = "#ff4a12"; g.fill(); F(0.5, 0.6); g.fillStyle = GOLD; g.fill(); });
 // 描いたら true
+// 花火玉。導火線の火がちらつく
+const shell = (c, n) => art(`花火玉${c}${n}`, 1.1, 1.1, (g) => { dot(g, 0, 0, 0.4, INK); dot(g, 0, 0, 0.33, c); g.save(); g.beginPath(); g.arc(0, 0, 0.33, 0, TAU); g.clip(); g.fillStyle = "#fff"; g.fillRect(-0.4, -0.08, 0.8, 0.16); g.fillStyle = RED; g.fillRect(-0.4, -0.035, 0.8, 0.07); g.restore(); burst(g, n ? 0.21 : 0.16, 7, 0.45, n); g.fillStyle = INK; g.fill(); burst(g, n ? 0.15 : 0.11, 7, 0.45, n); g.fillStyle = GOLD; g.fill(); });
+// 火炎放射の炎
+const puff = (n) => art(`炎${n}`, 1.1, 1.1, (g) => { for (const [r, c] of [[0.5, "rgba(90,10,0,.75)"], [0.42, "#ff3d14"], [0.29, "#ff9a1f"], [0.15, "#fff3a8"]]) { burst(g, r, 9, 0.72, n * 0.35 + r); g.fillStyle = c; g.fill(); } });
 export function evoBullet(g, b, c, time) {
   const a = Math.atan2(b.vy, b.vx), n = Math.floor(time * 11 + b.x) & 1, k = b.r;
   switch (b.ev) {
@@ -35,6 +39,8 @@ export function evoBullet(g, b, c, time) {
     case 9: put(g, kite("氷", c, "#5fc4f0", "#e6fbff", 0.5, 0.15), b.x, b.y, a, 0.5 + k * 2.6); return true;
     case 10: put(g, silk(c), b.x, b.y, time * 8, 0.45 + k * 2.6); return true;
     case 11: put(g, plume(c, n), b.x, b.y, a, 0.4 + k * 2.4); return true;
+    case 12: put(g, shell(c, n), b.x, b.y, time * 9 + b.x, 0.35 + k * 2.5); return true;
+    case 13: { const v = 1 + Math.sin(time * 23 + b.x * 3 + b.y) * 0.16; put(g, puff(n), b.x, b.y, a, k * 2.7 * v, k * 2.3 / v); return true; }
   }
   return false;
 }
@@ -97,11 +103,11 @@ export function boss(g, m, c, time) {
 
 // ---- 一瞬の技 ----
 const zig = (n, L, w) => { const r = seeded(n), P = [[0, 0]]; for (let i = 1; i < 9; i++) P.push([(r() - 0.5) * w * (i === 8 ? 0.2 : 1), (-L * i) / 8]); return P; };
-const LIFE = { aim: 0.6, bolt: 0.26, lava: 0.6, bloom: 0.5, ice: 0.36, crack: 0.36, chill: 0.55, flare: 0.36, rend: 0.2 };
+const LIFE = { aim: 0.6, bolt: 0.26, lava: 0.6, bloom: 0.5, ice: 0.36, crack: 0.36, chill: 0.55, flare: 0.36, rend: 0.2, rift: 0.4, hook: 0.24 };
 export class Evo {
   constructor() { this.L = []; }
   // 当てはまる出来事なら、覚えて true を返す
-  hear([k, x, y, r, by], cols) { if (!LIFE[k]) return false; if (this.L.length > 70) this.L.shift(); this.L.push({ k, x, y, r, by, c: cols[by] || "#fff", t: 0, n: (Math.random() * 1e6) | 0 }); return true; }
+  hear([k, x, y, r, by, y2], cols) { if (!LIFE[k]) return false; if (this.L.length > 70) this.L.shift(); this.L.push({ k, x, y, r, by, y2, c: cols[by] || "#fff", t: 0, n: (Math.random() * 1e6) | 0 }); return true; }
   step(dt) { this.L = this.L.filter((e) => (e.t += dt) < LIFE[e.k]); }
   under(g, time) {
     for (const e of this.L) { const u = e.t / LIFE[e.k];
@@ -111,7 +117,8 @@ export class Evo {
   over(g) {
     for (const e of this.L) { const u = e.t / LIFE[e.k], a = 1 - u; g.save(); g.translate(e.x, e.y); g.lineJoin = g.lineCap = "round";
       if (e.k === "bolt") { const P = zig(e.n + (u > 0.45 ? 1 : 0), 15, 1.9); for (const [w, c] of [[0.62, INK], [0.4, GOLD], [0.17, "#fff"]]) { g.lineWidth = w * (1 - u * 0.7); g.strokeStyle = c; g.beginPath(); P.forEach(([x, y]) => g.lineTo(x, y)); g.moveTo(...P[3]); g.lineTo(P[3][0] + 0.8, P[3][1] + 1.1); g.lineTo(P[3][0] + 0.55, P[3][1] + 1.7); g.stroke(); } g.rotate(e.n); burst(g, e.r * (0.8 + ease(u * 2) * 0.6), 11, 0.5); g.fillStyle = INK; g.fill(); burst(g, e.r * (0.7 + ease(u * 2) * 0.5), 11, 0.5); g.fillStyle = u < 0.3 ? "#fff" : GOLD; g.fill(); }
-      else if (e.k === "lava") { const h = e.r * 2.3 * ease(u * 3) * (u > 0.6 ? 1 - (u - 0.6) / 0.4 : 1), w = e.r * 0.62 * (1 - u * 0.6); for (const [z, c] of [[1.16, INK], [1, "#ff3d14"], [0.68, "#ff9a1f"], [0.36, "#fff3a8"]]) { g.fillStyle = c; g.beginPath(); g.moveTo(-w * z * 1.5, 0.12); for (let k = 0; k <= 6; k++) { const q = (k / 6 - 0.5) * 2; g.lineTo(q * w * z * 1.35, -h * z * (1 - Math.abs(q) ** 1.6 * 0.75) * (k % 2 ? 0.72 : 1)); } g.lineTo(w * z * 1.5, 0.12); g.ellipse(0, 0.12, w * z * 1.5, w * z * 0.55, 0, 0, Math.PI); g.fill(); } for (let k = 0; k < 9; k++) { const q = (k * 0.7 + e.n) % TAU, d = e.r * 1.5 * u, y = Math.sin(q) * d * 0.7 - Math.sin(Math.min(1, u * 1.2) * Math.PI) * 1.7; dot(g, Math.cos(q) * d, y, 0.21 * a + 0.04, INK); dot(g, Math.cos(q) * d, y, 0.15 * a, k % 2 ? "#ffb21f" : "#ff5a1f"); } }
+      else if (e.k === "hook") { const X = e.r - e.x, Y = e.y2 - e.y, d = Math.hypot(X, Y); g.rotate(Math.atan2(Y, X)); const L = d * (1 - ease(u * 1.1) * 0.75), m = Math.max(2, Math.round(L / 0.34)); for (const [w, c] of [[0.26, INK], [0.14, "#fff"]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); for (let k = 0; k <= m; k++) g.lineTo((k / m) * L, Math.sin(k * 2.4 + e.n) * 0.12 * (1 - u)); g.stroke(); } burst(g, 0.01, 3, 1); g.translate(L, 0); burst(g, 0.42, 5, 0.4, u * 6); g.fillStyle = INK; g.fill(); burst(g, 0.32, 5, 0.4, u * 6); g.fillStyle = e.c; g.fill(); }
+      else if (e.k === "lava" || e.k === "rift") { const h = e.r * 2.3 * ease(u * 3) * (u > 0.6 ? 1 - (u - 0.6) / 0.4 : 1), w = e.r * 0.62 * (1 - u * 0.6); for (const [z, c] of [[1.16, INK], [1, "#ff3d14"], [0.68, "#ff9a1f"], [0.36, "#fff3a8"]]) { g.fillStyle = c; g.beginPath(); g.moveTo(-w * z * 1.5, 0.12); for (let k = 0; k <= 6; k++) { const q = (k / 6 - 0.5) * 2; g.lineTo(q * w * z * 1.35, -h * z * (1 - Math.abs(q) ** 1.6 * 0.75) * (k % 2 ? 0.72 : 1)); } g.lineTo(w * z * 1.5, 0.12); g.ellipse(0, 0.12, w * z * 1.5, w * z * 0.55, 0, 0, Math.PI); g.fill(); } for (let k = 0; k < 9; k++) { const q = (k * 0.7 + e.n) % TAU, d = e.r * 1.5 * u, y = Math.sin(q) * d * 0.7 - Math.sin(Math.min(1, u * 1.2) * Math.PI) * 1.7; dot(g, Math.cos(q) * d, y, 0.21 * a + 0.04, INK); dot(g, Math.cos(q) * d, y, 0.15 * a, k % 2 ? "#ffb21f" : "#ff5a1f"); } }
       else if (e.k === "bloom") { const C = ["#ff2ea8", "#3ff0ff", "#9dff2e", "#ff7a1f"][e.n % 4], q = e.r * 1.25 * ease(u * 1.6); g.globalAlpha = Math.min(1, a * 1.8); for (const [w, c] of [[0.19, INK], [0.09, C]]) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); for (let k = 0; k < 14; k++) { const w2 = (k / 14) * TAU + e.n, i = q * (0.3 + u * 0.55); g.moveTo(Math.cos(w2) * i, Math.sin(w2) * i); g.lineTo(Math.cos(w2) * q, Math.sin(w2) * q); } g.stroke(); } for (let k = 0; k < 14; k++) { const w2 = (k / 14) * TAU + e.n; dot(g, Math.cos(w2) * q, Math.sin(w2) * q, 0.13 * a + 0.03, "#fff"); } for (let k = 0; k < 8; k++) { const w2 = (k / 8) * TAU - e.n; dot(g, Math.cos(w2) * q * 0.55, Math.sin(w2) * q * 0.55, 0.11 * a + 0.02, GOLD); } }
       else if (e.k === "ice" || e.k === "crack") { const q = e.r * (0.3 + ease(u * 1.5) * 0.95); g.globalAlpha = Math.min(1, a * 1.7); for (let k = 0; k < 10; k++) { const w = (k / 10) * TAU + e.n; put(g, kite("氷", ICE, "#5fc4f0", "#e6fbff", 0.5, 0.15), Math.cos(w) * q, Math.sin(w) * q, w + u * 2, (k % 3 ? 0.9 : 1.35) * (1 - u * 0.4)); } if (u < 0.4) { g.rotate(e.n); burst(g, e.r * (0.9 - u), 9, 0.45); g.fillStyle = "#fff"; g.fill(); } }
       else if (e.k === "flare") { const q = e.r * (0.6 + ease(u * 2) * 0.55); g.rotate(e.n); burst(g, q * 1.1, 12, 0.7); g.fillStyle = INK; g.fill(); burst(g, q, 12, 0.7); g.fillStyle = "#7ee81f"; g.fill(); burst(g, q * (0.85 - u * 0.35), 12, 0.68, 0.3); g.fillStyle = FIRE; g.fill(); if (u < 0.5) { burst(g, q * (0.5 - u * 0.5), 9, 0.6); g.fillStyle = "#fff"; g.fill(); } }

@@ -2,7 +2,8 @@
 import { KAGE } from "../public/shared.js";
 import { DRAG, VMAX } from "../public/hajiki-core.js";
 import { DIR, H, START, TRAPS, W, fits, jump, route, stride } from "../public/wana-core.js";
-import { CARDS, CLASS, COMBO, R, combos, evos, full, ring, shut, sees, sum, vents } from "../public/tama-core.js";
+import { CLASS, COMBO, R, combos, evos, gain, ring, shut, sees, vents } from "../public/tama-core.js";
+import { STYLE } from "../public/tama-style.js";
 const { N } = KAGE, A = N * N;
 
 export const kage = {
@@ -116,7 +117,7 @@ export const tama = {
     const f = this.f, foes = f.foes(p.i), s = p.s, cls = s.cls; if (!foes.length) return (p.a = null);
     let T = null, bd = 1e9; for (const o of foes) { const d = Math.hypot(o.x - p.x, o.y - p.y) + o.hp * 0.02 - (o.i === f.king ? 1.5 : 0); if (d < bd) { bd = d; T = o; } }
     const d = Math.hypot(T.x - p.x, T.y - p.y), to = Math.atan2(T.y - p.y, T.x - p.x), open = sees(f, p, T), fog = ring(f.t + 1.2, f), cx = f.W / 2, cy = f.H / 2, fire = vents(f, f.t + 0.25).filter((v) => v[3] > 0.35), low = p.hp < p.max * 0.35;
-    const want = cls === "kama" ? (low && !s.ikari ? 2.6 : s.nami ? 1.6 : 1) : s.wa ? Math.min(1.7, CLASS[cls].want) : low ? CLASS[cls].want + 1 : CLASS[cls].want, wall = cls === "gun" || cls === "ten" ? open : true;
+    const want = s.want ? s.want + (low && s.want > 2 ? 1 : 0) : cls === "kama" ? (low && !s.ikari ? 2.6 : s.nami ? 1.6 : 1) : s.wa ? Math.min(1.7, CLASS[cls].want) : low ? CLASS[cls].want + 1 : CLASS[cls].want, wall = (cls === "gun" || cls === "ten") && !s.wild ? open : true;
     if ((b.flip -= 1) <= 0) { b.side = this.r() < 0.5 ? 1 : -1; b.flip = 3 + this.r() * 9; }
     const near = f.b.filter((q) => !f.mate(q.by, p.i) && Math.hypot(q.x - p.x, q.y - p.y) < 4), lobs = f.lobs.filter((q) => !f.mate(q.by, p.i) && Math.hypot(q.x - p.x, q.y - p.y) < q.r + 1.6), men = f.men.filter((m) => !f.mate(m.by, p.i) && Math.hypot(m.x - p.x, m.y - p.y) < 2.6), kama = foes.filter((o) => o.s.cls === "kama" && cls !== "kama");
     // その場所にいたら、すぐ当たりそうな弾の数
@@ -132,7 +133,7 @@ export const tama = {
       if (f.gem && p.ou < 1 && f.t > f.gemT - 1.6) v += (Math.hypot(f.gem[0] - p.x, f.gem[1] - p.y) - Math.hypot(f.gem[0] - x, f.gem[1] - y)) * (f.t > f.gemT ? 1.3 : 0.6); if (f.heart && p.hp < p.max - 20) v += (Math.hypot(f.heart.x - p.x, f.heart.y - p.y) - Math.hypot(f.heart.x - x, f.heart.y - y)) * 1.6; if (safe) v += (sd(p.x, p.y) - sd(x, y)) * safe; all.push([v, a]); if (v > bs) { bs = v; best = a; }
     }
     if (b.look) { all.sort((x, y) => y[0] - x[0]); const L = all.slice(0, b.look).map(([v, a]) => [v * 0.12 + this.dream(p, a) * 6, a, 0]), top = L.reduce((x, y) => (y[0] > x[0] ? y : x)); if (p.ch >= 1 && p.dash <= 0) for (const a of new Set([top[1], to, to + Math.PI / 2, to - Math.PI / 2])) L.push([bs * 0.12 - 0.35 + this.dream(p, a, 1) * 6, a, 1]); const go = L.reduce((x, y) => (y[0] > x[0] ? y : x)); p.a = go[1]; if (go[2]) f.rush(p.i); if (p.ou >= 1 && T.dash <= 0 && this.r() < (T.slow ? 0.8 : 0.3) && d < { gun: 7, kama: 4.5, bomb: 7, rei: 7, ten: 5.5 }[cls]) f.burst(p.i); return; }
-    p.a = best; if (p.ou >= 1 && T.dash <= 0 && this.r() < (T.slow ? 0.6 : 0.22) * b.late && d < { gun: 8, kama: 5.5, bomb: 8, rei: 8, ten: 6 }[cls]) f.burst(p.i); if (p.ch < 1) return; const scare = this.r() < b.nerve && near.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 1.5) && risk(p.x, p.y) > 0.9, clear = open && T.dash <= 0;
+    p.a = best; if (p.ou >= 1 && T.dash <= 0 && this.r() < (T.slow ? 0.6 : 0.22) * b.late && d < { gun: 8, kama: 5.5, bomb: 8, rei: 8, ten: 6 }[cls]) f.burst(p.i); if (p.ch < 1) return; if (STYLE[s.sty]?.dash && T.dash <= 0 && d < 6 && this.r() < 0.4) { p.a = s.sty === "yomeiri" ? to + b.side * (d < 3 ? 1.9 : 1.2) : to; return void f.rush(p.i); } const scare = this.r() < b.nerve && near.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 1.5) && risk(p.x, p.y) > 0.9, clear = open && T.dash <= 0;
     if (cls === "gun") { if (scare) f.rush(p.i); else if (d < 2.6 && clear && (T.hp < 26 ? this.r() < 0.35 : this.r() < 0.04)) { p.a = to; f.rush(p.i); } else if (s.maki && d < 5 && this.r() < 0.06) f.rush(p.i); }
     else if (cls === "kama") { if (clear && d > 1.7 && d < 4.6 && this.r() < 0.42) { p.a = to; f.rush(p.i); } else if (scare) f.rush(p.i); }
     else if (cls === "bomb") { if (d < 2 * (1 + 0.3 * s.fuku) ? this.r() < 0.5 : scare) f.rush(p.i); }
@@ -143,7 +144,7 @@ export const tama = {
     this.seats.forEach((seat, i) => {
       if (!seat.cpu) return; const u = this.u[i], b = (u.b ||= { w: 0, flip: 0, side: 1, ...CPU[seat.wit ?? 1], wait: 0.7 + this.r() * 1.6 });
       if (this.ph === "class") { if (!this.cls[i] && (b.wait -= dt) <= 0) { const K = Object.keys(CLASS), F = K.filter((k) => !this.cls.includes(k)), L = F.length ? F : K; this.input(i, { t: "cls", c: L[Math.floor(this.r() * L.length)], k: Math.floor(Math.random() * 4), g: (seat.wit ?? 1) * 2 + Math.floor(Math.random() * 2) }); } return; }
-      if (this.ph === "pick" && u.picks > 0) { if (b.n !== this.n * 9 + u.picks) { b.n = this.n * 9 + u.picks; b.wait = 0.8 + this.r() * 1.8; } if ((b.wait -= dt) <= 0) { const c = this.c[i], w = u.offer.map((k) => { const L = k[0] === "*" ? COMBO[k.slice(1)].need : [k], d = { ...c }; for (const q of L) d[q] = Math.min(CARDS[q].max, (d[q] || 0) + 1); const up = (f) => f(d).length - f(c).length, on = combos(c).some((q) => sum(q, c) < full(q) && COMBO[q].need.includes(k)); return (L.length > 1 ? 1.2 : 0) + this.r() * 1.6 + (up(combos) > 0 ? 0.6 : 0) + (up(evos) > 0 ? 1.6 : 0) + (on ? 0.45 : 0) + (up(combos) + up(evos) > 0 || on ? b.wise || 0 : 0); }); this.input(i, { t: "pick", n: w.indexOf(Math.max(...w)) }); } }
+      if (this.ph === "pick" && u.picks > 0) { if (b.n !== this.n * 9 + u.picks) { b.n = this.n * 9 + u.picks; b.wait = 0.8 + this.r() * 1.8; } if ((b.wait -= dt) <= 0) { const c = this.c[i], w = u.offer.map((k) => { const d = gain(c, k, this.menu[this.cls[i]]), up = (f) => f(d).length - f(c).length, on = combos(c).some((q) => c[`*${q}`] < 2 && COMBO[q].need.includes(k)); return (k[0] === "*" ? 1.2 : k[0] === "!" ? 1.4 : 0) + this.r() * 1.6 + (up(combos) > 0 ? 0.6 : 0) + (up(evos) > 0 ? 1.6 : 0) + (on ? 0.45 : 0) + (up(combos) + up(evos) > 0 || on ? b.wise || 0 : 0); }); this.input(i, { t: "pick", n: w.indexOf(Math.max(...w)) }); } }
       const p = this.f.p[i], ks = this.f.kills[i]; if (b.kn !== this.n) { b.kn = this.n; b.ks = 0; } if (ks > b.ks) { b.ks = ks; if (this.r() < 0.4) this.input(i, { t: "yell" }); } if (this.ph !== "fight" || !p.alive) return; if ((b.w -= dt) <= 0) { b.w = b.slow * (1 + this.r() * 0.66); if (this.r() < b.lazy) p.a = null; else this.think(p, b); }
     });
   },

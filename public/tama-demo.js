@@ -1,13 +1,15 @@
 // クラスと力の見本。取ったらどうなるかを、本物の計算でそのまま動かして見せる
 import { Sparks } from "./art.js";
-import { plus } from "./pick.js";
-import { CLASS, COMBO, Field, evos } from "./tama-core.js";
+import { STYLE } from "./tama-style.js";
+import { CARDS, CLASS, COMBO, Field, evos, gain } from "./tama-core.js";
 import { Evo } from "./tama-evo-art.js";
 import { paint, halo, slash, swirl, Floor } from "./tama-art.js";
 const floors = new Map(), HIT = ["tate", "mi", "niku", "kaeshi", "hajiki", "mamo", "harau", "niou", "fushi", "kagami", "mayu"], RUSH = ["maki", "kaeshi", "tobi", "fuku", "bai", "tame", "maku", "oro", "fubuki", "michi", "yomeiri", "shinsoku", "jiware", "kogara"], Q = { gun: 6, kama: 4.15, bomb: 5.6, rei: 5.1, ten: 5.5 };
+// 進化した姿の見本。材料を重ねきったところから始める
+export const grown = (cls, k, col) => { const [a, b] = COMBO[k].need; return new Demo(cls, { [a]: CARDS[a].max, [b]: CARDS[b].max - 1 }, b, col, false, 0, [k]); };
 export class Demo {
   // act: クラスの紹介。必殺も見せる
-  constructor(cls, c, add, col, act, skin = 0) { Object.assign(this, { skin: [skin], cls, c: add?.[0] === "*" ? COMBO[add.slice(1)].need.reduce(plus, c) : plus(c, add), add: add?.[0] === "*" ? add.slice(1) : add, act, evo: new Evo(), cols: [col, "#8b93a3"], acc: 0, last: 0, fx: new Sparks(), an: [], hurt: 0 }); { const old = evos(c), now = evos(this.c).find((k) => !old.includes(k)); if (now) this.add = this.up = now; } this.reset(); }
+  constructor(cls, c, add, col, act, skin = 0, menu = Object.keys(COMBO)) { Object.assign(this, { skin: [skin], cls, c: add ? gain(c, add, menu) : c, add: /^[*!]/.test(add) ? add.slice(1) : add, act, evo: new Evo(), cols: [col, "#8b93a3"], acc: 0, last: 0, fx: new Sparks(), an: [], hurt: 0 }); { const old = evos(c), now = evos(this.c).find((k) => !old.includes(k)); if (now || add?.[0] === "!") this.add = this.up = now || add.slice(1); } this.reset(); }
   reset() {
     const a = this.add, k = this.cls; let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     this.x0 = a === "wa" ? 2.2 : k === "kama" ? (a === "tobi" || a === "nami" ? 1.1 : 2.45) : k === "ten" ? 1.4 : 1; this.x1 = a === "wa" ? 4.1 : a === "nami" ? 5.4 : a === "tobi" ? 5.7 : a === "hiki" ? 5.1 : HIT.includes(a) ? 6 : a === "jirai" ? 4.4 : Q[k]; if (this.up) { this.x0 = k === "kama" ? 2.7 : 2; this.x1 = Math.min(5.9, Math.max(this.x1, k === "kama" ? 4.5 : 5.4)); }
@@ -18,7 +20,7 @@ export class Demo {
     const f = this.f, [p, q] = f.p, t = (this.T += dt), a = this.add, still = ["wa", "mi", "chi"].includes(a) || (this.cls === "kama" && a !== "ashi" && a !== "hiashi"); if (t > (a === "mi" || a === "fushi" ? 4 : this.act ? 7.2 : 6) || !p.alive) return this.reset();
     const sw = (o, r) => (o.y > 2.5 + r ? (o.up = 1) : o.y < 2.5 - r ? (o.up = 0) : 0, (o.a = o.up ? -Math.PI / 2 : Math.PI / 2)); if (still) p.a = null; else if (a === "jirai") { p.lf = p.x > 5 ? 1 : p.x < 1.4 ? 0 : p.lf; p.a = p.lf ? Math.PI : 0; } else if ((a === "ashi" || a === "hiashi")) { p.lf = p.x > 4.2 ? 1 : p.x < 1.4 ? 0 : p.lf; p.a = p.lf ? Math.PI : 0; } else sw(p, 0.8);
     sw(q, a === "oi" || a === "hane" ? 1.7 : 1.1); q.v = a === "wa" || this.cls === "kama" ? 1.2 : 2.2; if (a !== "ashi" && a !== "hiashi") p.v = 2; if (a === "jirai") { p.cd = 9; p.mine = Math.min(p.mine, 0.75); }
-    if ((this.act || RUSH.includes(a)) && t > this.nx) { this.nx = t + (this.act ? 9 : a === "tame" ? 0.05 : a === "tobi" ? 0.45 : 1.8); const y = p.a; p.a = Math.atan2(q.y - p.y, q.x - p.x); if (f.rush(0) && this.act) this.fx.word(3.5, 1.05, CLASS[this.cls].act, "#fff", 0.72); p.a = y; }
+    if ((this.act || (RUSH.includes(a) && (!this.up || !STYLE[a] || STYLE[a].dash))) && t > this.nx) { this.nx = t + (this.act ? 9 : a === "tame" ? 0.05 : a === "tobi" ? 0.45 : 1.8); const y = p.a; p.a = Math.atan2(q.y - p.y, q.x - p.x); if (f.rush(0) && this.act) this.fx.word(3.5, 1.05, CLASS[this.cls].act, "#fff", 0.72); p.a = y; }
     if (this.act && !this.did && t > 4) { this.did = 1; p.ou = 1; f.burst(0); this.fx.word(3.5, 1.05, `奥義 ${CLASS[this.cls].ult[0]}`, "#ffd21f", 0.66); }
     q.hp = q.max; q.po = Math.min(q.po, 5); q.alive = true; f.step(dt); if (q.kx && this.cls !== "bomb" && a !== "hiki") q.kx *= 0.8; q.x += (this.x1 - q.x) * dt * 2; if (p.dash <= 0 && !["jirai", "ashi", "hiashi"].includes(a)) { p.x += (this.x0 - p.x) * dt * (this.cls === "kama" ? 3 : 1.5); if (still) p.y += (2.5 - p.y) * dt * 3; }
     for (const e of f.ev) this.evo.hear(e, this.cols);
