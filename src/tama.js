@@ -1,5 +1,5 @@
 // 魂撃ち: クラスを選び、動くと勝手に攻撃する。1戦ごとに力を取って育つ。決めた点数を先に取った人の勝ち
-import { GOAL, CARDS, CLASS, COMBO, ODD, STAGES, SLOT, EVO, Field, base, combos, evos, fogAt, gain, roster, sum, tops } from "../public/tama-core.js";
+import { GOAL, CARDS, CLASS, COMBO, ODD, STAGES, SLOT, EVO, Field, base, FREE, beyond, combos, evos, fogAt, gain, roster, sum, tops } from "../public/tama-core.js";
 import { camps, place, sow, spots } from "./maps.js";
 import { rng, r2 } from "./rng.js";
 import { honor, table } from "./honor.js";
@@ -9,6 +9,8 @@ import { pack, sub } from "../public/kin-net.js";
 const GOLD = 3, PICK = 14, MORE = 6, CHOOSE = 30, SPLIT = 20, KINDS = Object.keys(CLASS), PLACES = Object.keys(STAGES);
 const LONG = [0, 0, 0.12, 0.6, 1.6, 2.6, 3.6, 4.6, 5.4, 6.2, 7, 7.8, 8.6]; // 何戦目かごとの、増える体力の割合。力が重なっても一瞬で終わらないように
 const GAIN = (n) => (n < 3 ? 1 : n < 7 ? 2 : 3); // 何戦目のあとに力をいくつ取れるか。撃破なしの人はもう1つ
+const ROUNDS = { 2: 1.2, 3: 0.87, 4: 0.82, duo: 0.57 }, USUAL = 9.1; // 1点あたり何戦かかるか。長い試合ほど、育ち方をゆっくりにする
+const sumTo = (f, a) => { let v = 0; for (let k = 1; k <= a; k++) v += f(k); return v + f(Math.floor(a) + 1) * (a % 1); }, at = (L, a) => { const k = Math.min(L.length - 1, Math.floor(a)), z = L[Math.min(L.length - 1, k + 1)]; return L[k] + (z - L[k]) * (a % 1); };
 // 人数で変わる有利不利を、命と攻撃の量でならす。大勢だと、近づいて戦う骸は囲まれ、まとめて当てる羅刹は得をする
 export const CROWD = { 2: { bomb: 1.19, kama: 0.84, gun: 1.08, rei: 1.19, ten: 0.84, tanu: 1.07, hebi: 0.93, kaji: 1.01, moku: 1.01, kapa: 0.97, biwa: 0.94, kubi: 1.2, nue: 0.92 }, 3: { kama: 0.91, gun: 1.09, rei: 1.02, bomb: 1.1, ten: 0.89, tanu: 1.07, hebi: 0.99, kaji: 0.98, moku: 1.06, kapa: 0.95, biwa: 0.85, kubi: 1.23, nue: 1.1 }, 4: { kama: 1.07, gun: 1.28, rei: 1.03, bomb: 1.13, ten: 0.89, tanu: 1.1, hebi: 0.94, kaji: 1.03, moku: 1.15, kapa: 1.01, biwa: 0.84, kubi: 1.14, nue: 1.11 }, duo: { kama: 0.74, gun: 1.13, bomb: 1.2, rei: 1.2, ten: 0.91, tanu: 1.08, hebi: 0.91, kaji: 1.03, moku: 1.08, kapa: 1.07, biwa: 0.82, kubi: 1.06, nue: 0.98 } };
 export class Tama {
@@ -18,6 +20,7 @@ export class Tama {
     const split = !!(duo || team) && seats.length === 4; this.team = split ? team : null; this.side = seats.map(() => null); // 2対2。組は毎試合、始まる前にめいめいが選ぶ(0:青組 1:赤組)。rise: 倒れた味方を助け起こせるか
     this.rise = split && rise ? 1 : 0;
     Object.assign(this, { seats, goal, size, pickStage: stage, r: rng(seed), n: 0, k: 0, bag: [], king: -1, won: null, f: null, stage: null }); this.c = seats.map(() => ({})); this.cls = seats.map(() => null); this.skin = seats.map(() => 0); this.dan = seats.map(() => 0); this.sc = seats.map(() => 0); this.ks = seats.map(() => 0); this.ou = seats.map(() => 0); this.log = seats.map(() => ({ dmg: 0, took: 0, big: 0, blow: 0, ult: 0, crown: 0, first: 0, live: 0, fog: 0, row: 0, heal: 0 })); this.u = seats.map(() => ({ q: 0, qk: 0, picks: 0, offer: [], got: [] })); this.menu = roster((a) => this.mix(a)); // この試合に出る進化の顔ぶれ
+    this.pace = Math.min(1, USUAL / (goal * ROUNDS[split ? "duo" : seats.length]));
     split && !team ? this.to("side", SPLIT) : this.to("class", CHOOSE);
   }
   // 組分け。人が先、CPUはあいた所へ。選ばなかった人も、あいた所へ
@@ -27,7 +30,7 @@ export class Tama {
     // 賞金首: ひとりだけ先頭の人。倒すと2点
     const top = Math.max(...this.sc), L = this.sc.flatMap((n, i) => (n === top ? [i] : [])); this.king = top > 0 && L.length === 1 ? L[0] : -1;
     if (this.team) { const T = this.seats.map((_, i) => this.sum(i)), b = Math.max(...T), A = this.seats.flatMap((_, i) => (T[i] === b ? [i] : [])); this.king = A.length === 2 ? A.reduce((x, y) => (this.sc[y] > this.sc[x] || (this.sc[y] === this.sc[x] && this.n % 2) ? y : x)) : -1; }
-    this.f = new Field({ ...this.m, who: this.cls.map((cls, i) => ({ cls, cards: this.c[i], hard: CROWD[this.team ? "duo" : this.seats.length]?.[cls] || 1 })), spots: this.team ? S : this.seats.map((_, i) => S[(i + this.n) % S.length]), team: this.team, rise: this.rise, rnd: this.r, king: this.king, ou: this.ou, tough: (this.team ? 1.8 : this.seats.length === 2 ? 1.75 : 1.4) * (1 + LONG[Math.min(this.n, 12)]) });
+    this.f = new Field({ ...this.m, who: this.cls.map((cls, i) => ({ cls, cards: this.c[i], hard: CROWD[this.team ? "duo" : this.seats.length]?.[cls] || 1 })), spots: this.team ? S : this.seats.map((_, i) => S[(i + this.n) % S.length]), team: this.team, rise: this.rise, rnd: this.r, king: this.king, ou: this.ou, tough: (this.team ? 1.8 : this.seats.length === 2 ? 1.75 : 1.4) * (1 + at(LONG, 1 + (this.n - 1) * this.pace)) });
     // 最終決戦: だれかがあと1点なら、全員の奥義が満ちた状態で始まる
     this.last = this.n > 1 && this.seats.some((_, i) => this.sum(i) >= this.goal - 1); if (this.last) for (const p of this.f.p) p.ou = 1;
     this.won = null; this.to("ready", this.n === 1 ? 4.3 : this.m.odd ? 3.1 : 2.4);
@@ -44,10 +47,12 @@ export class Tama {
     const c = this.c[i], L = this.open(i).filter((k) => sum(k, c)).map((k) => [COMBO[k].need.filter((q) => all.includes(q)), (sum(k, c) + (c[`*${k}`] ? 1.5 : 0)) ** 2]).filter((q) => q[0].length);
     let x = this.r() * L.reduce((a, q) => a + q[1], 0); const T = L.find((q) => (x -= q[1]) <= 0); return T && this.mix(T[0]).sort((a, b) => (c[a] ? 1 : 0) - (c[b] ? 1 : 0))[0];
   }
+  // この戦のあとに取れる数。ふだんの試合の何戦目にあたるかで決まる。長い試合でも、毎戦1つは取れる
+  gain() { const f = (n) => Math.round(sumTo(GAIN, n * this.pace)); return Math.max(1, f(this.n) - f(this.n - 1)); }
   // 3枚。進化した技があれば1枚はその極、1枚は必ず今の力の続き、のこりは顔ぶれの材料と基礎の力。3つ進化したあとは、極と基礎の力だけ。not: 引き直しの前に並んでいた札
   deal(i, not = []) {
     const c = this.c[i], cls = this.cls[i], live = this.open(i), fresh = (L) => { const a = L.filter((k) => !not.includes(k)); return a.length ? a : L; }, tops = this.mix(fresh(evos(c).filter((k) => c[`*${k}`] === 2).map((k) => `!${k}`)));
-    let all = [...new Set([...live.flatMap((k) => COMBO[k].need), ...base(cls, c)])].filter((k) => (c[k] || 0) < CARDS[k].max); { const L = all.filter((k) => !not.includes(k)); if (L.length > 2) all = L; }
+    let all = [...new Set([...live.flatMap((k) => COMBO[k].need), ...base(cls, c)])].filter((k) => (c[k] || 0) < CARDS[k].max); { const L = all.filter((k) => !not.includes(k)); if (L.length > 2) all = L; } if (beyond(c)) { const L = FREE.filter((k) => !not.includes(k)); all = [...L, ...this.mix(FREE.filter((k) => not.includes(k))).slice(0, Math.max(0, 3 - L.length))]; }
     const out = tops.slice(0, live.length ? 1 : 2), first = this.next(i, all), pull = (ok) => { const L = all.filter((k) => !out.includes(k) && ok(k)); if (L.length && out.length < 3) out.push(L[Math.floor(this.r() * L.length)]); };
     if (first) out.push(first); if (live.length) { if (!out.some((k) => CARDS[k]?.cls)) pull((k) => CARDS[k].cls); if (this.r() < 0.55) pull((k) => live.some((q) => COMBO[q].need.includes(k))); pull((k) => !CARDS[k].cls); } while (out.length < Math.min(3, all.length + tops.length)) { const n = out.length; pull(() => true); if (out.length === n) { const k = tops.find((q) => !out.includes(q)); if (!k) break; out.push(k); } }
     return this.mix(out);
@@ -85,7 +90,7 @@ export class Tama {
     const top = this.top(), live = f.p.filter((p) => p.alive), left = live.every((p) => this.ally(p.i, live[0].i));
     if (this.ph === "fight") { if (top >= 0) { this.won = top; this.to("end", 2.6); } else if (left) { this.won = live[0]?.i ?? -1; this.to("end", 2.6); } }
     else { if (hit && was < 0) { this.won = top >= 0 ? top : live[0]?.i ?? -1; if (top >= 0) this.t = Math.max(this.t, 1.4); }
-      if (this.t <= 0) { f.kills.forEach((n, i) => { this.ks[i] += n; if (f.p[i].alive) this.log[i].live++; }); this.ou = f.p.map((p) => p.ou); if (top >= 0) return this.finish(); this.gold = this.n % GOLD === 0; this.u.forEach((u, i) => { u.two = !f.kills[i]; u.got = []; u.offer = this.gold ? this.feast(i) : this.deal(i); u.redo = 1; u.picks = u.offer.length ? GAIN(this.n) + (u.two ? 1 : 0) : 0; }); this.to("pick", PICK + MORE * Math.max(...this.u.map((u) => u.picks))); } }
+      if (this.t <= 0) { f.kills.forEach((n, i) => { this.ks[i] += n; if (f.p[i].alive) this.log[i].live++; }); this.ou = f.p.map((p) => p.ou); if (top >= 0) return this.finish(); this.gold = this.n % GOLD === 0; this.u.forEach((u, i) => { u.two = !f.kills[i]; u.got = []; u.offer = this.gold ? this.feast(i) : this.deal(i); u.redo = 1; u.picks = u.offer.length ? this.gain() + (u.two ? 1 : 0) : 0; }); this.to("pick", PICK + MORE * Math.max(...this.u.map((u) => u.picks))); } }
   }
   // 決めた点数に届いた人。同時なら、点の多い人、生き残っている人の順
   top() { const T = this.sc.map((_, i) => this.sum(i)), up = (i) => this.f.p.some((p) => p.alive && this.ally(p.i, i)), L = T.flatMap((n, i) => (n >= this.goal ? [i] : [])); return L.length ? L.sort((a, b) => T[b] - T[a] || up(b) - up(a) || this.sc[b] - this.sc[a])[0] : -1; }

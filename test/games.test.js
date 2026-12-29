@@ -11,7 +11,7 @@ import { Tama } from "../src/tama.js";
 import { STYLE } from "../public/tama-style.js";
 import { KIN } from "../public/kin.js";
 import { kind, pack, sub, unpack } from "../public/kin-net.js";
-import { GEM, ODD, SLOT, CARDS, CLASS, COMBO, EVO, STAGES, SIZES, Field, combos, evos, fogAt, full, gain, ripe, arts, base, tops, ring, stats, stride, vents } from "../public/tama-core.js";
+import { FREE, beyond, GEM, ODD, SLOT, CARDS, CLASS, COMBO, EVO, STAGES, SIZES, Field, combos, evos, fogAt, full, gain, ripe, arts, base, tops, ring, stats, stride, vents } from "../public/tama-core.js";
 import { place, spots } from "../src/maps.js";
 import { honor } from "../src/honor.js";
 import { Kenka } from "../src/kenka.js";
@@ -162,11 +162,12 @@ test("魂撃ち: 賞金首はひとりだけ先頭の人。倒すと2点", () =>
 test("魂撃ち: 決めた点数で終わり、取れる力は後半ほど増え、倒せなかった人はもう1つ", () => {
   for (const goal of [1, 3, 15]) for (const n of [2, 3, 4]) {
     const g = Object.assign(new Tama({ seats: Array.from({ length: n }, () => ({ cpu: true })), seed: goal * 31 + n, goal }), bots.tama); let ph = "", seen = 0;
-    for (let k = 0; k < 30 * 1500 && !g.over; k++) { g.drive(1 / 30); g.tick(1 / 30); if (g.ph === "pick" && ph !== "pick") { seen++; g.u.forEach((u, i) => { if (u.offer.length) assert.equal(u.picks, (g.n < 3 ? 1 : g.n < 7 ? 2 : 3) + (g.f.kills[i] ? 0 : 1)); }); assert.ok(g.sc.every((s) => s < goal)); } ph = g.ph; }
+    for (let k = 0; k < 30 * 1500 && !g.over; k++) { g.drive(1 / 30); g.tick(1 / 30); if (g.ph === "pick" && ph !== "pick") { seen++; g.u.forEach((u, i) => { assert.equal(u.picks, (goal < 15 ? (g.n < 3 ? 1 : g.n < 7 ? 2 : 3) : g.gain()) + (g.f.kills[i] ? 0 : 1)); assert.ok(u.offer.length, "取れる力が尽きた"); }); assert.ok(g.sc.every((s) => s < goal)); } ph = g.ph; }
     assert.ok(g.over, `${goal}点 ${n}席`); assert.ok(g.sc[g.over.win] >= goal); assert.equal(g.over.rank[0].v, `${goal}点`); if (goal === 1) assert.equal(seen, g.n - 1); assert.equal(g.round().goal, goal);
   }
-  // 力を取り尽くしても止まらない
-  const g = new Tama({ seats: [{}, {}], seed: 9 }); g.cls = ["gun", "kama"]; g.setup(); g.c = g.cls.map((c) => { const o = ripe(Object.fromEntries(pool(c).map((k) => [k, CARDS[k].max])), g.menu[c].slice(0, 3)); for (const k in o) if (k[0] === "*") o[k] = 3; return o; }); g.c[0].niku--; g.ph = "end"; g.t = 0; g.tick(1 / 30); assert.equal(g.ph, "pick"); assert.equal(g.u[1].picks, 0); g.input(0, { t: "pick", n: 0 }); assert.equal(g.u[0].picks, 0); assert.equal(g.c[0].niku, CARDS.niku.max); for (let k = 0; k < 40; k++) g.tick(1 / 30); assert.notEqual(g.ph, "pick");
+  // 全部を上限まで取った人にも、限界突破が3枚並ぶ。選ばなくても時間で進む
+  const g = new Tama({ seats: [{}, {}], seed: 9 }); g.cls = ["gun", "kama"]; g.setup(); g.c = g.cls.map((c) => { const o = ripe(Object.fromEntries(pool(c).map((k) => [k, CARDS[k].max])), g.menu[c].slice(0, 3)); for (const k in o) if (k[0] === "*") o[k] = 3; return o; }); g.ph = "end"; g.t = 0; g.tick(1 / 30); assert.equal(g.ph, "pick"); for (const u of g.u) assert.ok(u.offer.length === 3 && u.offer.every((k) => FREE.includes(k)));
+  const k = g.u[0].offer[0]; g.input(0, { t: "pick", n: 0 }); assert.equal(g.c[0][k], CARDS[k].max + 1); g.input(1, { t: "redo" }); assert.equal(g.u[1].offer.length, 3, "引き直しても3枚"); for (let t = 0; t < 30 * 40 && g.ph === "pick"; t++) g.tick(1 / 30); assert.notEqual(g.ph, "pick"); assert.ok(FREE.some((q) => g.c[1][q] > CARDS[q].max));
 });
 // 奈落はじき: 決まった配置で1番だけ飛ばす
 const flick = (cards, spots, aims, sk = []) => { const f = new HJ.Field({ w: 9, h: 13, cards, spots, rnd: dice(7), skulls: 0 }); f.sk = sk.map(([x, y], n) => [n + 1, x, y]); aims.forEach((a, i) => (f.p[i].aim = a)); f.launch(); const ev = []; for (let n = 0; n < 2000 && f.step(1 / 120); n++); ev.push(...f.ev); return { f, ev, has: (k) => ev.some((e) => e[0] === k) }; };
@@ -304,6 +305,13 @@ test("魂撃ち: あとの8人の状態。サーバーとスマホで同じ形�
 test("魂撃ち: 試合ごとに狙える進化が変わる。専用3つと共通2つで、だれが使っても同じ", () => {
   const seen = new Set(); for (let seed = 1; seed < 40; seed++) { const g = new Tama({ seats: [{}, {}], seed }); assert.deepEqual(g.round().menu, g.menu); for (const c of KIND) { const M = g.menu[c], own = arts(c, true); assert.equal(new Set(M).size, 5); assert.equal(M.filter((k) => own.includes(k)).length, 3); assert.deepEqual(M.slice(3), g.menu.gun.slice(3)); } seen.add(g.menu.gun.slice(0, 3).sort().join()); } assert.equal(seen.size, 10, "5つから3つの、すべての組が出る");
   for (const cls of KIND) for (let s = 0; s < 8; s++) { const g = Object.assign(new Tama({ seats: [{}, {}], seed: s * 7 + 1 }), bots.tama); g.cls = [cls, cls]; const M = g.menu[cls], use = new Set([...M.flatMap((k) => COMBO[k].need), ...base(cls)]); for (let n = 0; n < 40; n++) { const o = s % 2 ? g.feast(0) : g.deal(0); if (!o.length) break; for (const k of o) assert.ok(/^[*!]/.test(k) ? M.includes(k.slice(1)) : use.has(k), `${k} は顔ぶれと関わりがない`); g.c[0] = gain(g.c[0], o[n % o.length], M); assert.ok(combos(g.c[0]).every((k) => M.includes(k))); assert.ok(evos(g.c[0]).length <= SLOT); } }
+});
+test("魂撃ち: 点の多い試合でも、取れる力が尽きない。極が3つそろったら基礎の力は上限なし", () => {
+  const sums = (n, goal, o = {}) => { const g = new Tama({ seats: Array.from({ length: n }, () => ({})), seed: 1, goal, ...o }); return Array.from({ length: 24 }, (_, k) => ((g.n = k + 1), g.gain())); }, usual = [1, 1, 2, 2, 2, 2, 3, 3, 3];
+  for (const [n, goal, o] of [[2, 7], [3, 9], [4, 11], [4, 15, { duo: 1 }], [2, 3]]) assert.deepEqual(sums(n, goal, o).slice(0, 9), usual, `${n}人${goal}点はいつもの配り方`);
+  for (const [n, goal] of [[2, 15], [2, 20], [3, 20], [4, 20]]) { const L = sums(n, goal); assert.ok(L.every((x) => x >= 1 && x <= 3), "毎戦1つは取れる"); assert.ok(L.slice(0, 9).reduce((a, x) => a + x) < 17, "育ち方はゆっくり"); }
+  for (const cls of KIND) for (let s = 0; s < 4; s++) { const g = Object.assign(new Tama({ seats: [{}, {}], seed: s * 11 + 3 }), bots.tama), M = g.menu[cls]; g.cls = [cls, cls]; for (let n = 0; n < 60; n++) { const was = g.c[0], o = n % 6 === 5 ? g.feast(0) : g.deal(0, n % 5 === 4 ? g.deal(0) : []); assert.ok(o.length >= 1 && new Set(o).size === o.length, `${cls} ${n}個目で尽きた`); if (beyond(was)) assert.ok(o.length === 3 && o.every((k) => FREE.includes(k)), "限界突破"); g.c[0] = gain(was, o[(n + s) % o.length], M); assert.notDeepEqual(g.c[0], was, "取ったのに何も増えない"); if (!beyond(was)) for (const k in g.c[0]) if (CARDS[k]) assert.ok(g.c[0][k] <= CARDS[k].max, k); } assert.ok(beyond(g.c[0])); }
+  for (const cls of KIND) { const c = Object.fromEntries(FREE.map((k) => [k, CARDS[k].max])), a = stats(cls, c); for (const k of FREE) { const b = stats(cls, { ...c, [k]: 20 }); assert.notDeepEqual(b, a, `${cls} ${k} 上限の先も伸びる`); for (const q of Object.values(b)) if (typeof q === "number") assert.ok(Number.isFinite(q)); const f = new Field({ w: 11, h: 13, who: [{ cls, cards: { ...c, [k]: 20 } }, { cls: "gun", cards: {} }], spots: [[3, 6], [6.4, 6]], rnd: dice(3), tough: 6 }); for (let t = 0; t < 150; t++) { f.p.forEach((p) => (p.hp = p.max)); f.p[0].a = (t / 9) % 6.28; if (t % 20 === 5) f.rush(0); f.step(1 / 30); f.ev = []; } assert.ok(f.p.every((p) => Number.isFinite(p.x + p.y + p.hp))); } }
 });
 test("魂撃ち: 進化は3つまで。進化した技をもう1枚で極", () => {
   const M = ["arashi", "nage", "bourei", "hiashi", "fushi"]; let c = {}; const take = (...L) => { for (const k of L) c = gain(c, k, M); }; take("futa", "haya"); assert.equal(c["*arashi"], 1); take("!arashi"); assert.equal(c["*arashi"], 1, "進化の前に極にはならない"); take("futa", "haya"); assert.deepEqual(evos(c), ["arashi"]); take("*nage", "*nage"); assert.deepEqual(evos(c), ["arashi", "nage"]); take("!nage"); assert.deepEqual(tops(c), ["nage"]); take("!nage"); assert.equal(c["*nage"], 3); take("*hiashi", "ashi"); assert.equal(evos(c).length, 3); take("*fushi", "*fushi", "chi"); assert.equal(evos(c).length, 3); assert.equal(c["*fushi"], 1, "4つめは合体のまま");
