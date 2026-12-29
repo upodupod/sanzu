@@ -22,7 +22,8 @@ export function spirit(g, x, y, s, col, time, { dx = 0, dy = 0, run = 0, ghost =
 export class Sparks {
   constructor() { this.a = []; this.w = []; this.shake = 0; }
   burst(x, y, col, n, v, size) { for (let i = 0; i < n && this.a.length < 260; i++) { const a = Math.random() * 6.28, q = v * (0.3 + Math.random()); this.a.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q, r: a, w: (Math.random() - 0.5) * 24, t: 0.35 + Math.random() * 0.5, col, s: size * (0.5 + Math.random() * 1.2) }); } }
-  word(x, y, s, col, size) { this.w.push({ x, y, s, col, size, t: 1.2, k: 0, a: (Math.random() - 0.5) * 0.24 }); }
+  // 大きな字が同じ所に重なったら、下へずらす
+  word(x, y, s, col, size) { if (size >= 0.9) for (let n = 0; n < 4; n++) { const p = this.w.find((q) => q.size >= 0.9 && q.k < 0.7 && Math.abs(q.x - x) < 2 && Math.abs(q.y - y) < size * 0.9); if (!p) break; y = p.y + size * 0.95; } this.w.push({ x, y, s, col, size, t: 1.2, k: 0, a: (Math.random() - 0.5) * 0.24 }); }
   draw(g, dt) {
     this.shake = Math.max(0, this.shake - dt * 2.6);
     this.a = this.a.filter((p) => (p.t -= dt) > 0); for (const p of this.a) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - dt * 3; p.vy *= 1 - dt * 3; p.r += p.w * dt; const s = p.s * Math.min(1, p.t * 3), c = Math.cos(p.r) * s, d = Math.sin(p.r) * s; g.fillStyle = p.col; g.beginPath(); g.moveTo(p.x + c * 1.7, p.y + d * 1.7); g.lineTo(p.x - d * 0.8, p.y + c * 0.8); g.lineTo(p.x - c * 1.2, p.y - d * 1.2); g.lineTo(p.x + d * 0.6, p.y - c * 0.6); g.fill(); }
