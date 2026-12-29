@@ -15,7 +15,9 @@ const FAN = (() => { const p = new Path2D(); p.moveTo(0, 0); p.arc(0, 0, 46, -0.
 const WINGS = P("M4 -2 Q-10 -30 -40 -42 Q-64 -48 -82 -36 L-66 -29 L-80 -14 L-61 -14 L-69 5 L-50 0 L-52 21 L-33 11 L-31 28 L-14 15 L4 11Z"), WINGIN = P("M-3 -6 Q-16 -28 -40 -34 Q-52 -37 -64 -33 L-49 -25 L-55 -12 L-37 -14 L-39 2 L-21 -6 L-15 5Z");
 const LEAF = (() => { const p = new Path2D(); for (const [a, l] of [[-1.05, 40], [1.05, 40], [-0.55, 49], [0.55, 49], [0, 54]]) { const c = Math.cos(a), s = Math.sin(a), q = (x, y) => [x * c - y * s, x * s + y * c]; p.moveTo(...q(-2, -4)); p.quadraticCurveTo(...q(l * 0.5, -13), ...q(l, 0)); p.quadraticCurveTo(...q(l * 0.5, 13), ...q(-2, 4)); p.closePath(); } return p; })();
 const tear = (g, x, y, r, a, col) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = col; g.beginPath(); g.moveTo(-r * 2.3, 0); g.quadraticCurveTo(-r * 0.7, -r * 1.05, 0, -r); g.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); g.quadraticCurveTo(-r * 0.7, r * 1.05, -r * 2.3, 0); g.fill(); g.restore(); };
-export const wisp = (g, x, y, r, col, time, a = -Math.PI / 2) => { const w = a + Math.sin(time * 14 + x) * 0.12; tear(g, x, y, r * 1.32, w, INK); tear(g, x, y, r, w, col); tear(g, x, y, r * 0.52, w, "#fff"); };
+// 火の玉。同じ色は1回だけ描いて使い回す
+const FR = 40, FX = FR * 3.2, FY = FR * 1.4, flames = new Map(), flame = (col) => { let c = flames.get(col); if (!c) { c = Object.assign(document.createElement("canvas"), { width: FR * 4.7, height: FY * 2 }); const g = c.getContext("2d"); tear(g, FX, FY, FR * 1.32, 0, INK); tear(g, FX, FY, FR, 0, col); tear(g, FX, FY, FR * 0.52, 0, "#fff"); flames.set(col, c); } return c; };
+export const wisp = (g, x, y, r, col, time, a = -Math.PI / 2) => { const c = flame(col), k = r / FR; g.save(); g.translate(x, y); g.rotate(a + Math.sin(time * 14 + x) * 0.12); g.drawImage(c, -FX * k, -FY * k, c.width * k, c.height * k); g.restore(); };
 
 // q: x,y(当たりの中心) f(向き) run dash swing kick(撃った反動) flash ghost slow col。an は前のコマの動きを覚えておく箱
 export function chibi(g, wear, q, an, time, dt) {

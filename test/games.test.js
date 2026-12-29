@@ -8,7 +8,7 @@ import { Wana } from "../src/wana.js";
 import * as WN from "../public/wana-core.js";
 import * as bots from "../src/brains.js";
 import { Tama } from "../src/tama.js";
-import { GEM, ODD, CARDS, CLASS, COMBO, STAGES, SIZES, Field, combos, fogAt, pool, ring, stride, vents } from "../public/tama-core.js";
+import { GEM, ODD, CARDS, CLASS, COMBO, EVO, STAGES, SIZES, Field, combos, evos, fogAt, full, pool, ring, stats, stride, vents } from "../public/tama-core.js";
 import { place, spots } from "../src/maps.js";
 import { honor } from "../src/honor.js";
 import { Kenka } from "../src/kenka.js";
@@ -154,10 +154,10 @@ test("魂撃ち: 賞金首はひとりだけ先頭の人。倒すと2点", () =>
   const make = (sc) => { const g = new Tama({ seats: [{}, {}, {}, {}], seed: 6, goal: 9 }); g.cls = ["gun", "gun", "gun", "gun"]; g.sc = sc; g.setup(); g.ph = "fight"; g.f.hearts = false; for (const p of g.f.p) p.cd = 1e9; return g; }; assert.equal(make([0, 0, 0, 0]).king, -1); assert.equal(make([2, 2, 1, 0]).king, -1); assert.equal(make([1, 0, 0, 0]).king, 0);
   const g = make([1, 3, 2, 0]); assert.equal(g.king, 1); g.f.hurt(g.f.p[1], 999, 0, 0); g.f.hurt(g.f.p[2], 999, 3, 0); g.tick(1 / 30); assert.deepEqual(g.sc, [1, 3, 2, 0], "点は動いている間に入る"); const h = make([1, 3, 2, 0]), kill = h.f.step.bind(h.f); h.f.step = (dt) => { kill(dt); if (h.f.p[1].alive) { h.f.hurt(h.f.p[1], 999, 0, 0); h.f.hurt(h.f.p[2], 999, 3, 0); } }; h.tick(1 / 30); assert.deepEqual(h.sc, [3, 3, 2, 1]); assert.deepEqual(h.f.kills, [1, 0, 0, 1]);
 });
-test("魂撃ち: 決めた点数で終わり、倒せなかった人だけ2つ取れる", () => {
+test("魂撃ち: 決めた点数で終わり、取れる力は後半ほど増え、倒せなかった人はもう1つ", () => {
   for (const goal of [1, 3, 15]) for (const n of [2, 3, 4]) {
     const g = Object.assign(new Tama({ seats: Array.from({ length: n }, () => ({ cpu: true })), seed: goal * 31 + n, goal }), bots.tama); let ph = "", seen = 0;
-    for (let k = 0; k < 30 * 1500 && !g.over; k++) { g.drive(1 / 30); g.tick(1 / 30); if (g.ph === "pick" && ph !== "pick") { seen++; g.u.forEach((u, i) => { if (u.offer.length) assert.equal(u.picks, g.f.kills[i] ? 1 : 2); }); assert.ok(g.sc.every((s) => s < goal)); } ph = g.ph; }
+    for (let k = 0; k < 30 * 1500 && !g.over; k++) { g.drive(1 / 30); g.tick(1 / 30); if (g.ph === "pick" && ph !== "pick") { seen++; g.u.forEach((u, i) => { if (u.offer.length) assert.equal(u.picks, (g.n < 3 ? 1 : g.n < 7 ? 2 : 3) + (g.f.kills[i] ? 0 : 1)); }); assert.ok(g.sc.every((s) => s < goal)); } ph = g.ph; }
     assert.ok(g.over, `${goal}点 ${n}席`); assert.ok(g.sc[g.over.win] >= goal); assert.equal(g.over.rank[0].v, `${goal}点`); if (goal === 1) assert.equal(seen, g.n - 1); assert.equal(g.round().goal, goal);
   }
   // 力を取り尽くしても止まらない
@@ -264,4 +264,34 @@ test("魂撃ち: 異変。3戦目から2戦に1回、全員に同じ変化", () 
   for (const stage of Object.keys(STAGES)) for (let size = 0; size < 3; size++) { const g = start("hozuki", { stage, size }), m = g.m, P = m.pots; assert.ok(P.length > 7 && P.length < 30, `${stage}${size} ${P.length}`); for (const [x, y] of P) { assert.ok(P.some(([a, b]) => a === m.w - x && b === y) && P.some(([a, b]) => a === x && b === m.h - y), "左右と上下に対称"); assert.ok(!m.graves.some(([a, b]) => Math.floor(x) === a && Math.floor(y) === b && x % 1 && y % 1), "墓に重ならない"); assert.ok(g.f.p.every((p) => Math.hypot(p.x - x, p.y - y) > 2), "始まる所の近くにはない"); } }
   { const g = start("housu"), f = g.f; let n = 0; g.ph = "fight"; g.t = 99; for (let k = 0; k < 30 * 12; k++) { f.p.forEach((p) => { p.hp = p.max; }); [f.p[0].x, f.p[0].y] = f.gem; f.step(1 / 30); n += f.ev.filter((e) => e[0] === "gem").length; f.ev = []; } assert.ok(n >= 2, `宝珠が何度も現れる ${n}`); }
   const gain = (odd) => { const f = start(odd).f; f.p[0].inv = f.p[1].inv = 0; f.hurt(f.p[1], 20, 0, 0); return f.p[0].ou; }; assert.ok(Math.abs(gain("ougi") / gain("dai") - 3) < 0.01, "奥義が3倍の早さでたまる");
+});
+// 進化: 材料を n 枚まで、かたよらないように重ねる
+const stack = (k, n) => { const c = {}; let q = 0; while (q < n) for (const x of COMBO[k].need) if (q < n && (c[x] || 0) < CARDS[x].max) { c[x] = (c[x] || 0) + 1; q++; } return c; };
+test("魂撃ち: 進化は29種。材料を合わせて4枚で決まり、どれも自分だけの技が出る", () => {
+  assert.deepEqual(Object.keys(EVO).sort(), Object.keys(COMBO).sort()); assert.equal(new Set(Object.values(EVO).map((e) => e[0])).size, 29); assert.ok(Object.values(EVO).every((e) => e.length === 2 && e[0].length <= 5 && e[1].length <= 14));
+  const ev = (k) => (o) => o.ev[k] > 0, look = (n) => (o) => o.look.has(n), SIGN = { arashi: look(1), nage: look(2), hanabi: ev("bloom"), bourei: look(3), yomeiri: look(1), tatsu: (o) => o.far > 5, oni: look(4), hyou: ev("chill"), shinsoku: ev("rend"), kagami: look(5), umi: (o) => o.trail, kiri: (o) => o.creep > 0.5, hara: (o) => o.thrown, raiko: ev("bolt"), jiware: ev("lava"), hyakki: (o) => o.big, michi: (o) => o.kid, onibi: (o) => o.pool[1] > 1, issei: look(10), mayu: (o) => o.pool[2] > 0, tsubame: look(7), tsumuji: look(6), fubuki: (o) => o.leaves > 4, kaza: ev("gale"), kogara: ev("chill"), hiashi: (o) => o.wide, niou: look(8), hyouzuke: ev("ice"), fushi: look(11) };
+  for (const k in EVO) {
+    const cls = COMBO[k].need.map((q) => CARDS[q].cls).find(Boolean) || "gun", go = (n) => { const c = stack(k, n), o = { ev: {}, look: new Set(), pool: [0, 0, 0], leaves: 0, far: 0, creep: 0 }, f = new Field({ w: 11, h: 13, who: [{ cls, cards: c }, { cls: "gun", cards: {} }], spots: [[3, 6], [k === "kaza" || k === "tatsu" ? 5.2 : 6.6, 6]], rnd: dice(5), hearts: false, tough: 2 }), [p, q] = f.p, still = ["tatsu", "fubuki", "kaza", "hyou"].includes(k); let seen = null;
+      for (let t = 0; t < 30 * 9; t++) { for (const x of f.p) { x.hp = x.max; x.alive = true; } p.a = still ? null : Math.sin(t / 11) > 0 ? 0.4 : 2.8; if (still) { p.cd = 1e9; p.x = 3; q.x = k === "kaza" ? 5.2 : 5; q.y = 6; } if (t % 70 === 20 && !still) f.rush(0); if (k === "fushi" && t === 40) f.hurt(p, 9999, 1, 0); if (["mayu", "niou"].includes(k) && t % 50 === 10) f.hurt(p, 5, 1, 0); f.step(1 / 30);
+        for (const e of f.ev) { o.ev[e[0]] = (o.ev[e[0]] || 0) + 1; if (e[0] === "hit" && e[1] === 1 && still) o.far++; } f.ev = []; for (const b of f.b) if (b.by === 0 && b.ev) o.look.add(b.ev); o.leaves = Math.max(o.leaves, f.b.filter((b) => b.by === 0 && b.fea).length); for (const c of f.pools) if (c.by === 0) { o.pool[c.kind] = Math.max(o.pool[c.kind], f.pools.filter((x) => x.kind === c.kind).length); if (c.kind === 1 && c.r >= 0.8) o.wide = true; if (c.kind === 1 && c.r === 0.72) o.trail = true; } if (f.mines.some((m) => m.t < 0.05 && Math.hypot(m.x - q.x, m.y - q.y) < 2.8 && Math.hypot(m.x - p.x, m.y - p.y) > 2)) o.thrown = true; if (f.men.some((m) => m.big)) o.big = true; if (f.men.some((m) => m.kid)) o.kid = true;
+        const z = f.pools.find((c) => c.kind === 0); if (z) { if (seen?.c === z) o.creep = Math.max(o.creep, Math.hypot(z.x - seen.x, z.y - seen.y)); else seen = { c: z, x: z.x, y: z.y }; } assert.ok(f.b.length <= 140 && f.pools.length <= 90 && [...f.b, ...f.men, ...f.pools].every((x) => Number.isFinite(x.x + x.y)), k); } o.evo = evos(c); return o; };
+    const n = full(k), up = go(n), low = go(n - 1); assert.ok(up.evo.includes(k), k); assert.ok(!low.evo.includes(k), `${k} まだ`); assert.ok(SIGN[k](up), `${EVO[k][0]} の技が出ない`); assert.ok(!SIGN[k](low), `${EVO[k][0]} 進化の前から出ている`);
+  }
+  assert.equal(stats("gun", stack("fushi", full("fushi"))).mi, stats("gun", { mi: 1 }).mi + 1, "鳳凰は2度");
+});
+test("魂撃ち: 反応。凍った敵は火と爆発で砕け、毒の敵は火で引火し、床の火は風で広がる。だれの技でも同じ", () => {
+  const make = (team) => { const f = new Field({ w: 11, h: 13, who: Array.from({ length: 4 }, () => ({ cls: "gun", cards: {} })), spots: [[2, 2], [2, 10], [6, 6], [6.9, 6]], rnd: dice(4), hearts: false, team }); f.p.forEach((p) => (p.cd = 1e9)); return f; }, count = (f, k) => f.ev.filter((e) => e[0] === k).length;
+  { const f = make([0, 0, 1, 1]), [a, b, q] = f.p; q.ice = 0.8; f.touch(q, 1, a, 0, 1, 0); assert.equal(count(f, "crack"), 0, "ふつうの弾では砕けない"); const hp = q.hp; f.touch(q, 1, b, 0, 1, 2); assert.equal(count(f, "crack"), 1); assert.ok(hp - q.hp > 7); assert.equal(q.ice, 0); f.touch(q, 1, b, 0, 1, 2); assert.equal(count(f, "crack"), 1, "続けては起きない"); }
+  { const f = make([0, 0, 1, 1]), [a, , q, z] = f.p; q.po = 8; const hp = z.hp; f.touch(q, 1, a, 0, 1, 1); assert.equal(count(f, "flare"), 1); assert.ok(z.hp < hp, "となりにも燃え移る"); assert.equal(q.po, 0); assert.equal(f.p[1].hp, f.p[1].max); }
+  { const f = make([0, 0, 1, 1]), [a, b] = f.p; f.fire(4, 4, 0.5, 3, a); f.fire(4, 9, 0.5, 3, f.p[2]); f.blast(4, 4.4, 1.5, 1, b, 1, 2, "gale"); f.blast(4, 9, 1.5, 1, b, 1, 2, "gale"); assert.ok(f.pools[0].r > 0.8 && f.pools[0].t > 3.9, "味方の火が広がる"); assert.equal(f.pools[1].r, 0.5, "敵の火はそのまま"); const r = f.pools[0].r; f.blast(4, 4, 1.5, 1, b, 1, 2, "gale"); assert.equal(f.pools[0].r, r, "広がるのは1回"); }
+});
+test("魂撃ち: 3枚のうち1枚は今の力の続き。引き直しは1戦に1回で、並びが変わる", () => {
+  const next = (c, cls) => new Set(Object.keys(COMBO).filter((k) => { const n = COMBO[k].need.reduce((a, q) => a + (c[q] || 0), 0); return n && n < full(k) && COMBO[k].need.every((q) => !CARDS[q].cls || CARDS[q].cls === cls); }).flatMap((k) => COMBO[k].need.filter((q) => (c[q] || 0) < CARDS[q].max)));
+  for (const cls of KIND) for (let s = 0; s < 12; s++) { const g = new Tama({ seats: [{}, {}], seed: s + 3 }); g.cls = [cls, "gun"]; const L = pool(cls); g.c = [{ [L[s % L.length]]: 1, [L[(s * 5 + 2) % L.length]]: 1 }, {}]; const N = next(g.c[0], cls); for (let n = 0; n < 25; n++) { const o = g.deal(0); assert.equal(o.length, 3); if (N.size) assert.ok(o.some((k) => N.has(k)), `${cls} ${JSON.stringify(g.c[0])} ${o}`); } }
+  const g = new Tama({ seats: [{}, {}], seed: 8 }); g.cls = ["gun", "kama"]; g.setup(); g.f.kills[0] = 1; g.ph = "end"; g.t = 0; g.tick(1 / 30); assert.equal(g.ph, "pick"); assert.deepEqual(g.u.map((u) => u.picks), [1, 2]); assert.equal(g.frame(0).redo, 1); const was = [...g.u[0].offer]; g.input(0, { t: "redo" }); assert.ok(g.u[0].offer.every((k) => !was.includes(k))); const now = [...g.u[0].offer]; g.input(0, { t: "redo" }); assert.deepEqual(g.u[0].offer, now, "2回目は効かない"); assert.equal(g.u[1].redo, 1, "ほかの人の分は減らない"); g.input(0, { t: "pick", n: 0 }); assert.equal(g.u[0].picks, 0); g.input(0, { t: "redo" }); assert.equal(g.u[0].offer.length, 0);
+  g.u[1].offer = g.feast(1); const gold = [...g.u[1].offer]; g.input(1, { t: "redo" }); assert.ok(g.u[1].offer.every((k) => !gold.includes(k)) && g.u[1].offer.some((k) => k[0] === "*"), "金の夜は合体技のまま引き直す");
+});
+test("魂撃ち: だれかがあと1点なら最終決戦。全員の奥義が満ちて始まる", () => {
+  const at = (sc, goal, team) => { const g = new Tama({ seats: sc.map(() => ({})), seed: 5, goal, ...(team ? { duo: 1 } : {}) }); g.cls = sc.map((_, i) => KIND[i]); g.n = 3; g.sc = sc; g.setup(); return g; };
+  assert.deepEqual(at([6, 2], 7).f.p.map((p) => p.ou), [1, 1]); assert.equal(at([6, 2], 7).round().last, 1); assert.ok(at([5, 2], 7).f.p.every((p) => p.ou < 1)); assert.equal(at([5, 2], 7).round().last, 0);
 });

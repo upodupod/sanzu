@@ -2,7 +2,7 @@
 import { KAGE } from "../public/shared.js";
 import { DRAG, VMAX } from "../public/hajiki-core.js";
 import { DIR, H, START, TRAPS, W, fits, jump, route, stride } from "../public/wana-core.js";
-import { CLASS, COMBO, R, ring, shut, sees, vents } from "../public/tama-core.js";
+import { CARDS, CLASS, COMBO, R, combos, evos, full, ring, shut, sees, sum, vents } from "../public/tama-core.js";
 const { N } = KAGE, A = N * N;
 
 export const kage = {
@@ -143,7 +143,7 @@ export const tama = {
     this.seats.forEach((seat, i) => {
       if (!seat.cpu) return; const u = this.u[i], b = (u.b ||= { w: 0, flip: 0, side: 1, ...CPU[seat.wit ?? 1], wait: 0.7 + this.r() * 1.6 });
       if (this.ph === "class") { if (!this.cls[i] && (b.wait -= dt) <= 0) { const K = Object.keys(CLASS), F = K.filter((k) => !this.cls.includes(k)), L = F.length ? F : K; this.input(i, { t: "cls", c: L[Math.floor(this.r() * L.length)], k: Math.floor(Math.random() * 4), g: (seat.wit ?? 1) * 2 + Math.floor(Math.random() * 2) }); } return; }
-      if (this.ph === "pick" && u.picks > 0) { if (b.n !== this.n * 9 + u.picks) { b.n = this.n * 9 + u.picks; b.wait = 0.8 + this.r() * 1.8; } if ((b.wait -= dt) <= 0) { const c = this.c[i], w = u.offer.map((k) => k[0] === "*" ? 3 + this.r() + COMBO[k.slice(1)].need.filter((q) => c[q]).length * 0.4 : this.r() * 1.6 + (c[k] ? 0.25 : 0) + (Object.values(COMBO).some((q) => q.need.includes(k) && !c[k] && q.need.some((o) => o !== k && c[o])) ? 0.5 + (b.wise || 0) : 0)); this.input(i, { t: "pick", n: w.indexOf(Math.max(...w)) }); } }
+      if (this.ph === "pick" && u.picks > 0) { if (b.n !== this.n * 9 + u.picks) { b.n = this.n * 9 + u.picks; b.wait = 0.8 + this.r() * 1.8; } if ((b.wait -= dt) <= 0) { const c = this.c[i], w = u.offer.map((k) => { const L = k[0] === "*" ? COMBO[k.slice(1)].need : [k], d = { ...c }; for (const q of L) d[q] = Math.min(CARDS[q].max, (d[q] || 0) + 1); const up = (f) => f(d).length - f(c).length, on = combos(c).some((q) => sum(q, c) < full(q) && COMBO[q].need.includes(k)); return (L.length > 1 ? 1.2 : 0) + this.r() * 1.6 + (up(combos) > 0 ? 0.6 : 0) + (up(evos) > 0 ? 1.6 : 0) + (on ? 0.45 : 0) + (up(combos) + up(evos) > 0 || on ? b.wise || 0 : 0); }); this.input(i, { t: "pick", n: w.indexOf(Math.max(...w)) }); } }
       const p = this.f.p[i], ks = this.f.kills[i]; if (b.kn !== this.n) { b.kn = this.n; b.ks = 0; } if (ks > b.ks) { b.ks = ks; if (this.r() < 0.4) this.input(i, { t: "yell" }); } if (this.ph !== "fight" || !p.alive) return; if ((b.w -= dt) <= 0) { b.w = b.slow * (1 + this.r() * 0.66); if (this.r() < b.lazy) p.a = null; else this.think(p, b); }
     });
   },
