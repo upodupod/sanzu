@@ -10,3 +10,7 @@ test("画面のファイル: 取りこむ名前が、相手のファイルに必
   const out = (s) => new Set([...s.matchAll(/(?:^|[;}] )export (?:async )?(?:const|let|class|function)\*? ([\w$]+)(.*)$/gm)].flatMap(([, n, rest]) => [n, ...[...rest.matchAll(/, ([\w$]+) = /g)].map((m) => m[1])]).concat([...s.matchAll(/(?:^|[;}] )export \{([^}]*)\}/gm)].flatMap((m) => m[1].split(",").map((x) => x.trim().split(" as ").pop()))));
   let n = 0; for (const f of FILES) for (const [, L, from] of read(f).matchAll(/^import \{([^}]*)\} from "\.\/([\w-]+\.js)"/gm)) { const has = out(read(from)); for (const x of L.split(",").map((q) => q.trim().split(" as ")[0]).filter(Boolean)) { assert.ok(has.has(x), `${f} が ${from} の ${x} を探している`); n++; } } assert.ok(n > 100);
 });
+
+test("画面のファイル: 指2本で拡大する書き方が残っていない", () => {
+  const css = readFileSync(new URL("style.css", DIR), "utf8"), app = read("app.js"); assert.ok(!/touch-action:(manipulation|auto)/.test(css)); assert.match(css, /html,body\{touch-action:pan-x pan-y/); for (const t of ["gesturestart", "touchmove"]) assert.ok(app.includes(`"${t}"`), t);
+});

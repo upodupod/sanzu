@@ -172,6 +172,13 @@ $("invite").onclick = async () => {
   setTimeout(() => (b.textContent = "仲間を呼ぶ"), 2500);
 };
 addEventListener("pointerdown", () => snd.wake(), { passive: true });
+// 両手の親指で遊ぶので、指2本で画面を拡大させない。iPhoneは viewport の拡大禁止を無視するため、触った時点で止める
+// もう拡大している時だけは止めない。つまんで元に戻せるように
+const eye = window.visualViewport, big = () => eye?.scale > 1.01, hold = { passive: false }, nope = (e) => { if (e.cancelable) e.preventDefault(); }, field = (e) => e.target.closest?.("#play") && !e.target.closest("#pick,#tray");
+for (const t of ["gesturestart", "gesturechange", "dblclick"]) document.addEventListener(t, (e) => { if (!big()) nope(e); }, hold);
+document.addEventListener("touchstart", (e) => { if (e.touches.length > 1 && !big() && field(e)) nope(e); }, hold);
+document.addEventListener("touchmove", (e) => { if (e.touches.length > 1 ? !big() : field(e)) nope(e); }, hold);
+eye?.addEventListener("resize", () => document.documentElement.classList.toggle("big", big()));
 for (const k of ["play", "doku"]) $(k).addEventListener("contextmenu", (e) => e.preventDefault()); // 長押しで端末のメニューを出さない
 document.addEventListener("visibilitychange", () => { if (!document.hidden && inGame()) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); });
 if (/^(localhost|127\.)/.test(location.hostname)) { window.__mods = mods; window.__room = () => { room = { ...room, seat: 0, cast: [{ name: "あかり" }, { name: "亡者・壱" }, { name: "さくらこ" }, { name: "ゆうと" }] }; screen = "play"; }; }
