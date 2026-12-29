@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Kenka } from "../src/kenka.js";
 import { kenka as brain, think, WIT } from "../src/kenka-brain.js";
 import { rng } from "../src/rng.js";
-import { Bout, CARDS, GOAL, HAND, KI, KIMAX, LEADER, MOON, RELIC, SHORT, TAME, THIN, ULT, axis, deck, fit, fresh, gain, gloss, mock, num, ops, suits, tally, tell } from "../public/kenka-core.js";
+import { Bout, CARDS, GOAL, HAND, KI, KIMAX, LEADER, MOON, RELIC, SHORT, TAME, THIN, ULT, axis, deck, fit, fresh, gain, gloss, mock, num, ops, say, suits, tally, tell } from "../public/kenka-core.js";
 const PLACE = ["sai", "torii", "kama", "yoi", "enma"];
 const ALL = Object.keys(LEADER), DT = 1 / Kenka.fps;
 function play(seed, { cls = [], goal = GOAL, cpu = [true, true], max = 1800, each } = {}) {
@@ -44,7 +44,7 @@ test("喧嘩札: 札も護符も全部使え、どれにも説明がある", () 
   for (const c of Object.values(CARDS)) for (const up of ["", "+"]) for (const o of ["kiru", "mamoru", "tame"]) { const d = bout(c.cls === "-" ? "oni" : c.cls, "oni", undefined, 3); d.sd[0].st = 2; d.sd[0].ar = 4; d.sd[0].nx = 3; d.sd[1].po = 1; const h = hit(d, c.id + up, o); assert.ok(d.sd.every((x) => ["hp", "ki", "st", "po", "ar", "nx", "ren"].every((k) => Number.isInteger(x[k]) && (k === "hp" || x[k] >= 0))), `${c.name} 対 ${o}`); assert.ok(d.sd[0].ki <= KIMAX && h[0].n >= 0); }
   for (const c of Object.values(CARDS)) { const q = { id: c.id, up: 0 }, u = { id: c.id, up: 1 }; assert.ok(tell(q).every((s) => s && !/undefined|NaN/.test(s)), c.name); assert.ok(c.ops.every(([k]) => SHORT[k]), c.name); assert.equal(gloss(q).some((s) => /undefined/.test(s)), false); assert.ok(num(u) > num(q) || tell(u).join() !== tell(q).join(), `${c.name}も、鍛えて強くなる`); if (c.t === "c") assert.equal(c.n + c.cost, 0, "黄に数も値段もない"); }
   for (const id in RELIC) { const d = bout("oni", "kumo", [[id], []], 2), r = rng(5); for (let n = 0; n < 14 && d.over < 0; n++) d.clash([0, 1].map((i) => { const L = d.sd[i].hand.filter((c) => d.can(i, c.u)); return L.length ? L[Math.floor(r() * L.length)].u : "tame"; })); assert.ok(d.sd.every((x) => Number.isFinite(x.hp + x.ki + x.ar)), id); assert.ok(RELIC[id][0] && RELIC[id][1]); }
-  for (const id of ALL) { const q = LEADER[id]; assert.ok(q.name && q.trait && q.line && q.way && q.hp.length === 2, id); const d = bout(id, "oni", undefined, 4); assert.equal(d.can(0, "ult"), false); d.sd[0].ult = ULT; assert.ok(d.can(0, "ult")); d.clash(["ult", "tame"]); assert.equal(d.sd[0].ult, 0); }
+  for (const id of ALL) { const q = LEADER[id]; assert.ok(q.name && q.trait && q.line && q.way && q.hp.length === 2, id); const d = bout(id, "oni", undefined, 4); assert.equal(d.can(0, "ult"), false); d.sd[0].ult = ULT; assert.ok(d.can(0, "ult")); assert.ok(d.what(0, "ult").ops.map(say).every((s) => s && !/undefined|NaN/.test(s)), "奥義の説明"); assert.ok(d.what(0, "tame").ops.map(say).every(Boolean)); d.clash(["ult", "tame"]); assert.equal(d.sd[0].ult, 0); }
 });
 
 test("喧嘩札: 護符は書いてある通りに効く", () => {
