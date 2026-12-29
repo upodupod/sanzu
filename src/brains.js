@@ -140,7 +140,7 @@ export const tama = {
     else if (cls === "ten") { if (scare) f.rush(p.i); else if (T.dash <= 0 && d > 3 && d < 5.2 && this.r() < 0.3) { p.a = to; f.rush(p.i); } } // 相手の足もとに降りる
     else if (d < 6.5 && this.r() < 0.35) f.rush(p.i);
   },
-  drive(dt) {
+  drive(dt) { if (this.ph === "side") return;
     this.seats.forEach((seat, i) => {
       if (!seat.cpu) return; const u = this.u[i], b = (u.b ||= { w: 0, flip: 0, side: 1, ...CPU[seat.wit ?? 1], wait: 0.7 + this.r() * 1.6 });
       if (this.ph === "class") { if (!this.cls[i] && (b.wait -= dt) <= 0) { const K = Object.keys(CLASS), F = K.filter((k) => !this.cls.includes(k)), L = F.length ? F : K; this.input(i, { t: "cls", c: L[Math.floor(this.r() * L.length)], k: Math.floor(Math.random() * 4), g: (seat.wit ?? 1) * 2 + Math.floor(Math.random() * 2) }); } return; }

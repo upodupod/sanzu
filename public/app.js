@@ -105,17 +105,17 @@ function render() {
   show("lobby"); $("roomCode").textContent = code;
   const n = room.players.length;
   $("seats").replaceChildren(...["L", "J", "R", "V"].map((k, i) => {
-    const li = document.createElement("li"), p = room.players[i]; li.style.setProperty("--c", n === 4 && pick === "tama" && room.duo ? (i === room.you ? C.L : (i ^ room.you) === room.duo ? "#46f08c" : i === [0, 1, 2, 3].find((j) => j !== room.you && (j ^ room.you) !== room.duo) ? C.R : "#ff9d1f") : C[k]); li.className = p ? (i === room.you && n > 1 ? "on me" : "on") : ""; const small = (t) => Object.assign(document.createElement("small"), { textContent: t });
+    const li = document.createElement("li"), p = room.players[i]; li.style.setProperty("--c", C[k]); li.className = p ? (i === room.you && n > 1 ? "on me" : "on") : ""; const small = (t) => Object.assign(document.createElement("small"), { textContent: t });
     if (p && !p.cpu) li.append(p.name, ...(p.wins ? [small(`${p.wins}勝`)] : [])); else { const b = Object.assign(document.createElement("button"), { type: "button", textContent: p ? p.name : "CPUを" }); if (!p) b.append(document.createElement("wbr"), "入れる"); b.onclick = () => { snd.wake(); snd.tick(); send({ t: "cpu", on: !p, n: i }); }; if (p) b.append(small("外す")); li.append(b); } return li;
   }));
   const q = GAMES.find((q) => q.id === pick), people = room.players.filter((p) => !p.cpu).length;
   $("games").replaceChildren(...GAMES.map((q, k) => {
     const b = document.createElement("button"), add = (t, s) => b.append(Object.assign(document.createElement(t), { textContent: s })); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", q.id === pick);
     if (k < 2) { b.className = "big"; b.append(cover(q.id, 176, 116)); } add("b", q.name); if (q.max) add("i", `${q.max}人用`); b.onclick = () => { if (pick !== q.id) { snd.wake(); snd.card(); } pick = q.id; render(); }; return b;
-  }), Object.assign(document.createElement("p"), { textContent: q.desc })); const goal = room.goals[pick]; $("opts").hidden = !goal; $("stage").hidden = $("size").hidden = pick !== "tama"; $("team").hidden = pick !== "tama"; $("duo").hidden = $("rise").hidden = pick !== "tama" || n !== 4 || !room.duo; $("wit").hidden = !["tama", "kenka"].includes(pick) || people === n; $("goalN").textContent = `${goal}${q.unit || "点"}`; $("less").disabled = goal <= 1; $("more").disabled = goal >= (q.top || 20);
+  }), Object.assign(document.createElement("p"), { textContent: q.desc })); const goal = room.goals[pick]; $("opts").hidden = !goal; $("stage").hidden = $("size").hidden = pick !== "tama"; $("team").hidden = pick !== "tama"; $("rise").hidden = pick !== "tama" || n !== 4 || !room.duo; $("wit").hidden = !["tama", "kenka"].includes(pick) || people === n; $("goalN").textContent = `${goal}${q.unit || "点"}`; $("less").disabled = goal <= 1; $("more").disabled = goal >= (q.top || 20);
   seg("stage", [["rand", "ランダム"], ...Object.entries(STAGES).map(([k, s]) => [k, s.name])], room.stage); seg("size", SIZES.map((s, k) => [k, s.name]), room.size); seg("wit", [[0, "弱い"], [1, "ふつう"], [2, "強い"]], room.wit);
-  // 2対2: 空席はCPUで埋まる。相棒を名前で選ぶ。だれの画面でも、自分の相棒が選ばれて見える(duo は先頭の人の相棒の席。席の番号どうしの排他的論理和で組が決まる)
-  seg("team", [[0, "個人戦"], [1, "2対2"]], room.duo ? 1 : 0, "duo"); seg("rise", [[1, "あり"], [0, "なし"]], room.rise); if (n === 4) seg("duo", room.players.flatMap((p, i) => (i === room.you ? [] : [[i ^ room.you, p.name]])), room.duo);
+  // 2対2: 空席はCPUで埋まる。組分けは「戦う」のあと、毎試合
+  seg("team", [[0, "個人戦"], [1, "2対2"]], room.duo ? 1 : 0, "duo"); seg("rise", [[1, "あり"], [0, "なし"]], room.rise);
   const over = q.max && people > q.max; $("start").disabled = n < 2 || over; $("start").textContent = over ? `${q.max}人まで遊べます` : n < 2 ? "友達を呼ぶか、CPUを入れる" : "戦う";
 }
 function seg(key, L, now, to = key) { $(key).replaceChildren(...L.map(([v, s]) => { const b = Object.assign(document.createElement("button"), { type: "button", textContent: s }); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", v === now); b.onclick = () => { snd.wake(); snd.tick(); if (v !== now) send({ t: "set", [to]: v }); }; return b; })); }

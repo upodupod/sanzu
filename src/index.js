@@ -71,7 +71,7 @@ export class Room extends DurableObject {
       return this.sync();
     }
     if (m.t === "set" && this.phase === "lobby") {
-      if (m.d && Object.hasOwn(GOALS, m.game)) this.set.goals[m.game] = Math.max(1, Math.min(GOALS[m.game][3], this.rules().goals[m.game] + (m.d > 0 ? 1 : -1))); if ([0, 1, 2].includes(m.size)) this.set.size = m.size; if ([0, 1, 2].includes(m.wit)) this.set.wit = m.wit; if ([0, 1].includes(m.rise)) this.set.rise = m.rise; if ([0, 1, 2, 3].includes(m.duo)) { this.set.duo = m.duo; this.fill(); } if (PLACES.includes(m.stage)) this.set.stage = m.stage;
+      if (m.d && Object.hasOwn(GOALS, m.game)) this.set.goals[m.game] = Math.max(1, Math.min(GOALS[m.game][3], this.rules().goals[m.game] + (m.d > 0 ? 1 : -1))); if ([0, 1, 2].includes(m.size)) this.set.size = m.size; if ([0, 1, 2].includes(m.wit)) this.set.wit = m.wit; if ([0, 1].includes(m.rise)) this.set.rise = m.rise; if ([0, 1].includes(m.duo)) { this.set.duo = m.duo; this.fill(); } if (PLACES.includes(m.stage)) this.set.stage = m.stage;
       return this.sync();
     }
     const seat = this.cast.indexOf(this.players[i]);
