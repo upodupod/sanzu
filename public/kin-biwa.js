@@ -2,7 +2,7 @@
 // 拍は時計だけで決まるので、スマホ側でも同じ拍を描ける。z.k: 数えた拍、z.n: 続けて合った数、z.H: 少し前にいた場所
 import { D, TAU, every, far, foe, lead, to } from "./kin-lib.js";
 // s.beat: 輪の間隔。s.tap: 叩く合図の間隔。輪がどれだけ速くなっても、合図は人の指で追える速さのまま(輪2つか3つに1回)
-export const beat = (t, s) => (t / s.tap) % 1, HITW = 0.2; // HITW: 合ったことにする秒のずれ
+export const beat = (t, s) => (t / s.tap) % 1, HITW = 0.2; // HITW: ボタンが金色の間。判定はさらに0.05秒長い(光が消える瞬間に押した分も合ったことに)
 const HAND = 0.66, MANY = 7; // MANY: おまけの輪は1人7本まで。あふれた分は次の輪の痛さに足す
 const RING = 3.3, ghosts = (F, f, live) => F.things.filter((q) => q.k === "ghost" && q.by === f.i && !q.dead && (live === undefined || !!q.live === live));
 export const biwa = {
@@ -34,7 +34,7 @@ export const biwa = {
   rung(F, w, f, o) { if (w.echo && !w.kid && f.s.koda) F.things.push({ k: "after", by: f.i, t: -0.18, x: o.x, y: o.y, q: 2.4, d: w.d * 0.4, kid: 1 }); },
   go: () => 0,
   rush(F, f, s) {
-    const now = Math.min(F.t, Math.max(F.t - 0.35, f.z.tap ?? F.t)), p = beat(now, s) * s.tap, off = Math.min(p, s.tap - p), own = s.sty; f.z.tap = undefined; const good = off < Math.min(HITW, s.tap * 0.3), z = f.z, d = own ? D(F, f, own === "midare" ? 0.75 : 1) : s.dmg; f.inv = Math.max(f.inv, 0.12);
+    const now = Math.min(F.t, Math.max(F.t - 0.35, f.z.tap ?? F.t)), p = beat(now, s) * s.tap, off = Math.min(p, s.tap - p), own = s.sty; f.z.tap = undefined; const good = off < Math.min(HITW, s.tap * 0.3) + 0.05, z = f.z, d = own ? D(F, f, own === "midare" ? 0.75 : 1) : s.dmg; f.inv = Math.max(f.inv, 0.12);
     if (good) { z.n = Math.min(6, z.n + 1); z.nt = F.t; const up = s.many ** 0.8 + (0.1 + 0.13 * s.nori) * Math.min(5, z.n - 1); F.say("pluck", f.i, 1, z.n); biwa.ring(F, f, f.x, f.y, s.far2 * 1.75, d * 1.5 * up, { push: 8, w: s.size * 1.25, look: 2 }); if (s.midare) for (let k = 0; k < Math.min(3, z.n); k++) F.things.push({ k: "after", by: f.i, t: -0.13 * (k + 1), x: f.x, y: f.y, q: s.far2 * 1.2, d: d * 0.35, me: 1 }); f.rest = Math.min(f.rest, s.tap * (own === "midare" ? 0.45 : 0.55)); }
     else { z.n = Math.max(0, z.n - 2); F.say("pluck", f.i, 0, 0); biwa.ring(F, f, f.x, f.y, 2.3, d * 0.55, { push: 6 }); }
   },

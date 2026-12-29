@@ -177,9 +177,9 @@ export class Field {
   say(k, ...a) { this.ev.push([k, ...a]); }
   // 床の火。d: 触れた時の傷
   fire(x, y, r, t, f, d = 5) { this.pools.push({ x, y, r, t, by: f.i, kind: 1, d }); if (this.pools.length > 90) this.pools.shift(); }
-  // 必殺ボタン。soon: 人の指。すき間が終わる直前に届いた分は、終わった瞬間に出す
+  // 必殺ボタン。soon: 人の指。すき間が終わる直前に届いた分は、終わった瞬間に出す(拍に合わせる芳一は別。あとから出ると、ずれる)
   rush(i, soon) {
-    const f = this.p[i], s = f.s, K = CLASS[s.cls]; if (!f.alive || f.ch < 1 || f.dash > 0) return false; if (f.lock > 0) { f.next = !!soon && f.lock < 0.25; return false; } f.lock = s.lock; f.next = false; f.ch--; if (f.rest <= 0) f.rest = s.rest; this.say("dash", i); f.ram = new Set();
+    const f = this.p[i], s = f.s, K = CLASS[s.cls]; if (!f.alive || f.ch < 1 || f.dash > 0) return false; if (f.lock > 0) { f.next = !!soon && s.cls !== "biwa" && f.lock < 0.25; return false; } f.lock = s.lock; f.next = false; f.ch--; if (f.rest <= 0) f.rest = s.rest; this.say("dash", i); f.ram = new Set();
     if (K.dash) { f.dash = K.dash[0] * (s.dlen || 1); f.da = f.a ?? f.f; for (let k = 0; k < (s.maki || 0); k++) this.shoot(f, f.x, f.y, (k / s.maki) * Math.PI * 2 + f.da, 0.75, s.yomeiri ? { life: 2, h: 3.4, u0: 0.22 } : { life: 1 }); }
     if (s.cls === "ten") this.fan(f);
     if (s.cls === "bomb") { const q = 2.3 * (1 + 0.32 * s.fuku); f.inv = Math.max(f.inv, 0.25); for (const b of this.b) if (!this.mate(b.by, i) && !firm(b) && far(b, f) < q + 0.3) { b.dead = true; this.say("pop", b.x, b.y, b.by); } this.blast(f.x, f.y, q, 22 * (1 + 0.4 * s.fuku), f, 13);
