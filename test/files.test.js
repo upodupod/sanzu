@@ -7,6 +7,6 @@ const DIR = new URL("../public/", import.meta.url), FILES = readdirSync(DIR).fil
 test("画面のファイル: どれも文法が正しい", () => { for (const f of FILES) execFileSync(process.execPath, ["--check", new URL(f, DIR).pathname], { stdio: "pipe" }); });
 
 test("画面のファイル: 取りこむ名前が、相手のファイルに必ずある", () => {
-  const out = (s) => new Set([...s.matchAll(/^export (?:async )?(?:const|let|class|function)\*? (\w+)(.*)$/gm)].flatMap(([, n, rest]) => [n, ...[...rest.matchAll(/, (\w+) = /g)].map((m) => m[1])]).concat([...s.matchAll(/^export \{([^}]*)\}/gm)].flatMap((m) => m[1].split(",").map((x) => x.trim().split(" as ").pop()))));
+  const out = (s) => new Set([...s.matchAll(/(?:^|[;}] )export (?:async )?(?:const|let|class|function)\*? ([\w$]+)(.*)$/gm)].flatMap(([, n, rest]) => [n, ...[...rest.matchAll(/, ([\w$]+) = /g)].map((m) => m[1])]).concat([...s.matchAll(/(?:^|[;}] )export \{([^}]*)\}/gm)].flatMap((m) => m[1].split(",").map((x) => x.trim().split(" as ").pop()))));
   let n = 0; for (const f of FILES) for (const [, L, from] of read(f).matchAll(/^import \{([^}]*)\} from "\.\/([\w-]+\.js)"/gm)) { const has = out(read(from)); for (const x of L.split(",").map((q) => q.trim().split(" as ")[0]).filter(Boolean)) { assert.ok(has.has(x), `${f} が ${from} の ${x} を探している`); n++; } } assert.ok(n > 100);
 });
