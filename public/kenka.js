@@ -25,9 +25,9 @@ export function kenka(io) {
   const col = (i) => SOUL[i ? 1 - me : me], leadOf = (i) => lead(r, i) || ROSTER[0], sfx = (...a) => snd.sfx(...a);
   // 1回目の決闘だけ、前の番に起きたことから次の一手をひとこと。同じことは1度しか言わない
   function why(d, h) {
-    if (r.n > 1 || d.turn < 3) return; const [a, b] = h || [], q = d.sd[0], big = hand.findIndex((c) => CARDS[c.id].t === "a" && CARDS[c.id].cost > 1 && q.ki >= CARDS[c.id].cost), foe = () => [W - 55 - d.sd[1].cols.length * 25, 109, 24], L = [
+    if (r.n > 1 || d.turn < 3) return; const [a, b] = h || [], q = d.sd[0], big = hand.findIndex((c) => CARDS[c.id].t === "a" && CARDS[c.id].cost > 1 && q.ki >= CARDS[c.id].cost), foe = () => [W / 2 + 89, L.foot() + 18, 26], say = [
       ["open", a && a.t === "c" && b.t === "a" && a.dmg > 5, "溜めの隙をつかれた。気の多い相手には青"], ["wall", a?.block, "防ぎきって気+1。大きな赤を狙え"], ["shut", b?.block, "赤を防がれた。守る相手には溜めろ"], ["lose", a && a.t === "a" && b.t === "a" && a.dmg > 0, "赤どうし。数の差だけ傷を受けた"],
-      ["big", big >= 0, "気が足りた。大きな赤を打て!", () => { const p = slot(hand.length, big); return [p.x, p.y, 52]; }], ["dry", !d.sd[1].ki, "相手の気0。大きな赤は来ない", foe], ["full", d.sd[1].ki > 3, "相手の気が多い。大きな赤に気をつけろ", foe]]; const x = L.find(([k, ok]) => ok && !tips[k]); if (x) { tips[x[0]] = 1; tips.why = { turn: d.turn, L: [x[2], x[3]] }; }
+      ["big", big >= 0, "気が足りた。大きな赤を打て!", () => { const p = slot(hand.length, big); return [p.x, p.y, 52]; }], ["dry", !d.sd[1].ki, "相手の気0。大きな赤は来ない", foe], ["full", d.sd[1].ki > 3, "相手の気が多い。大きな赤に気をつけろ", foe]]; const x = say.find(([k, ok]) => ok && !tips[k]); if (x) { tips[x[0]] = 1; tips.why = { turn: d.turn, L: [x[2], x[3]] }; }
   }
   // 場所。i: 0が自分、1が相手
   const L = { hand: () => H - 78, foot: () => H - 246, x: (i) => (i ? W * 0.765 : W * 0.235), size: () => clamp((H - 246 - 122) / 330, 0.55, 0.92), head: (i) => [L.x(i), L.foot() - 262 * L.size()], bub: (i) => [i ? W - 60 : 60, 136], mid: () => L.foot() - 96 };
@@ -111,7 +111,8 @@ export function kenka(io) {
   }
   const PLAIN = { a: "数の差が、そのまま傷", d: "この数まで防ぐ", c: "気をためる" };
   // 相手の色ごとの勝ち負け。3つ並べて見せる
-  function matchup(g, k, x, y, w) { const cw = (w - 8) / 3; VS[k].forEach(([c, s, good], n) => { const X = x + n * (cw + 4); slab(g, X, y, cw, 27, 5, INK); slab(g, X + 1, y + 1, cw - 2, 25, 5, good > 0 ? "#12492a" : good < 0 ? "#54121f" : "#3a2a30"); slab(g, X + 1, y + 1, 25, 25, 5, HUE[c]); text(g, KAN[c], X + 14, y + 20, 17, c === "c" ? INK : "#fff", { al: "center" }); text(g, s, X + 30, y + 19, 15, good > 0 ? "#7dff9a" : good < 0 ? "#ff8a96" : "#fff", { max: cw - 36 }); }); }
+  // 出したらどうなるか。相手の色ごとに。数字は相手がいま持っている枚数
+  function matchup(g, k, x, y, w) { const cw = (w - 8) / 3; VS[k].forEach(([c, s, good], n) => { const X = x + n * (cw + 4); slab(g, X, y, cw, 27, 5, INK); slab(g, X + 1, y + 1, cw - 2, 25, 5, good > 0 ? "#12492a" : good < 0 ? "#54121f" : "#3a2a30"); const m = d2(1).cols.filter((q) => q === c).length, sq = m ? 42 : 25; slab(g, X + 1, y + 1, sq, 25, 5, HUE[c]); text(g, KAN[c], X + 14, y + 20, 17, c === "c" ? INK : "#fff", { al: "center" }); if (m) text(g, `${m}`, X + 33, y + 20, 18, c === "c" ? INK : "#fff", { al: "center" }); text(g, s, X + sq + 5, y + 19, 15, good > 0 ? "#7dff9a" : good < 0 ? "#ff8a96" : "#fff", { max: cw - sq - 11 }); }); }
   function touch(k, X, Y) {
     if (!r) return; if (r.ph === "class") return sel?.touch(k, X, Y); if (!W) return; const x = X / S, y = Y / S; if (over) return; if (zoom) return zoomTouch(k, x, y);
     if (k === "down") { const c = cardAt(x, y); hold = c ? { c, x, y, t: 0 } : null; } else if (k !== "move" || (hold && Math.hypot(x - hold.x, y - hold.y) > 10)) hold = null;
@@ -144,7 +145,7 @@ export function kenka(io) {
   function lives(g, dt) { const d = D(), y = L.foot() + 4, h = 28; for (const i of [0, 1]) {
     const q = d.sd[i], s = shown[i], hp = r.ph === "land" ? s.hp : (s.hp = q.hp); s.ghost = s.ghost === undefined ? hp : s.ghost + (hp - s.ghost) * (1 - Math.exp(-dt * 3)); const loss = r.ph === "play" ? q.po : 0, bw = W / 2 - 12, sx = i ? -1 : 1, x0 = i ? W - 7 : 7, bar = (a, b, c) => { const u = x0 + sx * bw * a, v = x0 + sx * bw * b; g.beginPath(); g.moveTo(u + 4, y); g.lineTo(v + 4, y); g.lineTo(v - 4, y + h); g.lineTo(u - 4, y + h); g.fillStyle = c; g.fill(); }, k = clamp(hp / q.max);
     bar(-0.012, 1.012, "#fff"); bar(0, 1, "#3a1820"); bar(0, clamp(s.ghost / q.max), "#fff3b0"); bar(0, k, hp / q.max < 0.3 ? RED : i ? "#ff7a1f" : "#1fc45a"); if (loss) { g.globalAlpha = 0.55 + Math.sin(t * 9) * 0.35; bar(Math.max(0, k - loss / q.max), k, "#b7ff3c"); g.globalAlpha = 1; }
-    const tx = x0 + sx * 10; text(g, `${Math.max(0, Math.round(hp))}`, tx, y + 24.5, 28, "#fff", { al: i ? "right" : "left", rim: INK, w: 0.3 }); text(g, i ? "相手の命" : "自分の命", x0 + sx * (bw - 10), y + 20, 14, "#fff", { al: i ? "left" : "right", rim: INK, w: 0.3 }); } }
+    const tx = x0 + sx * 10; text(g, `${Math.max(0, Math.round(hp))}`, tx, y + 24.5, 28, "#fff", { al: i ? "right" : "left", rim: INK, w: 0.3 }); text(g, i ? "相手の命" : "自分の命", x0 + sx * (bw - 10), y + 20, 14, "#fff", { al: i ? "left" : "right", rim: INK, w: 0.3 }); if (i) { const X = x0 + sx * (bw - 84); star(g, X, y + 14, 13.5, 8, INK, 0.2, 0.7); star(g, X, y + 14, 11.5, 8, GOLD, 0.2, 0.7); text(g, `${d2(1).ki}`, X, y + 19.5, 15, INK, { al: "center" }); } } }
   const WORDS = { st: "力: 決闘の間ずっと、攻めの数に足される", ar: "鎧: 受ける傷を肩代わり。へった分はもどらない", po: "毒: 毎番、この数だけ命がへる。消えない", nx: "次の攻め: 次に出す赤へ1回だけ足される", ren: "連: 赤を続けた回数（5まで）。1回につき攻め+2。防ぎきられたら切れる", ult: "奥義: 相手はいつでも打てる" };
   function chips(g, i) { // 命の上に出る、いまの状態
     const q = d2(i), out = []; if (i && q.ult >= D().need[1]) out.push(["奥義あり", "ult", RED]); if (q.st) out.push([`力+${q.st}`, "st", "#a33d00"]); if (q.ar) out.push([`鎧${q.ar}`, "ar", "#3c4c80"]); if (q.nx) out.push([`次+${q.nx}`, "nx", "#0a6a52"]); if (r.cls[i] === "kitsune" && q.ren) out.push([`${q.ren}連`, "ren", "#a86a00"]); if (q.po) out.push([`毒${q.po}`, "po", "#4a7010"]);
