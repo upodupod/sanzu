@@ -1,23 +1,9 @@
-// どのゲームでも使う絵: 席の色、走り回る姿、飛び散る粒
-import { chibi, dummy } from "./chibi.js";
+// どのゲームでも使う絵: 席の色と、飛び散る粒
 export const C = { L: "#28c8ff", R: "#ff3b2e", J: "#ffd21f", V: "#c86bff", A: "#ffffff" }, SOUL = [C.L, C.J, C.R, C.V];
 const INK = "#0b0507";
-const rgba = (h, a) => `rgba(${[1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join()},${a})`;
 
-export function flame(g, x, y, s, col, power, time) {
-  const w = Math.sin(time * 9 + x) * s * 0.12, h = s * (1.15 + power * 0.5);
-  const q = g.createRadialGradient(x, y, 0, x, y, s * (2 + power * 2)); q.addColorStop(0, rgba(col, 0.5 + power * 0.4)); q.addColorStop(1, rgba(col, 0));
-  g.fillStyle = q; g.fillRect(x - s * 4, y - s * 4, s * 8, s * 8);
-  g.fillStyle = col; g.beginPath(); g.moveTo(x + w, y - h); g.quadraticCurveTo(x + s * 0.95, y + s * 0.1, x, y + s * 0.72); g.quadraticCurveTo(x - s * 0.95, y + s * 0.1, x + w, y - h); g.fill();
-}
-
-// 席ごとのリーダー。リーダーを選ばないゲームでは、席の色でこの姿になる
-export const KIN = ["mukuro", "kitsune", "oni", "kumo"], kin = (col) => KIN[SOUL.indexOf(col)];
-// 走り回る姿。s は大きさ。席の色でなければ、わら人形
-export function spirit(g, x, y, s, col, time, { dx = 0, dy = 0, run = 0, ghost = 0, air = 0 } = {}) {
-  const id = kin(col), k = s * 0.6; g.save(); g.translate(x, y + s * 0.27); g.scale(k, k); if (id) chibi(g, id, { x: 0, y: 0, f: dx || dy ? Math.atan2(dy, dx) : 0.6, run, ghost, air, col, bare: 1 }, { x: 0, y: 0, w: time * (run ? 15 : 3.4) + x * 0.4, vx: dx * 4, vy: dy * 4, s: dx < -0.2 ? -1 : 1 }, time, 0); else dummy(g, 0, 0, 0, time); g.restore();
-}
-
+// 席ごとのリーダー
+export const KIN = ["mukuro", "kitsune", "oni", "kumo"];
 // 飛び散る紙きれと、筆の字。すべての動き回るゲームで使う
 export class Sparks {
   constructor() { this.a = []; this.w = []; this.shake = 0; }

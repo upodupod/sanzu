@@ -1,16 +1,9 @@
 import { DurableObject } from "cloudflare:workers";
-import { Kage } from "./kage.js";
-import { Hajiki } from "./hajiki.js";
-import { Wana } from "./wana.js";
-import { Kenka } from "./kenka.js";
-import { Doku } from "./doku.js";
 import { Tama } from "./tama.js";
-import * as others from "./brains.js";
-import { kenka } from "./kenka-brain.js";
+import * as brains from "./brains.js";
 import { STAGES } from "../public/tama-core.js";
 
-const MAX = 4, GAMES = { tama: Tama, hajiki: Hajiki, wana: Wana, kenka: Kenka, kage: Kage, doku: Doku }, GOALS = { tama: [7, 9, 11, 20], hajiki: [8, 8, 10, 20], wana: [10, 10, 12, 20], kenka: [3, 3, 3, 5] }, TAG = 15, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)];
-const brains = { ...others, kenka };
+const MAX = 4, GAMES = { tama: Tama }, GOALS = { tama: [7, 9, 11, 20] }, TAG = 15, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)];
 // GOALS: 何点先取か。[2人, 3人, 4人, 上限]。TAG: 魂撃ちの2対2
 const json = (o) => Response.json(o, { headers: { "cache-control": "no-store" } });
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];

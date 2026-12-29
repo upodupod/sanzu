@@ -1,5 +1,10 @@
-// あとから加わった8人の、名前と色とセリフ。ゲームをまたいで使う
+// 13人のリーダーの、名前と色とセリフ
 export const CAST = {
+  oni: { name: "羅刹", en: "RASETSU", kana: "らせつ", col: "#ff2e2e", yell: ["その程度か?", "もっと殴れ!", "ぬるいわ!", "次で潰す"] },
+  kitsune: { name: "玉藻", en: "TAMAMO", kana: "たまも", col: "#ff9a1f", yell: ["遅い遅い!", "燃えちゃえ", "まだやるの?", "化かしてあげる"] },
+  mukuro: { name: "骸", en: "MUKURO", kana: "むくろ", col: "#7fd6ff", yell: ["効かぬ", "墓は用意した", "骨身にしみたか", "ここは通さん"] },
+  kumo: { name: "絡新婦", en: "JOROGUMO", kana: "じょろうぐも", col: "#b7ff3c", yell: ["もう手遅れよ", "おいしそう", "逃げられないわ", "顔色が悪いね"] },
+  tengu: { name: "鞍馬", en: "KURAMA", kana: "くらま", col: "#19e0a8", yell: ["まだ、そよ風だ", "吹き飛べ!", "羽より軽いな", "嵐が来るぞ"] },
   tanu: { name: "隠神", en: "INUGAMI", kana: "いぬがみ", col: "#e8a868", yell: ["どれが本物だ?", "化かされたな", "葉っぱ1枚で十分", "ぽんぽこぽん!"] },
   hebi: { name: "清姫", en: "KIYOHIME", kana: "きよひめ", col: "#ff5c8a", yell: ["逃がさない", "うそつき!", "どこまでも追う", "灰になりなさい"] },
   kaji: { name: "だたら", en: "DATARA", kana: "だたら", col: "#ff7a1a", yell: ["どりゃあ!", "焼きが甘い!", "叩き直してやる", "鉄より硬いか?"] },

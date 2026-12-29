@@ -1,16 +1,10 @@
 import { cover } from "./cover.js";
 import { C, KIN, SOUL } from "./art.js";
 import { scene, dress, blot, stroke, halftone, INK, RED } from "./punk.js";
-import { faceNode, tempo } from "./leaders.js";
-import { Champion, poster } from "./arena.js";
+import { faceNode } from "./leaders.js";
+import { poster } from "./arena.js";
 import { GRADE, NEED, SKIN, again, log, look, mark, rec, wins, won } from "./skin.js";
-import { LEADER } from "./kenka-core.js";
 import * as snd from "./sound.js";
-import { kage } from "./kage.js";
-import { hajiki } from "./hajiki.js";
-import { wana } from "./wana.js";
-import { kenka } from "./kenka.js";
-import { doku } from "./doku.js";
 import { tama, SIZES, STAGES } from "./tama.js";
 import * as how from "./howto.js";
 
@@ -18,24 +12,19 @@ const $ = (id) => document.getElementById(id);
 const store = (s, k, v) => { try { return v === undefined ? s.getItem(k) : s.setItem(k, v); } catch { return null; } };
 const GAMES = [
   { id: "tama", el: "play", name: "魂撃ち", desc: "動き回って撃ち合う。1戦ごとに強くなる。" },
-  { id: "kenka", el: "play", name: "喧嘩札", max: 2, unit: "勝", top: 5, desc: "1枚ずつ同時に出してぶつけ合う。次の手を読め。" },
-  { id: "hajiki", el: "play", name: "奈落はじき", desc: "引っぱって飛ばし、相手を奈落へ突き落とす。" },
-  { id: "wana", el: "play", name: "罠の道", desc: "みんなで罠だらけにした道を走りぬける。" },
-  { id: "kage", el: "play", name: "影踏み", desc: "線で囲んで土地を奪い合う。100秒勝負。" },
-  { id: "doku", el: "doku", name: "毒杯", desc: "札で嘘をつき、見抜き合う。負けたら杯を飲む。" },
 ];
 
 let ws, code = null, room = { players: [], cast: [], you: 0, seat: -1, phase: "lobby" }, tries = 0, pick = "tama", screen = "", lock;
 const id = store(sessionStorage, "sanzu-id") || Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
 store(sessionStorage, "sanzu-id", id);
 const send = (o) => ws?.readyState === 1 && ws.send(JSON.stringify(o));
-const io = { send, room: () => room }, mods = { kage: kage(io), hajiki: hajiki(io), wana: wana(io), kenka: kenka(io), doku: doku(io), tama: tama(io) };
+const io = { send, room: () => room }, mods = { tama: tama(io) };
 let now = null; // 遊んでいるゲーム
 const inGame = () => screen && screen !== "home" && screen !== "lobby";
 
 function show(s) {
   if (screen === s) return; const from = screen; screen = s;
-  for (const k of ["home", "lobby", "play", "doku"]) $(k).hidden = k !== s;
+  for (const k of ["home", "lobby", "play"]) $(k).hidden = k !== s;
   const g = inGame(); if (!g) snd.music("menu"); $("bg").hidden = g; if (!g) $("result").hidden = true; if (!g) { mods[now]?.stop(); now = null; if (from !== "home" && from !== "lobby") requestAnimationFrame(draw); }
   if (g) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); else { lock?.release?.(); lock = null; }
 }
@@ -89,14 +78,12 @@ function veil(s, noQuit) { $("wait").hidden = !s; $("waitText").textContent = s;
 
 function on(m) {
   if (m.t === "room") { const was = room.paused; room = m; render(); if (was && !m.paused) mods[now]?.resume(); }
-  else if (m.t === "teach") { snd.ready(m.game === "doku" ? "duel" : m.game === "tama" || m.game === "kenka" ? "select" : "fight"); $("result").hidden = true; const old = store(localStorage, `sanzu-how-${m.game}`); if (old) send({ t: "ok" }); teach(m.game, old ? "wait" : "go"); }
+  else if (m.t === "teach") { snd.ready("select"); $("result").hidden = true; const old = store(localStorage, `sanzu-how-${m.game}`); if (old) send({ t: "ok" }); teach(m.game, old ? "wait" : "go"); }
   else if (m.t === "begin") { shutHow(); const q = GAMES.find((x) => x.id === m.game); if (now !== m.game) mods[now]?.stop(); now = pick = m.game; $("result").hidden = true; show(q.el); mods[now].begin(m); }
   else if (m.t === "s") mods[now]?.snap(m);
   else if (m.t === "over" && now) { mods[now].over(m); result(m); }
 }
-let inked = false; // 札の絵には筆文字が入るので、書体が届いたら1回だけ描き直す
 function render() {
-  if (!inked) { inked = true; Promise.all([document.fonts?.load("20px Fude", "天"), document.fonts?.load("20px Fude", "3")]).then(() => room && !$("lobby").hidden && render(), () => {}); }
   const gone = room.players.filter((p) => !p.on).map((p) => p.name);
   veil(room.paused && gone.length ? `${gone.join("と")}の接続が切れました\n戻るのを待っています` : "");
   if (room.phase !== "teach") shutHow();
@@ -111,8 +98,8 @@ function render() {
   const q = GAMES.find((q) => q.id === pick), people = room.players.filter((p) => !p.cpu).length;
   $("games").replaceChildren(...GAMES.map((q, k) => {
     const b = document.createElement("button"), add = (t, s) => b.append(Object.assign(document.createElement(t), { textContent: s })); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", q.id === pick);
-    if (k < 2) { b.className = "big"; b.append(cover(q.id, 176, 116)); } add("b", q.name); if (q.max) add("i", `${q.max}人用`); b.onclick = () => { if (pick !== q.id) { snd.wake(); snd.card(); } pick = q.id; render(); }; return b;
-  }), Object.assign(document.createElement("p"), { textContent: q.desc })); const goal = room.goals[pick]; $("opts").hidden = !goal; $("stage").hidden = $("size").hidden = pick !== "tama"; $("team").hidden = pick !== "tama"; $("rise").hidden = pick !== "tama" || n !== 4 || !room.duo; $("wit").hidden = !["tama", "kenka"].includes(pick) || people === n; $("goalN").textContent = `${goal}${q.unit || "点"}`; $("less").disabled = goal <= 1; $("more").disabled = goal >= (q.top || 20);
+    if (k < 2) { b.className = "big"; b.append(cover(q.id, GAMES.length > 1 ? 176 : 352, 116)); } add("b", q.name); if (q.max) add("i", `${q.max}人用`); b.onclick = () => { if (pick !== q.id) { snd.wake(); snd.card(); } pick = q.id; render(); }; return b;
+  }), Object.assign(document.createElement("p"), { textContent: q.desc })); const goal = room.goals[pick]; $("opts").hidden = !goal; $("stage").hidden = $("size").hidden = pick !== "tama"; $("team").hidden = pick !== "tama"; $("rise").hidden = pick !== "tama" || n !== 4 || !room.duo; $("wit").hidden = people === n; $("goalN").textContent = `${goal}${q.unit || "点"}`; $("less").disabled = goal <= 1; $("more").disabled = goal >= (q.top || 20);
   seg("stage", [["rand", "ランダム"], ...Object.entries(STAGES).map(([k, s]) => [k, s.name])], room.stage); seg("size", SIZES.map((s, k) => [k, s.name]), room.size); seg("wit", [[0, "弱い"], [1, "ふつう"], [2, "強い"]], room.wit);
   // 2対2: 空席はCPUで埋まる。組分けは「戦う」のあと、毎試合
   seg("team", [[0, "個人戦"], [1, "2対2"]], room.duo ? 1 : 0, "duo"); seg("rise", [[1, "あり"], [0, "なし"]], room.rise);
@@ -127,10 +114,7 @@ function teach(id, mode) { looking = mode; const q = GAMES.find((x) => x.id === 
 function shutHow(all) { if (looking === "look" && !all) return; looking = ""; how.close(); $("how").hidden = true; }
 $("howTo").onclick = () => teach(pick, "look");
 $("quit").onclick = () => send({ t: "lobby" });
-let end = null, champ = null, was = 0;
-// リーダーを選ばないゲームの勝利画面。席のリーダーが出てくる
-function hail(q) { champ = new Champion({ ...q, lead: { id: q.id, ...LEADER[q.id] } }); was = 0; $("champ").hidden = false; requestAnimationFrame(cheer); }
-function cheer(t) { const c = $("champ"); if (!champ || $("result").hidden) { champ = null; c.hidden = true; return; } requestAnimationFrame(cheer); const d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight, dt = Math.min(0.05, was ? (t - was) / 1000 : 0); was = t; tempo(dt); if (c.width !== Math.round(w * d) || c.height !== Math.round(h * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); } const g = c.getContext("2d"); g.setTransform(d, 0, 0, d, 0, 0); champ.draw(g, w, h, dt); }
+let end = null;
 // 勝って新しい色が使えるようになったら、結果の上で見せる
 function gain(k) { const d = $("gain"); d.hidden = !k; if (!k) return; d.replaceChildren(...Object.keys(SKIN).map((id) => faceNode(look(id, k), 52, 48, 0.72, SKIN[id][k].col)), Object.assign(document.createElement("b"), { textContent: "色違い 解放!" }), Object.assign(document.createElement("small"), { textContent: NEED[k + 1] ? `つぎまで あと${NEED[k + 1] - wins()}勝` : "全部そろった" })); snd.sfx("gold", { at: 1.1 }); }
 // 使ったリーダーの段位。棒がのび、上がったら昇格の印
@@ -139,7 +123,7 @@ function deed(L) {
   const u = el("u", ""); u.style.setProperty("--a", up || !hi ? 0 : (a.x - lo) / (hi - lo)); u.style.setProperty("--w", k); d.replaceChildren(el("b", GRADE[b.g][0]), u, el("small", hi ? `${GRADE[b.g + 1][0]}まで あと${Math.ceil((hi - b.x) / 3)}勝` : `${b.n}戦${b.w}勝`), ...(up ? [el("em", "昇格!")] : b.s > 1 ? [el("em", `${b.s}連勝`)] : [])); if (up) snd.sfx("gold", { at: 1.2 });
 }
 function result(m) {
-  const names = room.cast.map((p) => p.name), you = room.seat; end = { ...m, names }; const mod = mods[now], who = (i) => mod.who?.(m, i) || KIN[i], hue = (i) => (end.hue[i] = mod.hue?.(m, i, you) || SOUL[i]), mine = m.win === you || (!!m.team && m.team[m.win] === m.team[you]), pals = m.team && m.rank.filter((q) => m.team[q.i] === m.team[m.win]).map((q) => names[q.i]); end.hue = []; end.who = pals ? pals.join("と") : names[m.win]; if (!mod.who) hail({ id: KIN[m.win], name: names[m.win] }); $("result").hidden = false; $("result").style.setProperty("--c", hue(m.win));
+  const names = room.cast.map((p) => p.name), you = room.seat; end = { ...m, names }; const mod = mods[now], who = (i) => mod.who?.(m, i) || KIN[i], hue = (i) => (end.hue[i] = mod.hue?.(m, i, you) || SOUL[i]), mine = m.win === you || (!!m.team && m.team[m.win] === m.team[you]), pals = m.team && m.rank.filter((q) => m.team[q.i] === m.team[m.win]).map((q) => names[q.i]); end.hue = []; end.who = pals ? pals.join("と") : names[m.win]; $("result").hidden = false; $("result").style.setProperty("--c", hue(m.win));
   $("won").textContent = m.team ? `${mine ? "勝利" : "敗北"} ${m.sum[you]}対${m.sum[m.team.findIndex((t) => t !== m.team[you])]}` : mine ? "勝利" : `${names[m.win]}の勝ち`; setTimeout(() => snd.sfx(mine ? "v_win" : "v_lose"), 500);
   const st = m.stats || [], top = st.map(([, L]) => Math.max(...L)); $("places").replaceChildren(...m.rank.map(({ i, v, sub, title }) => { const li = document.createElement("li"); li.style.setProperty("--c", hue(i)); if (i === you) li.className = "me"; { const id = who(i); li.classList.add("led"); const f = faceNode(id, 58, 54, 0.62); f.className = "face"; li.append(f); } for (const [t, s] of [["span", names[i]], ["b", v], ["small", ""]]) li.append(Object.assign(document.createElement(t), { textContent: s })); if (title) li.children[1].replaceChildren(Object.assign(document.createElement("s"), { textContent: names[i] }), Object.assign(document.createElement("em"), { textContent: title })); [sub, names.length < 3 && room.cast[i]?.wins ? `通算${room.cast[i].wins}勝` : "", ...(names.length > 2 ? st.map(([k, L], n) => [`${k.replace("与えた", "").replace("最大の", "")}${L[i]}`, L[i] && L[i] === top[n]]) : [])].filter(Boolean).forEach((s, n) => { const [w, best] = [s].flat(); li.lastChild.append(n ? "　" : "", Object.assign(document.createElement("i"), { textContent: w, className: best ? "best" : "" })); }); return li; }));
   const old = again(m.tag); deed(mod.who ? (old ? [rec(who(you)), rec(who(you))] : log(who(you), mine)) : null); gain(mine ? won(m.tag) : (mark(m.tag), 0));
@@ -153,7 +137,7 @@ $("save").onclick = () => { const q = GAMES.find((x) => x.id === end.game); card
 function card(q) {
   const W = 1080, H = 1350, c = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = c.getContext("2d"), S = end.hue[end.win], mod = mods[q.id], fit = (s, x, y, max, px, col, al = "left", rim) => { g.textAlign = al; do g.font = `${px--}px Fude,sans-serif`; while (g.measureText(s).width > max); if (rim) { g.lineWidth = px * 0.2; g.lineJoin = "round"; g.strokeStyle = rim; g.strokeText(s, x, y); } g.fillStyle = col; g.fillText(s, x, y); };
   g.fillStyle = RED; g.fillRect(0, 0, W, H); g.save(); g.translate(0, 860); g.scale(1, -1); g.drawImage(halftone("#a10018", 13), 0, 0, W, 860); g.restore(); g.drawImage(blot(INK, 4), 40, -110, 1000, 1000); g.drawImage(stroke(INK, 5), -120, 690, 1320, 330);
-  if (q.id === "kage") { g.save(); g.translate(540, 390); g.rotate(-0.05); g.fillStyle = "#fff"; g.fillRect(-262, -262, 524, 524); mod.paint(g, -250, -250, 500); g.restore(); } else if (mod.paint) { const w = mod.wide ? W : 640; mod.paint(g, (W - w) / 2, mod.wide ? 0 : 190, w, end); } else poster(g, 0, 0, W, KIN[end.win]);
+  if (mod.paint) mod.paint(g, 0, 0, W, end); else poster(g, 0, 0, W, KIN[end.win]);
   g.save(); g.translate(0, 800); g.rotate(-0.04); fit(end.who, W / 2, 60, 940, 130, "#fff", "center", INK); g.restore(); fit("勝者", 72, 716, 200, 60, "#ffd21f", "left", INK);
   fit(q.name, 60, 120, 560, 92, "#fff", "left", INK); fit("三途", W - 60, 112, 300, 60, "#fff", "right", INK);
   g.fillStyle = INK; g.fillRect(0, 930, W, H - 930); const step = Math.min(150, 390 / end.rank.length); end.rank.forEach(({ i, v, sub, title }, n) => { const y = 950 + n * step, h = step - 14; sub = sub || ""; n = n && !(n === 1 && end.team); g.fillStyle = n ? "#2a191e" : "#fff"; g.beginPath(); g.moveTo(70, y); g.lineTo(W - 50, y + 5); g.lineTo(W - 72, y + h); g.lineTo(52, y + h - 4); g.fill(); g.fillStyle = end.hue[i]; g.fillRect(52, y, 20, h); const k = n ? "#fff" : INK; fit(end.names[i], 110, y + h * (sub && h > 80 ? 0.5 : 0.68), 560, h * 0.42, k); if (title) { const px = h * 0.27; g.font = `${h * 0.42}px Fude,sans-serif`; const x = 110 + Math.min(560, g.measureText(end.names[i]).width) + 24; g.font = `${px}px Fude,sans-serif`; const tw = g.measureText(title).width, ty = y + h * (sub && h > 80 ? 0.17 : 0.33); g.fillStyle = "#ffd21f"; g.beginPath(); g.moveTo(x + 12, ty); g.lineTo(x + tw + 44, ty); g.lineTo(x + tw + 32, ty + px * 1.36); g.lineTo(x, ty + px * 1.36); g.fill(); fit(title, x + 22, ty + px * 1.02, tw + 9, px, INK); } if (sub && h > 80) fit(sub, 110, y + h * 0.83, 600, h * 0.23, k); fit(v, W - 110, y + h * 0.7, 280, h * 0.52, n ? end.hue[i] : RED, "right"); });
@@ -179,7 +163,7 @@ for (const t of ["gesturestart", "gesturechange", "dblclick"]) document.addEvent
 document.addEventListener("touchstart", (e) => { if (e.touches.length > 1 && !big() && field(e)) nope(e); }, hold);
 document.addEventListener("touchmove", (e) => { if (e.touches.length > 1 ? !big() : field(e)) nope(e); }, hold);
 eye?.addEventListener("resize", () => document.documentElement.classList.toggle("big", big()));
-for (const k of ["play", "doku"]) $(k).addEventListener("contextmenu", (e) => e.preventDefault()); // 長押しで端末のメニューを出さない
+$("play").addEventListener("contextmenu", (e) => e.preventDefault()); // 長押しで端末のメニューを出さない
 document.addEventListener("visibilitychange", () => { if (!document.hidden && inGame()) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); });
 if (/^(localhost|127\.)/.test(location.hostname)) { window.__mods = mods; window.__room = () => { room = { ...room, seat: 0, cast: [{ name: "あかり" }, { name: "亡者・壱" }, { name: "さくらこ" }, { name: "ゆうと" }] }; screen = "play"; }; }
 mode(); show("home");

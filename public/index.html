@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0507">
-<meta name="description" content="撃つ、落とす、嵌める、殴る、騙す。1人でも4人でも、スマホで戦うゲーム。">
+<meta name="description" content="撃ち合って、育てて、奪い合う。1人でも4人でも、スマホで戦うゲーム。">
 <meta property="og:title" content="三途">
-<meta property="og:description" content="撃つ、落とす、嵌める、殴る、騙す。1人でも4人でも、スマホで戦うゲーム。">
+<meta property="og:description" content="撃ち合って、育てて、奪い合う。1人でも4人でも、スマホで戦うゲーム。">
 <title>三途</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0507'/%3E%3Cpath d='M9 8q6 8 0 12q-6-4 0-12' fill='%2328c8ff'/%3E%3Cpath d='M23 8q6 8 0 12q-6-4 0-12' fill='%23ff2e2e'/%3E%3Cpath d='M16 14q6 8 0 12q-6-4 0-12' fill='%23ffd21f'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/fude.woff2" as="font" type="font/woff2" crossorigin>
@@ -16,7 +16,7 @@
 <canvas id="bg" aria-hidden="true"></canvas>
 
 <main id="home" class="screen" hidden>
-  <header><h1>三途</h1><p>撃つ 落とす 嵌める 殴る 騙す</p><p>1人でも4人でも</p></header>
+  <header><h1>三途</h1><p>撃って 育てて 喰らい合う</p><p>1人でも4人でも</p></header>
   <form id="enter" autocomplete="off">
     <label>なまえ<input id="name" maxlength="8" placeholder="8文字まで" enterkeyhint="done"></label>
     <label id="codeRow" hidden>あいことば<input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4桁の数字"></label>
@@ -41,32 +41,15 @@
 </main>
 
 <main id="play" hidden>
-  <header><ol id="rank"></ol><strong id="clock"></strong></header>
   <canvas id="view"></canvas>
-  <section id="duel" hidden></section>
-  <div id="pads"><button id="yell" type="button" hidden>挑発</button><button id="ougi" type="button" hidden>奥義</button><button id="bomb" type="button"></button><div id="tray" hidden></div></div>
+  <div id="pads"><button id="yell" type="button" hidden>挑発</button><button id="ougi" type="button" hidden>奥義</button><button id="bomb" type="button"></button></div>
   <div id="stick" hidden><i></i></div>
-  <section id="pick" hidden></section>
-  <div id="say" class="veil" hidden></div>
 </main>
 
-<main id="doku" hidden>
-  <div id="foes"></div>
-  <section id="felt"><div id="dkSuit"></div><div id="pile"></div><p id="dkLog" aria-live="polite"></p></section>
-  <section id="mine">
-    <p id="dkTurn" aria-live="polite"></p><strong id="dkTime"></strong><q id="mySay" hidden></q>
-    <div id="hand"></div>
-    <div id="acts"><button class="main" id="lay" type="button"></button><button class="main" id="liar" type="button">嘘だ</button></div>
-    <div id="myCups" class="cups"></div><div id="says"></div>
-  </section>
-  <div id="act" class="veil even hit" hidden></div>
-</main>
-
-<canvas id="champ" aria-hidden="true" hidden></canvas>
 <section id="result" class="sheet" hidden>
   <h2 id="won"></h2><div id="gain" hidden></div><div id="deed" hidden></div><ol id="places"></ol><div id="vs"></div>
   <button class="main" id="again" type="button">もう一度 戦う</button>
-  <div class="row"><button class="sub" id="save" type="button">画像を残す</button><button class="sub" id="back" type="button">ほかのゲームにする</button></div>
+  <div class="row"><button class="sub" id="save" type="button">画像を残す</button><button class="sub" id="back" type="button">部屋に戻る</button></div>
 </section>
 <section id="how" hidden><h2 id="howName"></h2><ol></ol><button class="main" id="howOk" type="button"></button></section>
 <div id="wait" class="veil even" hidden><p id="waitText"></p><button class="sub" id="quit" type="button">待たずに部屋へ戻る</button></div>

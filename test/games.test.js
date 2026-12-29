@@ -1,11 +1,5 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { Kage } from "../src/kage.js";
-import { Hajiki } from "../src/hajiki.js";
-import { Doku } from "../src/doku.js";
-import * as HJ from "../public/hajiki-core.js";
-import { Wana } from "../src/wana.js";
-import * as WN from "../public/wana-core.js";
 import * as bots from "../src/brains.js";
 import { Tama } from "../src/tama.js";
 import { STYLE } from "../public/tama-style.js";
@@ -14,55 +8,18 @@ import { kind, pack, sub, unpack } from "../public/kin-net.js";
 import { FREE, beyond, GEM, ODD, SLOT, CARDS, CLASS, COMBO, EVO, STAGES, SIZES, Field, combos, evos, fogAt, full, gain, ripe, arts, base, tops, ring, stats, stride, vents } from "../public/tama-core.js";
 import { place, spots } from "../src/maps.js";
 import { honor } from "../src/honor.js";
-import { Kenka } from "../src/kenka.js";
 import { GRADE, NEED, SKIN, again, apart, dye, kin, log, look, mark, rec, zone } from "../public/skin.js";
 function play(G, seed, max, n = 3) { const g = Object.assign(new G({ seats: Array.from({ length: n }, () => ({ cpu: true })), seed }), bots[G.id]), dt = 1 / G.fps; let t = 0; const ev = {}; while (!g.over && t < max) { g.drive(dt); g.tick(dt); t += dt; for (let i = 0; i < n; i++) { const f = g.frame(i); if (i === 0) for (const e of f?.e || []) ev[e[0]] = (ev[e[0]] || 0) + 1; } } return { g, t, ev }; }
 const tally = (rs, n = 3) => [...Array(n).keys()].map((i) => rs.filter((r) => r.g.over?.win === i).length).join("/");
 const avg = (rs, f) => Math.round((rs.reduce((a, r) => a + (f(r) || 0), 0) / rs.length) * 10) / 10;
 
-test("影踏み: 自動対戦で最後まで進み、奪い合いが起きる", (t) => {
-  const rs = Array.from({ length: 16 }, (_, s) => play(Kage, s + 1, 110));
-  t.diagnostic(`勝ち${tally(rs)} 死亡${avg(rs, (r) => r.ev.die)} 囲み${avg(rs, (r) => r.ev.cap)} 1位${avg(rs, (r) => parseFloat(r.g.over.rank[0].v))}% 3位${avg(rs, (r) => parseFloat(r.g.over.rank[2].v))}%`);
-  assert.ok(rs.every((r) => r.g.over)); assert.ok(avg(rs, (r) => r.ev.die) >= 2); assert.ok(avg(rs, (r) => parseFloat(r.g.over.rank[0].v)) > 20);
-});
-test("影踏み: 囲むと中が自分の土地になり、線を踏まれると土地ごと奪われる", () => {
-  const g = new Kage({ seats: [{}, {}, {}], seed: 1 }), [a, b] = g.p; g.nextOrb = 999;
-  g.own.fill(0); g.tr.fill(0); for (const p of g.p) { p.alive = false; p.back = 99; }
-  const place = (p, x, y) => { Object.assign(p, { x, y, alive: true, out: false, path: [], safe: 0, cell: g.idx(x, y) }); for (let j = -2; j < 3; j++) for (let i = -2; i < 3; i++) g.own[g.idx(x + i, y + j)] = p.i + 1; };
-  place(a, 20, 20); const go = (p, ang, sec) => { p.ta = p.a = ang; for (let t = 0; t < sec; t += 1 / 30) g.tick(1 / 30); };
-  go(a, 0, 1); go(a, Math.PI / 2, 0.8); go(a, Math.PI, 1); go(a, -Math.PI / 2, 0.8);
-  assert.equal(a.alive, true); assert.equal(a.out, false); assert.ok(g.count()[1] > 100, `土地 ${g.count()[1]}`); assert.equal(g.own[g.idx(27, 25)], 1);
-  g.p.forEach((p) => (p.x = Math.min(p.x, 60))); place(b, 50, 60); const land = g.count()[1];
-  a.x = 20; a.y = 20; a.cell = g.idx(20, 20); go(a, -Math.PI / 2, 0.9); const mid = a.path[Math.floor(a.path.length / 2)]; assert.ok(a.out);
-  Object.assign(b, { x: (mid % 72) - 3, y: ((mid / 72) | 0) + 0.5 }); b.cell = g.idx(b.x, b.y); b.ta = b.a = 0; for (let n = 0; n < 12 && a.alive; n++) g.tick(1 / 30);
-  assert.equal(a.alive, false); assert.equal(b.kills, 1); assert.equal(g.count()[1], 0); assert.ok(g.count()[2] >= land);
-});
-test("毒杯: 決着がつき、手札と毒の位置が漏れない", (t) => {
-  const rs = Array.from({ length: 200 }, (_, s) => play(Doku, s + 1, 3000));
-  t.diagnostic(`勝ち${tally(rs)} 時間${avg(rs, (r) => r.t)}秒 嘘だ${avg(rs, (r) => r.ev.call)}回 飲む${avg(rs, (r) => r.ev.sip)}杯 嘘の割合${Math.round((rs.reduce((a, r) => a + r.g.p.reduce((x, p) => x + p.lies, 0), 0) / rs.reduce((a, r) => a + r.ev.lay, 0)) * 100)}%`);
-  assert.ok(rs.every((r) => r.g.over && r.ev.die === 2));
-  const g = new Doku({ seats: [{}, {}, {}], seed: 3 }); while (g.ph !== "play") g.tick(0.1);
-  const i = g.turn, o = (i + 1) % 3; g.input(o, { t: "lay", c: [0] }); assert.equal(g.p[o].hand.length, 5); g.input(i, { t: "call" }); assert.equal(g.ph, "play"); g.input(i, { t: "lay", c: [0, 1, 2, 3] }); assert.equal(g.p[i].hand.length, 5);
-  g.input(i, { t: "lay", c: [0, 0, 1] }); assert.equal(g.p[i].hand.length, 3); const v = JSON.stringify(g.view(o)); assert.ok(!v.includes("cards") && !v.includes('"lie"') && !v.includes("poison"));
-});
 test("2人でも4人でも決着がつく", (t) => {
-  for (const n of [2, 4]) for (const [G, max] of [[Kage, 110], [Doku, 3000], [Tama, 1200]]) { const rs = Array.from({ length: 12 }, (_, s) => play(G, s + 50, max, n)); assert.ok(rs.every((r) => r.g.over && r.g.over.rank.length === n)); t.diagnostic(`${n}人 ${G.id} 勝ち${tally(rs, n)} ${avg(rs, (r) => r.t)}秒`); }
+  for (const n of [2, 4]) for (const [G, max] of [[Tama, 1200]]) { const rs = Array.from({ length: 12 }, (_, s) => play(G, s + 50, max, n)); assert.ok(rs.every((r) => r.g.over && r.g.over.rank.length === n)); t.diagnostic(`${n}人 ${G.id} 勝ち${tally(rs, n)} ${avg(rs, (r) => r.t)}秒`); }
 });
 test("途中でいなくなった人は抜け、戻れば続けられる。放置しても止まらない", () => {
-  const k = new Kage({ seats: [{}, {}, {}], seed: 5 }); k.tick(1 / 30); k.seats[1].away = true; k.tick(1 / 30); assert.equal(k.p[1].alive, false); assert.ok(k.count()[2] > 0); k.seats[1].away = false; for (let n = 0; n < 40; n++) k.tick(1 / 30); assert.equal(k.p[1].alive, true);
-  const d = new Doku({ seats: [{}, {}, {}], seed: 5 }); for (let n = 0; n < 10 * 3600 && !d.over; n++) d.tick(0.1); assert.ok(d.over);
-});
-test("CPUだけが残ったら、見ている人を待たせずに決着する", () => {
-  const seats = () => [{}, { cpu: true }, { cpu: true }], run = (g, brain, max) => { Object.assign(g, brain); let t = 0; for (; !g.over && t < max; t += 1 / g.constructor.fps) { g.drive(1 / g.constructor.fps); g.tick(1 / g.constructor.fps); } return t; };
-  for (let s = 1; s <= 6; s++) {
-    const d = new Doku({ seats: seats(), seed: s }); d.p[0].alive = false; d.order.unshift(0); d.turn = 1; assert.ok(run(d, bots.doku, 400) < 200 && d.over, "毒杯");
-  }
+  const g = Object.assign(new Tama({ seats: [{}, { cpu: true }, { cpu: true }], seed: 5, goal: 2 }), bots.tama); g.seats[0].away = true; for (let n = 0; n < 30 * 1500 && !g.over; n++) { g.drive(1 / 30); g.tick(1 / 30); if (n === 900) g.seats[0].away = false; g.frame(0); } assert.ok(g.over);
 });
 const KIND = Object.keys(CLASS), dice = (s) => () => (s = (s * 16807) % 2147483647) / 2147483647;
-test("影踏み: 4人でも、囲んだ土地の数えまちがいや取りこぼしがない", () => {
-  const g = new Kage({ seats: [{}, {}, {}, {}], seed: 3 }); g.tick(1 / 30); const n = g.count(); assert.ok(n.slice(1).every((v) => v > 30)); assert.equal(n.reduce((a, b) => a + b), g.own.length); assert.equal(g.shot().p.length, 4);
-  for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) { const q = new Kage({ seats: [{}, {}, {}, {}], seed: 8 }), [x, y] = [q.p[a], q.p[b]]; for (const p of q.p) p.safe = 0; Object.assign(y, { x: x.x + 0.4, y: x.y }); y.cell = q.idx(y.x, y.y); q.tick(1 / 30); assert.ok(!y.alive || !x.alive, `${a}と${b}がぶつかる`); }
-});
 test("魂撃ち: 広さ・場所・人数を変えても決着し、席で偏らない", (t) => {
   const seat = [0, 0, 0, 0]; for (const n of [2, 3, 4]) for (const size of [0, 1, 2]) for (const stage of ["rand", ...Object.keys(STAGES)]) for (let s = 1; s <= 3; s++) {
     const g = Object.assign(new Tama({ seats: Array.from({ length: n }, () => ({ cpu: true })), seed: s * 97 + size * 7 + n, size, stage }), bots.tama), seen = new Set(); let k = 0; for (; k < 30 * 1200 && !g.over; k++) { g.drive(1 / 30); g.tick(1 / 30); if (g.stage) seen.add(g.stage); }
@@ -169,61 +126,12 @@ test("魂撃ち: 決めた点数で終わり、取れる力は後半ほど増え
   const g = new Tama({ seats: [{}, {}], seed: 9 }); g.cls = ["gun", "kama"]; g.setup(); g.c = g.cls.map((c) => { const o = ripe(Object.fromEntries(pool(c).map((k) => [k, CARDS[k].max])), g.menu[c].slice(0, 3)); for (const k in o) if (k[0] === "*") o[k] = 3; return o; }); g.ph = "end"; g.t = 0; g.tick(1 / 30); assert.equal(g.ph, "pick"); for (const u of g.u) assert.ok(u.offer.length === 3 && u.offer.every((k) => FREE.includes(k)));
   const k = g.u[0].offer[0]; g.input(0, { t: "pick", n: 0 }); assert.equal(g.c[0][k], CARDS[k].max + 1); g.input(1, { t: "redo" }); assert.equal(g.u[1].offer.length, 3, "引き直しても3枚"); for (let t = 0; t < 30 * 40 && g.ph === "pick"; t++) g.tick(1 / 30); assert.notEqual(g.ph, "pick"); assert.ok(FREE.some((q) => g.c[1][q] > CARDS[q].max));
 });
-// 奈落はじき: 決まった配置で1番だけ飛ばす
-const flick = (cards, spots, aims, sk = []) => { const f = new HJ.Field({ w: 9, h: 13, cards, spots, rnd: dice(7), skulls: 0 }); f.sk = sk.map(([x, y], n) => [n + 1, x, y]); aims.forEach((a, i) => (f.p[i].aim = a)); f.launch(); const ev = []; for (let n = 0; n < 2000 && f.step(1 / 120); n++); ev.push(...f.ev); return { f, ev, has: (k) => ev.some((e) => e[0] === k) }; };
-test("奈落はじき: 最後まで決着し、点と順位が合う", (t) => {
-  for (const n of [2, 3, 4]) { const rs = Array.from({ length: 5 }, (_, s) => play(Hajiki, s * 13 + n, 1500, n)); assert.ok(rs.every((r) => r.g.over && r.g.over.rank[0].i === r.g.over.win && r.g.sc[r.g.over.win] >= 5)); t.diagnostic(`${n}人 ${avg(rs, (r) => r.t)}秒 ${avg(rs, (r) => r.g.n)}戦 席${tally(rs, n)}`); }
-});
-test("奈落はじき: 矢印の先で止まり、当てると飛び、落ちると落とした人の点になる", () => {
-  for (const p of [0.3, 0.6, 0.85]) { const { f } = flick([{}, {}], [[4.5, 11], [1, 6]], [{ a: -Math.PI / 2, p }, null]); assert.ok(Math.abs(11 - f.p[0].y - HJ.reach(p, HJ.stats({}))) < 0.2, `${p} ${11 - f.p[0].y}`); }
-  const { f, ev } = flick([{}, {}], [[4.5, 6], [7, 6]], [{ a: 0, p: 1 }, null]); assert.equal(f.p[1].alive, false); assert.deepEqual([f.p[0].kills, f.p[1].by], [1, 0]); assert.ok(ev.some((e) => e[0] === "fall" && e[1] === 1 && e[2] === 0));
-  const g = Object.assign(new Hajiki({ seats: [{}, {}, {}], seed: 4, goal: 9 })); g.king = 1; g.f.p[1].alive = false; g.f.p[1].by = 0; g.f.p[0].kills = 1; g.f.p[2].alive = false; g.f.p[2].by = -1; g.close(); assert.deepEqual(g.sc, [3, 0, 0], "賞金首2点＋生き残り1点");
-});
-test("奈落はじき: 力はどれも効き、合体技もすべて起きる", () => {
-  const two = [[2, 6], [5, 6]], go = [{ a: 0, p: 0.8 }, null], base = flick([{}, {}], two, go), sk = [[3, 6], [3.4, 6.5], [3.6, 5.6]], P = (r, i = 1) => r.f.p[i];
-  assert.ok(HJ.reach(0.8, HJ.stats({ haya: 1 })) > HJ.reach(0.8, HJ.stats({})) * 1.2); assert.ok(P(flick([{ omo: 1 }, {}], two, go)).x > P(base).x + 0.2); assert.ok(flick([{ baku: 1 }, {}], two, go).has("blast")); assert.ok(flick([{ bun: 1 }, {}], two, go).has("poof")); assert.ok(flick([{ kori: 1 }, {}], two, go).f.ice.some((v) => v));
-  assert.ok(P(flick([{ hiki: 1 }, {}], [[2, 6], [6, 8]], [{ a: 0, p: 0.6 }, null])).y < 7.7); const d = flick([{ doka: 1 }, {}], two, go, sk); assert.ok(d.ev.filter((e) => e[0] === "blast").length === 3); assert.ok(flick([{ kabe: 1 }, {}], two, [{ a: Math.PI, p: 1 }, null]).f.p[0].alive); assert.ok(!flick([{}, {}], two, [{ a: Math.PI, p: 1 }, null]).f.p[0].alive);
-  assert.ok(flick([{ tsugi: 1 }, {}, {}], [[2, 6], [4, 6], [4, 3]], [{ a: 0, p: 0.7 }, null, null]).ev.filter((e) => e[0] === "go").length > 1); assert.ok(flick([{ ana: 1 }, {}], [[3, 6], [5, 6]], [{ a: 0, p: 1 }, null]).has("cell"));
-  const push = (c) => flick([{}, c], two, go).f; assert.ok(push({ toge: 1 }).p[0].x < P(base, 0).x - 0.3); assert.ok(push({ iwa: 1 }).p[1].x < P(base).x - 1); assert.ok(flick([{ futo: 1 }, {}], two, go, sk).f.p[0].r > flick([{}, {}], two, go, sk).f.p[0].r + 0.05); assert.ok(flick([{ tama: 1 }, {}], two, go).has("scat"));
-  const m = flick([{ mi: 1 }, {}], two, [{ a: Math.PI, p: 1 }, null]).f; assert.ok(m.p[0].back); m.settle(); assert.ok(m.p[0].alive && !m.p[0].back && m.on(m.p[0].x, m.p[0].y));
-  for (const [k, c] of Object.entries(HJ.COMBO)) assert.equal(HJ.stats(Object.fromEntries(c.need.map((q) => [q, 1])))[k], 1, c.name); for (const c of Object.values(HJ.COMBO)) for (const q of c.need) assert.ok(HJ.CARDS[q], q);
-});
-test("奈落はじき: 放置しても、抜けても止まらない", () => {
-  const g = new Hajiki({ seats: [{}, {}, {}], seed: 5 }); for (let n = 0; n < 30 * 2400 && !g.over; n++) g.tick(1 / 30); assert.ok(g.over || g.n > 3); const h = new Hajiki({ seats: [{}, {}, {}], seed: 6 }); h.seats[1].away = true; for (let n = 0; n < 30 * 5; n++) h.tick(1 / 30); assert.equal(h.f.p[1].alive, false);
-});
-// 罠の道: 平らな道に罠を並べて、右へ走らせる
-const trail = ({ cards = [{}, {}], spots, traps = [], holes = [], T = 3, go, hop, king = -1 }) => { const base = new Uint8Array(WN.W * WN.H).fill(1); for (const [x, y] of holes) base[y * WN.W + x] = 0; const st = cards.map(WN.stats), w = new WN.World(base, traps.map((t, id) => ({ d: 0, ph: 0, id, ...t })), st), f = new WN.Race(w, st, spots, king); const ev = []; for (let n = 0; n < T * 120; n++) { f.p.forEach((p, i) => { p.a = go?.[i] === undefined ? 0 : go[i]; if (hop?.[i]?.(p, f)) f.hop(i); }); f.step(1 / 120); ev.push(...f.ev); f.ev = []; } return { f, ev, has: (k) => ev.some((e) => e[0] === k), dead: (i) => ev.find((e) => e[0] === "die" && e[1] === i) }; };
-test("罠の道: 最後まで決着し、点と順位が合う", (t) => {
-  for (const n of [2, 3, 4]) { const rs = Array.from({ length: 5 }, (_, s) => play(Wana, s * 17 + n, 1500, n)); assert.ok(rs.every((r) => r.g.over && r.g.over.rank[0].i === r.g.over.win && r.g.sc[r.g.over.win] >= 5)); t.diagnostic(`${n}人 ${avg(rs, (r) => r.t)}秒 ${avg(rs, (r) => r.g.n)}戦 席${tally(rs, n)}`); }
-});
-test("罠の道: 道はいつも出口まで続き、罠でふさげない", () => {
-  for (let s = 1; s < 60; s++) { const r = dice(s), base = WN.path(r), w = new WN.World(base, [], [WN.stats({ dekai: 3 })]), open = () => WN.route(w.fl).slice(WN.START * WN.W).some((v) => v >= 0); assert.ok(open(), `道${s}`); const L = []; for (let n = 0; n < 200 && L.length < 20; n++) { const t = { k: "ana", x: Math.floor(r() * WN.W), y: Math.floor(r() * WN.H), d: Math.floor(r() * 4), by: 0, ph: 0, id: n }; if (!WN.fits(w, t.k, t.x, t.y, t.d)) continue; L.push(t); w.set([...L]); assert.ok(open(), `道${s} 穴${L.length}`); } }
-  const w = new WN.World(new Uint8Array(WN.W * WN.H).fill(1), [], [WN.stats({})]); for (const [x, y] of [[-1, 5], [3, 0], [3, WN.START], [3, WN.START - 1], [WN.W, 4]]) assert.ok(!WN.fits(w, "ha", x, y, 0)); assert.ok(WN.fits(w, "ha", 3, 5, 0));
-});
-test("罠の道: どの罠も効き、倒した人の点になる", () => {
-  const S = [[0.5, 6.5], [0.5, 13]], stay = [0, null]; for (const [k, d] of [["ha", 0], ["noko", 0], ["ya", 3], ["hi", 0], ["iwa", 3], ["tama", 0], ["ana", 1], ["kuzu", 0]]) { let hit = 0; for (let ph = 0; ph < 1; ph += 0.05) { const r = trail({ spots: S, traps: [{ k, x: 5, y: 6, d, by: 1, ph }], go: stay, T: 4 }), e = r.dead(0); if (e) { hit++; assert.equal(e[2], 1); assert.equal(r.f.gain[1], 1); } } assert.ok(hit > 0, k); }
-  const x = (k, c = {}) => trail({ cards: [c, {}], spots: S, traps: k ? [{ k, x: 3, y: 6, d: 1, by: 1 }] : [], go: stay, T: 2 }).f.p[0]; assert.ok(x("te").x < x().x - 0.8, "手"); assert.ok(x("kaze").x > x().x + 1, "風"); const ice = trail({ spots: S, traps: [{ k: "kori", x: 3, y: 6, by: 1 }], go: [0, null], T: 1, hop: [(p) => ((p.a = p.x > 3 ? Math.PI : 0), false)] }); assert.ok(ice.f.p[0].x > 0);
-  const k2 = trail({ spots: S, traps: [{ k: "ha", x: 5, y: 6, by: 1 }], go: stay, king: 0 }); assert.equal(k2.f.gain[1], 2, "賞金首"); const own = trail({ spots: S, traps: [{ k: "ha", x: 5, y: 6, by: 0 }], go: stay }); assert.ok(own.dead(0)); assert.deepEqual(own.f.gain, [0, 0], "自分の罠は点にならない");
-  const goal = trail({ spots: [[3, 1.6], [6, 2.4]], go: [-Math.PI / 2, -Math.PI / 2] }); assert.deepEqual(goal.f.gain, [2, 1], "1着2点、着けば1点");
-});
-test("罠の道: 力はどれも効き、合体技もすべて起きる", () => {
-  const S = [[0.5, 6.5], [0.5, 13]], stay = [0, null], gap = (n) => Array.from({ length: n * WN.H }, (_, q) => [3 + (q % n), Math.floor(q / n)]), jump = (p) => (p.x > 2.7 && p.x < 3 && p.air <= 0) || (p.x > 4.2 && p.air > 0.05 && p.hop > 0), far = (c, n) => trail({ cards: [c, {}], spots: S, holes: gap(n), go: stay, hop: [jump] }).f.p[0].on; assert.ok(far({}, 1) && !far({}, 3) && far({ nidan: 1 }, 3) && far({ haba: 1 }, 2));
-  const v = (c) => trail({ cards: [c, {}], spots: S, go: stay, T: 1 }).f.p[0].x; assert.ok(v({ hashi: 1 }) > v({}) + 0.3); const early = new WN.Race(new WN.World(new Uint8Array(WN.W * WN.H).fill(1), [], [WN.stats({ hayade: 1 }), WN.stats({})]), [WN.stats({ hayade: 1 }), WN.stats({})], S, -1, -1); early.p[0].a = early.p[1].a = 0; for (let n = 0; n < 119; n++) early.step(1 / 120); assert.ok(early.p[0].x > 1 && early.p[1].x === 0.5);
-  const ha = [{ k: "ha", x: 5, y: 6, by: 1 }], my = [{ k: "ha", x: 5, y: 6, by: 0 }], on = (c, traps) => trail({ cards: [c, {}], spots: S, traps, go: stay }); assert.ok(on({ mi: 1 }, ha).has("save")); assert.ok(on({ mi: 1, shi: 1 }, ha).has("blast")); assert.ok(!on({ kiku: 1 }, my).dead(0)); assert.ok(on({ shi: 1 }, ha).has("blast")); assert.ok(WN.stats({ chi: 1 }).r < WN.stats({}).r);
-  const chase = trail({ cards: [{ ashi: 1 }, {}], spots: [[2, 6.5], [0.5, 6.5]] }); assert.equal(chase.dead(1)?.[2], 0); assert.equal(chase.dead(1)?.[5], 3); const push = trail({ cards: [{ ushi: 1 }, {}], spots: [[1, 6.5], [3.8, 6.5]], go: [0, null], holes: gap(3).map(([x, y]) => [x + 2, y]), T: 1.2 }); assert.equal(push.dead(1)?.[2], 0, "突き落とすと1点"); assert.equal(push.f.gain[0], 1);
-  const w = (c) => new WN.World(new Uint8Array(WN.W * WN.H).fill(1), [], [WN.stats(c)]), t = { k: "ha", x: 5, y: 6, d: 0, by: 0, ph: 0 }; assert.ok(w({ dekai: 1 }).shapes(t, 0)[0].x2 > w({}).shapes(t, 0)[0].x2 + 0.4); assert.notEqual(w({ hayai: 1 }).shapes(t, 1)[0].x2, w({}).shapes(t, 1)[0].x2); assert.equal(w({ dekai: 1, hayai: 1 }).shapes(t, 0).length, 4); assert.equal(on({}, ha).f.grow.length, 0); assert.equal(trail({ cards: [{}, { fue: 1 }], spots: S, traps: ha, go: stay }).f.grow.length, 1); assert.equal(trail({ cards: [{}, { fue: 1, dekai: 1 }], spots: S, traps: ha, go: stay }).f.grow.length, 3);
-  const g = new Wana({ seats: [{}, {}, {}], seed: 3 }); g.c[1] = { futa: 1 }; g.plan(); assert.deepEqual(g.u.map((u) => u.left), [1, 2, 1]); for (const c of Object.values(WN.COMBO)) for (const q of c.need) assert.ok(WN.CARDS[q], q); for (const [k, c] of Object.entries(WN.COMBO)) assert.equal(WN.stats(Object.fromEntries(c.need.map((q) => [q, 1])))[k], 1, c.name);
-});
-test("罠の道: 罠は走る直前まで本人にしか見えず、放置しても抜けても止まらない", () => {
-  const g = new Wana({ seats: [{}, {}, {}], seed: 5 }), k = g.u[0].hand[0]; let put; for (let x = 0; x < WN.W && !put; x++) for (let y = 1; y < WN.START - 1 && !put; y++) if (WN.fits(g.w, k, x, y, 0)) put = [x, y]; g.input(0, { t: "trap", n: 0, x: put[0], y: put[1], d: 0 }); g.tick(1 / 30); const a = g.frame(0), b = g.frame(1); assert.equal(a.mine.length, 1); assert.equal(b.mine.length, 0); assert.ok(!JSON.stringify(b.r?.traps || []).includes(k)); g.input(0, { t: "trap", n: 0, x: 0, y: 0, d: 0 }); assert.equal(g.new.length, 1, "1つしか置けない"); g.input(1, { t: "trap", n: 9, x: "a", y: null }); g.input(1, { t: "mv", a: "x" }); g.input(1, { t: "jump" });
-  for (let n = 0; n < 30 * 1500 && !g.over && g.n < 5; n++) g.tick(1 / 30); assert.ok(g.over || g.n >= 5); const h = new Wana({ seats: [{}, {}, {}], seed: 6 }); h.seats[1].away = true; for (let n = 0; n < 30 * 40; n++) h.tick(1 / 30); assert.equal(h.f?.p[1].on ?? false, false); g.traps = []; for (let n = 0; n < 60; n++) g.add({ k: "ya", x: n % WN.W, y: 2 + (n % 9), d: 0, by: 0 }, 3); assert.ok(g.traps.length <= 26);
-});
 test("リーダーの色違い: どの色も絵の色を置きかえ、目や輪郭は変えず、同じ姿は並ばない", () => {
   for (const id in SKIN) { assert.equal(SKIN[id].length, NEED.length); assert.equal(new Set(SKIN[id].map((s) => s.name)).size, 4); assert.equal(dye(id), null, "もとの色は、置きかえなし"); for (let k = 1; k < 4; k++) { const f = dye(look(id, k)); assert.match(SKIN[id][k].col, /^#[0-9a-f]{6}$/); assert.equal(f("#0c0508", true), "#0c0508", "輪郭"); assert.equal(f("#fff"), "#fff", "目や歯"); assert.equal(kin(look(id, k)), id); } }
   assert.equal(zone("#e3122b"), "red"); assert.equal(zone("#ffa51f"), "orange"); assert.equal(zone("#5fc9ff"), "cyan"); assert.equal(zone("#b7ff3c"), "lime"); assert.equal(zone("#4a2170"), "purple"); assert.equal(zone("#10263a", true), "navy"); assert.equal(zone("#fff", true), "fur"); assert.match(dye("oni:1")("rgba(227,18,43,.5)"), /^rgba\(\d+,\d+,\d+,0?\.5\)$/);
   assert.deepEqual(apart(["oni", "oni", "oni", "kumo"], [2, 2, 3, 2]), [2, 3, 0, 2]); assert.deepEqual(apart(["oni", null], [0, 3]), [0, 0]);
-  const g = new Tama({ seats: [{}, {}], seed: 4 }), h = new Kenka({ seats: [{}, {}], seed: 4 }); for (const k of ["1", 9, -1, 1.5, null, "__proto__"]) { g.input(0, { t: "cls", c: "gun", k }); h.input(0, { t: "cls", c: "oni", k }); assert.equal(g.skin[0], 0); assert.equal(h.pl[0].skin, 0); }
-  for (const i of [0, 1]) { g.input(i, { t: "cls", c: "gun", k: 2 }); h.input(i, { t: "cls", c: "oni", k: 2 }); } for (let k = 0; k < 60; k++) { g.tick(1 / 30); h.tick(1 / 10); } assert.deepEqual(g.round().skin, [2, 3]); assert.deepEqual(h.frame(1).r.skin, [3, 2], "自分が先");
+  const g = new Tama({ seats: [{}, {}], seed: 4 }); for (const k of ["1", 9, -1, 1.5, null, "__proto__"]) { g.input(0, { t: "cls", c: "gun", k }); assert.equal(g.skin[0], 0); }
+  for (const i of [0, 1]) { g.input(i, { t: "cls", c: "gun", k: 2 }); } for (let k = 0; k < 60; k++) { g.tick(1 / 30); } assert.deepEqual(g.round().skin, [2, 3]);
 });
 test("魂撃ち 2対2: 味方には当たらず、点は合計、倒れた味方は1戦に1回だけ助けられる", (t) => {
   const four = (cls, o = {}) => { const f = new Field({ who: [cls, "gun", cls, "gun"].map((c, i) => ({ cls: c, cards: o.cards?.[i] || {} })), spots: [[4, 6], [5, 6], [9, 2], [9, 10]], team: [0, 0, 1, 1], hearts: false, rnd: dice(4) }); for (const p of f.p) p.cd = 1e9; return f; };
@@ -250,7 +158,7 @@ test("リーダーの段位: 勝ち3・負け1でたまり、色違いも同じ�
   } finally { delete globalThis.localStorage; }
 });
 test("段位は見せるだけ。おかしな番号は 0 になる", () => {
-  for (const [G, c] of [[Tama, "gun"], [Kenka, "oni"]]) { const g = new G({ seats: [{}, {}], seed: 2, goal: 2 }); g.input(0, { t: "cls", c, g: 6 }); g.input(1, { t: "cls", c, g: "x" }); assert.deepEqual(G === Tama ? g.dan : g.pl.map((p) => p.dan), [6, 0]); g.input(0, { t: "cls", c, g: 99 }); assert.equal(G === Tama ? g.dan[0] : g.pl[0].dan, 0); }
+  const g = new Tama({ seats: [{}, {}], seed: 2, goal: 2 }), c = "gun"; g.input(0, { t: "cls", c, g: 6 }); g.input(1, { t: "cls", c, g: "x" }); assert.deepEqual(g.dan, [6, 0]); g.input(0, { t: "cls", c, g: 99 }); assert.equal(g.dan[0], 0);
 });
 test("魂撃ち: 新しい合体技が、書いてあるとおりに働く", () => {
   const rnd = dice(9), make = (cls, need, d = 3, foe = {}) => { const f = new Field({ who: [{ cls, cards: ripe(Object.fromEntries(need.map((k) => [k, 1]))) }, { cls: "gun", cards: foe }], spots: [[4, 6], [4 + d, 6]], rnd, hearts: false }); for (const p of f.p) p.cd = 1e9; return f; }, run = (f, s, each) => { for (let k = 0; k < s * 30; k++) { each?.(f); f.step(1 / 30); } };

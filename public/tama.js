@@ -3,8 +3,7 @@ import { GEM, HELP, ODD, ULT, SIZES, STAGES, CLASS, CARDS, COMBO, EVO, R, arts, 
 import { GOLD, Floor, crowd, paint, slash, swirl, halo, crown, hud, hud2, feed } from "./tama-art.js";
 import { LEAD } from "./chibi.js";
 import { GRADE, knows, learn, look, rec, wear } from "./skin.js";
-import { LEADER as OLD } from "./kenka-core.js";
-import { CAST } from "./cast.js";
+import { CAST as LEADER } from "./cast.js";
 import { KIN } from "./kin.js";
 import { kind, unpack } from "./kin-net.js";
 import { VOICE, hand, ring } from "./tama-kin-snd.js";
@@ -14,12 +13,11 @@ import { Select, Versus, Champion, seal, shout, speech, poster, cutin } from "./
 import { INK, RED, text, slab, frame, ease, pop, focus, negative } from "./punk.js";
 import { Demo, grown } from "./tama-demo.js";
 import { Evo } from "./tama-evo-art.js";
-import { $ } from "./pick.js";
 import { Grow } from "./tama-grow.js";
 import { Ahead, Smooth } from "./ahead.js";
 import { start, stop } from "./stage.js";
 import * as snd from "./sound.js";
-const LEADER = { ...OLD, ...CAST }, still = (r) => r?.ph === "pick" || r?.ph === "class" || r?.ph === "side";
+const $ = (id) => document.getElementById(id), still = (r) => r?.ph === "pick" || r?.ph === "class" || r?.ph === "side";
 export const ROSTER = Object.entries(CLASS).map(([c, q]) => ({ c, id: LEAD[c], name: q.name, en: LEADER[LEAD[c]].en, col: LEADER[LEAD[c]].col, role: q.role, one: q.text, text: `ボタンで「${q.act}」 ${q.note}\n奥義「${q.ult[0]}」 ${q.ult[1]}`, bars: q.bars.map((n, i) => [["射程", "威力", "動き"][i], n]) }));
 const raw = (c) => ROSTER.find((q) => q.c === c), idOf = (o, i) => look(LEAD[o.cls[i]], o.skin?.[i]), lead = (o, i) => wear(raw(o.cls[i]), idOf(o, i));
 

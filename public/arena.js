@@ -1,4 +1,4 @@
-// 対戦の節目の画面: リーダーを選ぶ、並んでにらみ合う、決着、勝者。魂撃ちと喧嘩札で共通
+// 対戦の節目の画面: リーダーを選ぶ、並んでにらみ合う、決着、勝者
 import { Fighter, brew, face } from "./leaders.js";
 import { SOUL } from "./art.js";
 import { GRADE, NEED, SKIN, look, put, rec, wear, wins, worn } from "./skin.js";
