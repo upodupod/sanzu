@@ -1,4 +1,5 @@
 // 河童。止まると水をため、ためた分だけ太い水流を撃つ。水たまりにもぐって、別の水たまりから出る
+// 水たまりの回復は、ほかの回復と同じ1戦ごとの上限(lick)から出す。ないと、もぐり続ける河童の傷が全部戻る
 // z.c: ため具合、z.f: 発射の直前(向きはもう決まっている)。水たまりは pools の kind 3(当たらない)、渦は kind 4
 import { D, R, TAU, every, fan, far, foe, hold, inside, lead, seg, strike, to, turn } from "./kin-lib.js";
 const LONG = 9, wet = (F, f) => F.pools.filter((c) => c.by === f.i && c.kind === 3 && c.t > 0.3);
@@ -22,7 +23,7 @@ export const kapa = {
   set: (n, fast, dai) => ({ cd: 0.56 * fast, dmg: 29 * 1.17 ** dai, size: 0.2 * 1.24 ** dai * (1 + 0.32 * n("futoi")), chg: 1.05 * fast * 0.78 ** n("hayat"), kabe: n("kabe"), eda: n("eda"), uruo: n("uruo"), shibu: n("shibu"), oshi: n("oshi"), futoi: n("futoi"), wild: n("kabe"), v: 8.5 }),
   init: () => ({ c: 0, r: 0 }),
   each(F, f, s, dt) {
-    const z = f.z, still = f.a === null, T = foe(F, f, LONG + 1), own = s.sty; if (s.uruo && wet(F, f).some((c) => far(c, f) < c.r + 0.3)) f.hp = Math.min(f.max, f.hp + f.max * 0.028 * dt);
+    const z = f.z, still = f.a === null, T = foe(F, f, LONG + 1), own = s.sty; if (s.uruo && wet(F, f).some((c) => far(c, f) < c.r + 0.3)) { const h = Math.min(f.lick, f.max * 0.028 * dt, f.max - f.hp); f.lick -= h; f.hp += h; }
     if (z.f) { if (f.ice > 0) z.f = null; else if ((z.f.t -= dt) <= 0) { const q = z.f; z.f = null; kapa.fire(F, f, s, q.a, q.c); if (s.bakufu && !q.n && q.c > 0.7) z.f = { a: q.a, c: 0.7, t: 0.16, n: 1 }; } }
     if (own === "tsurara" || own === "uzu" || own === "sumo" || own === "bakufu") { z.c = own === "bakufu" && still && T && f.ice <= 0 && f.dash <= 0 ? Math.min(1, z.c + dt / (0.42 * s.fast)) : 0; }
     else if (f.dash <= 0 && f.ice <= 0 && !z.f) { if (still && T) { z.c = Math.min(1.12, z.c + dt / s.chg); if (z.c >= 1.12) kapa.aim(F, f, 1, T); } else if (z.c > 0.22 && T) kapa.aim(F, f, Math.min(1, z.c), T); else z.c = 0; }
@@ -38,7 +39,7 @@ export const kapa = {
   // 指の向きにある水たまり。なければ3ます先
   rush(F, f, s) { const a = f.a ?? f.f, L = wet(F, f).filter((c) => far(c, f) > 1.6 && Math.cos(to(f, c) - a) > 0.35).sort((p, q) => far(q, f) - far(p, f)), [x, y] = L[0] ? [L[0].x, L[0].y] : F.open(f.x + Math.cos(a) * 3.4, f.y + Math.sin(a) * 3.4); f.z.to = [x, y]; f.z.c = 0; f.z.f = null; puddle(F, f, f.x, f.y); F.say("dive", f.x, f.y, f.i); },
   land(F, f, s) {
-    const [x, y] = F.open(...(f.z.to || [f.x, f.y])), own = s.sty === "nagare"; f.x = x; f.y = y; f.gt = 0.4; f.inv = Math.max(f.inv, 0.15); F.blast(x, y, 1.5 + 0.15 * s.shibu, own ? D(F, f, 0.62) : 17, f, 9, 2, "splash"); if (s.shibu) spray(F, f, 5 + 3 * s.shibu, own ? D(F, f, 0.16) : (5 + 2 * s.shibu)); puddle(F, f, x, y); if (s.sty !== "tsurara" && s.sty !== "uzu") f.z.c = 0.45;
+    const [x, y] = F.open(...(f.z.to || [f.x, f.y])), own = s.sty === "nagare"; f.x = x; f.y = y; f.gt = 0.4; f.inv = Math.max(f.inv, 0.15 * (s.dlen || 1)); F.blast(x, y, 1.5 + 0.15 * s.shibu, own ? D(F, f, 0.62) : 17, f, 9, 2, "splash"); if (s.shibu) spray(F, f, 5 + 3 * s.shibu, own ? D(F, f, 0.16) : (5 + 2 * s.shibu)); puddle(F, f, x, y); if (s.sty !== "tsurara" && s.sty !== "uzu") f.z.c = 0.45;
     if (s.nagare) { const T = F.near(f.i, x, y), a = T ? Math.atan2(T.y - y, T.x - x) : f.f, big = s.E.nagare ? 1.35 : 0.85; for (const w of s.E.nagare > 1 ? fan(3, 0.6) : [0]) for (let k = 1; k < 5; k++) { const X = x + Math.cos(a + w) * (0.6 + k * 1.2), Y = y + Math.sin(a + w) * (0.6 + k * 1.2); if (inside(F, X, Y)) F.late.push({ t: 0.05 + k * 0.09, x: X, y: Y, r: big, d: own ? D(F, f, 0.42) : (s.E.nagare ? 15 : 9) * F.pw ** (s.E.nagare ? 1 : 0), by: f.i, look: "splash", v: 6 }); } }
   },
   // 大津波: いちばん遠い端から、すき間が1つだけある大波
@@ -53,7 +54,7 @@ export const kapa = {
     bakufu: { k: [1.04, 0.58, 0.8], want: 5, set: (s) => { s.wild = 1; }, each: (F, f, s, e, dt) => { const z = f.z; if (z.c < 1) { z.on = 0; return; } const T = foe(F, f, LONG + 1); if (!T) return; const a = to(f, T); if (!z.on) z.la = a; z.la += Math.max(-1.15 * dt, Math.min(1.15 * dt, turn(a - z.la))); z.on = 0.12; f.aim = z.la; z.w = s.size * (s.E.bakufu > 1 ? 4.4 : 2.6); const [x, y] = end(F, f.x, f.y, z.la, LONG, 1); strike(F, f, (o) => seg(o, f.x, f.y, x, y) < R * 0.7 + z.w, D(F, f, 0.2), { key: "la", gap: 0.12, k: 0.15, push: 2.4 + s.oshi, from: { x: f.x - Math.cos(z.la) * 9, y: f.y - Math.sin(z.la) * 9 } }); } },
     tsurara: { k: [1.26, 1.24, 0.91], cd: 1.15, want: 4.4, solo: 1, go: (F, f, s, z) => { const T = foe(F, f, 8.5, 1); if (!T) return; const a = lead(F, f, T, 12); F.say("shot", f.i); for (const w of fan((3 + 2 * (s.eda > 0)) * (z ? 1.7 : 1) | 0, 0.13)) F.shoot(f, f.x, f.y, a + w, 1, { ev: 20, kind: 1, kid: 1, bo: 0, r: 0.2 * (s.size / 0.2), v: 12, life: 0.85, d: D(F, f, 0.2) }); return 1; } },
     uzu: { k: [0.54, 0.43, 0.64], cd: 2.5, want: 4.6, wild: 1, solo: 1, go: (F, f, s, z) => { const T = foe(F, f, 9); if (!T) return; const l = 0.4 * F.r(); f.aim = to(f, T); F.say("lob", f.i); whirl(F, f, ...hold(F, T.x + T.vx * l, T.y + T.vy * l), (z ? 2.7 : 1.75) * (s.size / 0.2) ** 0.4, 2.7, D(F, f, 0.21 * (1 + 0.2 * s.eda))); puddle(F, f, T.x, T.y); return 1; } },
-    nagare: { k: [0.29, 0.12, -1.2], want: 3.4, dash: 1, set: (s) => { s.ch++; s.rest *= 0.5; } },
+    nagare: { k: [0.52, 0.22, -0.4], want: 3.4, dash: 1, set: (s) => { s.ch++; s.rest *= 0.5; s.dlen = 0.6; } },
     sumo: { k: [1.75, 2.16, 1.2], cd: 0.62, want: 0.9, solo: 1, set: (s) => { s.spd *= 1.16; }, go: (F, f, s, z) => { const T = foe(F, f, 1.75, 1); if (!T || T.dash > 0) return; kapa.palm(F, f, T, D(F, f, 0.62), D(F, f, z ? 2 : 1), 11); f.kx = Math.cos(f.aim) * 5; f.ky = Math.sin(f.aim) * 5; return 1; } },
   },
   tick: {

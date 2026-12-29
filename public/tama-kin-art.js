@@ -136,7 +136,7 @@ export class Kin {
     const k = e[0]; if (k === "wave") { const [, x, y, q, by, v, back, w, look] = e; if (this.W.length > 44) this.W.shift(); this.W.push({ x, y, q, by, v, back, w, look, r: 0.2, c: cols[by] || "#fff" }); return true; }
     const f = FX[k]; if (!f) return false; if (this.L.length > 80) this.L.shift(); const o = f.at(e); this.L.push({ ...o, k, c: cols[o.by] || "#fff", t: 0, T: o.T || f.T, n: Math.random() * 6.28 }); return true;
   }
-  step(dt) { this.dt = dt; this.L = this.L.filter((e) => (e.t += dt) < e.T); for (const w of this.W) { w.r += w.v * dt; if ((w.v > 0 && w.r >= w.q) || (w.v < 0 && w.r <= 0.15)) { if (w.back-- > 0) w.v = -w.v; else w.out = (w.out || 0) + dt; } } this.W = this.W.filter((w) => !(w.out > 0.12)); }
+  step(dt) { this.dt = dt; this.L = this.L.filter((e) => (e.t += dt) < e.T); for (const w of this.W) { w.r += w.v * dt; if ((w.v > 0 && w.r >= w.q) || (w.v < 0 && w.r <= 0.15)) { if (w.back-- > 0) { w.v = -w.v; w.turn = 1; } else w.out = (w.out || 0) + dt; } } this.W = this.W.filter((w) => !(w.out > 0.12)); }
   fx(g, S, time, layer) { for (const e of this.L) { const f = FX[e.k][layer]; if (!f) continue; const p = e.i === undefined ? null : this.P.get(e.i); if (e.i !== undefined && !p) continue; g.save(); g.translate(e.fix || !p ? e.x : p.x, e.fix || !p ? e.y : p.y); g.lineJoin = g.lineCap = "round"; f(g, e, e.t / e.T, time, p, dye(look(S.st[e.by]?.cls || "", S.skin?.[e.by])) || plain, S); g.restore(); } }
   // 床に近いもの
   under(g, S, time) {
@@ -144,7 +144,7 @@ export class Kin {
     for (const p of S.who) { const s = p.s, c = S.cols[p.i], z = p.z || {}; if (p.dummy) continue;
       if (s.cls === "hebi") this.snake(g, p, s, c, S, time);
       if (s.cls === "biwa" && p.i === S.me) { // 拍の輪。2つが重なった瞬間がねらい目
-        const q = beat(S.t, s), k = 1 - q, on = Math.min(q, k) * s.beat < Math.min(HITW, s.beat * 0.3), y = p.y + 0.1; ring(g, p.x, y, 1.02, [[on ? 0.26 : 0.16, INK], [on ? 0.16 : 0.07, on ? GOLD : "rgba(255,255,255,.85)"]]); g.globalAlpha = 0.35 + q * 0.65; ring(g, p.x, y, 1.02 + k * 1.25, [[0.16, INK], [0.08, GOLD]]); g.globalAlpha = 1; for (let n = 0; n < Math.min(6, z.n || 0); n++) { const a = -Math.PI / 2 + (n - (Math.min(6, z.n) - 1) / 2) * 0.34; dot(g, p.x + C(a) * 1.02, y + S1(a) * 1.02, 0.13, INK); dot(g, p.x + C(a) * 1.02, y + S1(a) * 1.02, 0.09, GOLD); } } }
+        const q = beat(S.t, s), k = 1 - q, on = Math.min(q, k) * s.tap < Math.min(HITW, s.tap * 0.3), y = p.y + 0.1; ring(g, p.x, y, 1.02, [[on ? 0.26 : 0.16, INK], [on ? 0.16 : 0.07, on ? GOLD : "rgba(255,255,255,.85)"]]); g.globalAlpha = 0.35 + q * 0.65; ring(g, p.x, y, 1.02 + k * 1.25, [[0.16, INK], [0.08, GOLD]]); g.globalAlpha = 1; for (let n = 0; n < Math.min(6, z.n || 0); n++) { const a = -Math.PI / 2 + (n - (Math.min(6, z.n) - 1) / 2) * 0.34; dot(g, p.x + C(a) * 1.02, y + S1(a) * 1.02, 0.13, INK); dot(g, p.x + C(a) * 1.02, y + S1(a) * 1.02, 0.09, GOLD); } } }
   }
   // 清姫の尾。通った道をスマホ側でも覚えておき、伸び具合だけ受け取る
   snake(g, p, s, c, S, time) {
@@ -164,11 +164,12 @@ export class Kin {
       if (s.cls === "kapa" && z.on) { let d = 9; for (const [v, u, m] of [[C(z.la), p.x, S.w], [S1(z.la), p.y, S.h]]) if (v) d = Math.min(d, Math.max(0.5, (v > 0 ? m - u : -u) / v)); g.save(); g.translate(p.x, p.y); stream(g, C(z.la) * d, S1(z.la) * d, z.w, c, time, 0); g.restore(); }
       if (s.cls === "kaji" && z.k > 0 && s.sty === "katana") for (let k = 0; k < z.k; k++) { const a = -Math.PI / 2 + (k - (z.k - 1) / 2) * 0.3; put(g, sword(c), p.x + C(a) * 1.55, p.y - 0.3 + S1(a) * 1.55 + S1(time * 5 + k) * 0.05, a, 0.8); }
       if (s.cls === "kubi") this.necks(g, p, s, c, z, S, time); }
-    g.globalAlpha = 1; for (const w of this.W) this.wave(g, w, dim(w.by), time);
+    g.globalAlpha = 1; for (const w of this.W) this.wave(g, w, dim(w.by), time, w.by === S.me);
     const live = new Set(); for (const q of T) { if (q.k === "tide" && q.t > 0.7) this.flood(g, q, S, time); if (q.k === "neck") { live.add(q.id); this.giant(g, q, S, time); } } for (const k of this.trail.keys()) if (!live.has(k)) this.trail.delete(k);
     this.fx(g, S, time, "over"); for (const m of S.men) if (m.k === 3 && !onFloor(m)) kinMan(g, m, S, time);
   }
-  wave(g, w, al, time) { const u = w.r / w.q, big = w.look === 2, f = Math.max(0.15, 1 - Math.max(0, u - 0.75) * 2.6), r = w.r + (w.out ? 0.1 : 0); g.globalAlpha = al * f * (w.look === 1 ? 0.75 : 1); const n = big ? 60 : 44, j = (big ? 0.13 : 0.07) * Math.min(1, w.r / 1.4), L = big ? 15 : 11; g.beginPath(); for (let k = 0; k <= n; k++) { const a = (k / n) * TAU, d = r + S1(a * L + time * 26) * j; g.lineTo(w.x + C(a) * d, w.y + S1(a) * d); } g.lineJoin = "round"; coats(g, w.look === 1 ? [[w.w * 0.5 + 0.1, INK], [w.w * 0.5, w.c]] : [[w.w * 0.8 + 0.13, INK], [w.w * 0.8, big ? GOLD : w.c], [w.w * 0.28, "#fff"]]); g.globalAlpha = 1; }
+  // 自分の輪は自分に当たらないので薄く、敵の輪は濃く。おまけの輪は細い線1本
+  wave(g, w, al, time, own) { const u = w.r / w.q, big = w.look === 2, f = Math.max(0.15, 1 - Math.max(0, u - 0.75) * 2.6), r = w.r + (w.out ? 0.1 : 0); g.globalAlpha = al * f * (own ? (w.look === 1 ? 0.3 : w.turn ? 0.28 : big ? 0.8 : 0.6) : w.look === 1 ? 0.6 : w.turn ? 0.8 : 1); const n = big ? 60 : 44, j = (big ? 0.13 : 0.07) * Math.min(1, w.r / 1.4), L = big ? 15 : 11; g.beginPath(); for (let k = 0; k <= n; k++) { const a = (k / n) * TAU, d = r + S1(a * L + time * 26) * j; g.lineTo(w.x + C(a) * d, w.y + S1(a) * d); } g.lineJoin = "round"; coats(g, w.look === 1 || (own && w.turn) ? [[w.w * 0.3 + 0.03, w.c]] : [[w.w * 0.8 + 0.13, INK], [w.w * 0.8, big ? GOLD : w.c], [w.w * 0.28, "#fff"]]); g.globalAlpha = 1; }
   // のびた首と、その先の頭
   necks(g, p, s, c, z, S, time) {
     const id = look("kubi", S.skin?.[p.i]), root = [p.x, p.y - 0.2], draw = (L, k, v) => { ribbon(g, soft(L), () => 0.1 * v, [[0.23 * v, c], [0.13 * v, INK], [0, BONE]]); const [x, y] = L.at(-1), q = L.at(-2), a = Math.atan2(y - q[1], x - q[0]); head(g, id, c, x, y, v * 0.78, C(a) < 0 ? -1 : 1, S1(a) * 0.35 * (C(a) < 0 ? -1 : 1), k); };

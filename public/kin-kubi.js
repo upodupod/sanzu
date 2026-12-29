@@ -58,7 +58,7 @@ export const kubi = {
     nanakubi: { k: [3.17, 7, 0.75], cd: 0.26, want: 3, wild: 1, solo: 1, go: (F, f, s, z) => { if (f.z.N.length >= (z ? 9 : 5)) return; const L = F.prey(f.i).filter((o) => o.dash <= 0 && far(o, f) < 4.6 + 0.4 * (s.reach - 5.6)); if (!L.length) return; const T = L[Math.floor(F.r() * L.length)]; if (!stretch(F, f, T, { d: D(F, f, 0.4), b: 1, k: 0.5, q: 9 })) return; const P = f.z.N.at(-1).L, w = (F.r() - 0.5) * 1.6; if (P.length === 2) P.splice(1, 0, [(P[0][0] + P[1][0]) / 2 + (P[1][1] - P[0][1]) * w, (P[0][1] + P[1][1]) / 2 - (P[1][0] - P[0][0]) * w]); F.say("shot", f.i); return 1; } },
     kubiwa: { k: [2.03, 2.68, -0.21], want: 2.8, wild: 1, solo: 1, each: (F, f, s, e, dt) => kubi.whirl(F, f, s, e, dt, D(F, f, 1), 5.4 / s.fast ** 0.6, 4.6 + 0.6 * (s.reach - 5.6)) },
     kubinage: { k: [1.91, 5.82, 0.4], cd: 1.6, want: 3.4, wild: 1, solo: 1, go: (F, f, s) => { const T = foe(F, f, 30); if (!T || T.k || T.dash > 0 || f.z.N.length) return; if (!stretch(F, f, T, { throw: 1, d: D(F, f, 1.35), b: 1 })) return; F.say("reach", f.i); return 1; } },
-    nukekubi: { k: [0.36, 0.12, -1.2], cd: 1.1, want: 2.8, wild: 1, dash: 1, set: (s) => { s.ch++; s.rest *= 0.55; }, go: (F, f, s) => kubi.go(F, f, s) },
+    nukekubi: { k: [1.37, 0.46, -0.3], cd: 1.1, want: 2.8, wild: 1, dash: 1, set: (s) => { s.ch++; s.rest *= 0.55; s.dlen *= 0.75; }, go: (F, f, s) => kubi.go(F, f, s) },
     hibuki: { k: [2.6, 5.46, 0.33], cd: 1.25, want: 4, wild: 1, solo: 1, go: (F, f, s, z) => { const T = foe(F, f, 30); if (!T || f.z.N.filter((n) => n.fire).length >= s.heads) return; if (!stretch(F, f, T, { fire: 1, z, d: D(F, f, 0.17), q: s.reach + 1.5 })) return; F.say("reach", f.i); return 1; } },
   },
   // 首車: 近い敵の所までのびて回る。e.wa: 向き、e.wq: 長さ

@@ -50,7 +50,7 @@ export const hebi = {
     kane: { k: [0.79, 0.85, 0.59], cd: 1.75, want: 3, wild: 1, solo: 1, go: (F, f, s, z) => { const T = foe(F, f, 7.5); if (!T) return; const l = 0.55 * F.r(); f.aim = to(f, T); F.say("lob", f.i); bell(F, f, ...hold(F, T.x + T.vx * l, T.y + T.vy * l), D(F, f, 1.9), z); return 1; } },
     mata: { k: [0.46, 0.97, 0.8], cd: 0.62, want: 2.4, wild: 1, solo: 1, go: (F, f, s, z) => hebi.fang(F, f, D(F, f, 0.72), z ? 2 : 1) },
     nomi: { k: [0.24, 0.47, 1.16], abs: 2.7, want: 0.9, solo: 1, set: (s) => { s.spd *= 1.08; }, go: (F, f, s, z) => { const T = foe(F, f, 1.6, 1); if (!T || T.k || T.dash > 0 || T.inv > 0 || f.z.eat || f.z.L.length < 6) return; swallow(F, f, T, D(F, f, z ? 1.3 : 0.72)); return 1; } },
-    shiro: { k: [0.12, 0.18, -0.03], want: 2, dash: 1, set: (s) => { s.ch++; s.rest *= 0.55; } },
+    shiro: { k: [0.43, 0.65, 0.07], want: 2, dash: 1, set: (s) => { s.ch++; s.rest *= 0.55; } },
   },
   // 尾から首をのばして噛む
   fang(F, f, d, n) { const L = [[f.x, f.y], ...f.z.L]; let hit = 0; for (const T of F.prey(f.i).sort((a, b) => far(a, f) - far(b, f))) { if (hit >= n + (n > 1 ? 0 : 0)) break; let b = null, bd = 3.7; for (const p of L) { const q = Math.hypot(p[0] - T.x, p[1] - T.y); if (q < bd) { bd = q; b = p; } } if (!b) continue; const m = n > 1 && F.foes(f.i).length < 2 ? 2 : 1; for (let k = 0; k < m; k++) { const x = T.x + T.vx * 0.14 + (k ? (F.r() - 0.5) * 1.2 : 0), y = T.y + T.vy * 0.14 + (k ? (F.r() - 0.5) * 1.2 : 0); F.say("fang", b[0], b[1], x, f.i, y); F.late.push({ t: 0.17 + k * 0.12, x, y, r: 0.55, d, by: f.i, look: "nip", v: 2 }); hit++; } } if (hit) { f.aim = f.f; F.say("shot", f.i); } return hit; },
