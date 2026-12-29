@@ -184,3 +184,5 @@ export class Kin {
     for (const [y0, y1] of [[-0.6, q.y - q.r], [q.y + q.r, wide + 0.6]]) { if (y1 - y0 < 0.2) continue; g.save(); g.beginPath(); g.rect(-4, y0, deep + 9, y1 - y0); g.clip(); for (const [w, k, al] of [[3.6, "#0d5fa8", 0.45], [2.4, WATER, 0.6], [1.5, "#5fd0ff", 0.5]]) { g.globalAlpha = al; g.fillStyle = k; g.fillRect(a - w, y0, w, y1 - y0); } g.globalAlpha = 1; for (let y = y0 + 0.5, n = 0; y < y1 + 0.6; y += 1.15, n++) put(g, curl(c), a - 0.35 + S1(time * 13 + n * 1.7) * 0.14, y, 0, 1.05); g.restore(); } g.restore();
   }
 }
+// 喧嘩札の札の絵でも使う小物
+export const PROP = { leaf, rock, spark, sword, beam, drop, viper, snakelet, lid, holy, pond, swirl2, cloud, paw, bell, maul, cracks, serpent, geyser, hand, heike, curl };

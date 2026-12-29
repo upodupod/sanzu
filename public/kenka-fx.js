@@ -5,15 +5,9 @@ import { motif } from "./kenka-card.js";
 import { INK, RED, GOLD, star, ease, pop } from "./punk.js";
 import { mug } from "./leaders.js";
 import { kin } from "./skin.js";
-const TAU = Math.PI * 2, W0 = "#fff", P = (d) => new Path2D(d), at = (g, x, y, s, r, f) => { g.save(); g.translate(x, y); g.rotate(r); g.scale(s, s); f(g); g.restore(); };
-const up = (t, a, b) => ease((t - a) / (b - a)), lin = (t, a, b) => Math.max(0, Math.min(1, (t - a) / (b - a))), gone = (t, a, b) => 1 - up(t, a, b);
-const paint = (g, p, col, lw = 8, rim = INK) => { g.lineJoin = g.lineCap = "round"; if (rim) { g.lineWidth = lw; g.strokeStyle = rim; g.stroke(p); } if (col) { g.fillStyle = col; g.fill(p); } };
-const wire = (g, L, w, col) => { g.lineJoin = g.lineCap = "round"; g.lineWidth = w; g.strokeStyle = col; g.beginPath(); L.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
-const wash = (g, e, col, a) => { if (a <= 0) return; g.save(); g.globalAlpha = a; g.fillStyle = col; g.fillRect(-30, -30, e.W + 60, e.F + 60); g.restore(); };
-const boom = (g, x, y, t, r, col = GOLD) => { if (t < 0 || t > 0.26) return; const k = t / 0.26; g.save(); g.globalAlpha = 1 - ease((k - 0.5) / 0.5); star(g, x, y, r * (0.5 + 0.7 * ease(k * 2)), 11, INK, t * 6); star(g, x, y, r * (0.4 + 0.6 * ease(k * 2)), 11, col, t * 6); star(g, x, y, r * 0.42 * (1 - k), 9, W0, -t * 6); g.restore(); };
-const ring = (g, x, y, r, w, col) => { if (w <= 0) return; g.lineWidth = w; g.strokeStyle = col; g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); };
-// a から b へ、弧を描いて飛ぶ。k:0〜1。戻り値は [x, y, 向き]
-const arc = (a, b, k, h) => { const f = (q) => [a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q - Math.sin(q * 3.14) * h], [x, y] = f(k), [u, v] = f(Math.max(0, k - 0.06)); return [x, y, Math.atan2(y - v, x - u)]; };
+import { CARDS } from "./kenka-core.js";
+import { TAU, W0, P, at, up, lin, gone, paint, wire, wash, boom, ring, arc } from "./kenka-fxlib.js";
+import { UNI2, CUE2, FACES } from "./kenka-fx2.js";
 const BLADE = P("M-15 0 L-20 -170 Q-12 -214 0 -240 Q12 -214 20 -170 L15 0Z"), SHINE = P("M-3 -8 L-4 -200 L4 -200 L3 -8Z"), GUARD = P("M-42 -4 Q0 -20 42 -4 L36 14 Q0 2 -36 14Z"), GRIP = P("M-8 10 L8 10 L9 72 L-9 72Z");
 const sword = (g) => { paint(g, BLADE, GOLD, 16); g.fillStyle = "#fff6c4"; g.fill(SHINE); paint(g, GRIP, RED, 9); paint(g, GUARD, W0, 9); };
 // 骨の手。下から上へ、指を開いてのびる。c: にぎる度合い
@@ -34,6 +28,7 @@ const PLUME = P("M-26 0 Q-6 -17 30 -3 Q-4 15 -26 0Z"), WINGF = P("M0 30 Q-30 -70
 const plume = (g, x, y, a, s, c = "#0e2c3d") => at(g, x, y, s, a, () => { paint(g, PLUME, c, 6); wire(g, [[-22, 0], [22, -2]], 2.5, "#5dffd0"); });
 
 export const UNI = {
+  ...UNI2,
   // 背から巨大な翼が開き、羽と風が吹きあれる
   fujin: { T: 1.05, back(g, e, t) { const k = pop(t / 0.26) * gone(t, 0.85, 1.05), f = Math.sin(t * 13) * 0.1; wash(g, e, "#04332c", 0.7 * up(t, 0, 0.2) * gone(t, 0.8, 1.05)); if (k <= 0) return; for (let i = 0; i < 12; i++) at(g, e.cx, e.my - 30, 1, i * 0.5236 + t * 0.8, () => { g.globalAlpha = 0.22 * k; g.fillStyle = "#3df0b4"; g.fill(P("M-8 0 L8 0 L34 -520 L-34 -520Z")); g.globalAlpha = 1; }); for (const s of [-1, 1]) at(g, e.cx, e.my - 34, 1, 0, () => { g.scale(1.12 * s * k, 1.12 * k); g.rotate(0.12 + f); paint(g, WINGF, "#0e2c3d", 15); g.lineWidth = 5; g.strokeStyle = W0; g.stroke(WINGF); g.fillStyle = "#19c79a"; g.fill(WINGIN); wire(g, [[-26, -14], [-72, -72], [-150, -96]], 5, "#aaffe6"); }); }, front(g, e, t) { gust(g, e, t, 0.9 * up(t, 0.08, 0.2) * gone(t, 0.75, 1.05), 7); for (let i = 0; i < 12; i++) { const q = t * 1.2 + i * 0.09, a = i * 2.4 + t * 5, r = 40 + q * 190; if (t > 0.1) { g.save(); g.globalAlpha = gone(t, 0.7, 1.05); plume(g, e.cx + Math.cos(a) * r, e.my - 20 + Math.sin(a) * r * 0.8, a + 1.8, 0.62, i % 3 ? "#0e2c3d" : "#19c79a"); g.restore(); } } if (t > 0.22) ring(g, e.cx, e.my - 20, 50 + (t - 0.22) * 640, 20 * gone(t, 0.22, 0.56), "#3df0b4"); } },
   // 空に嵐の目が開き、渦ごと相手へ落ちる
@@ -76,14 +71,16 @@ export const UNI = {
 // 演出に合わせて鳴らす音。[何秒目, 音, 高さ, 画面のゆれ]
 const run = (n, t, gap, k, r = 1, dr = 0.05) => Array.from({ length: n }, (_, i) => [t + i * gap, k, r + i * dr, 0.25]);
 export const CUE = {
+  ...CUE2,
   tsurugi: [[0.34, "slash", 0.7, 0], [0.5, "break", 0.8, 0.9]], tokidome: [[0.05, "tick", 1, 0], [0.18, "tick", 0.9, 0], [0.33, "tick", 0.8, 0], [0.6, "toll", 1.2, 0.4]], donten: [[0.24, "blast", 0.8, 0.8], [0.44, "blast", 1.2, 0.4], [0.6, "blast", 1, 0.4]], ashura: run(7, 0.26, 0.085, "ram", 0.85),
   kishin: [[0.12, "rage", 0.7, 0.6]], yomeiri: run(4, 0.1, 0.16, "ding", 0.9, 0.12), kyubi: run(7, 0.36, 0.05, "shot", 0.8), gasha: [[0.05, "down", 0.8, 0.3], [0.57, "break", 0.9, 0.7], [0.81, "break", 0.75, 0.7]], fushi: [[0.02, "thud", 0.8, 0.3], [0.2, "heal", 0.8, 0]], jogou: [[0.06, "chain", 0.8, 0], [0.45, "venom", 0.8, 0.3]], naraku: [[0.02, "chain", 1.2, 0], [0.5, "venom", 0.8, 0.6]],
   oni: [[0.12, "swing", 0.7, 0], [0.26, "blast", 0.7, 1], [0.6, "hit", 1.1, 0.3], [0.78, "hit", 0.9, 0.3]], kitsune: run(9, 0.42, 0.045, "shot", 0.75), mukuro: [[0.04, "thud", 0.7, 0.4], [0.54, "break", 0.7, 0.8]], kumo: [[0.18, "chain", 0.7, 0.2], [0.6, "venom", 0.7, 0.6]],
   tengu: [[0.02, "gust", 0.8, 0.2], [0.3, "gale", 0.8, 0.5], [0.6, "blast", 0.8, 0.9]], fujin: [[0.04, "gale", 0.9, 0.5], [0.3, "gust", 1.1, 0]], taifu: [[0.02, "gust", 0.6, 0], [0.42, "gale", 1, 0.3], [0.6, "blast", 0.6, 1]],
 };
-// 大きな顔の絵は、決闘が始まる前に作っておく(使った瞬間に引っかからないように)
-export const warm = (ids) => { for (const id of ids) if (kin(id) === "oni") { mug(id, W0, null, 0.8); mug(id, "#ff8a2b", null, 1.6); } };
+// 演出に使う絵は、決闘が始まる前に少しずつ作っておく(使った瞬間に引っかからないように)。奥義と極の札を、見えない小さな紙に1こまずつ描く
+export const jobs = (ids) => ids.flatMap((id) => { const k = kin(id), mine = [k, ...Object.values(CARDS).filter((c) => c.r === "g" && c.cls === k).map((c) => c.id)].filter((n) => UNI[n]); return [...(k === "oni" ? [() => mug(id, W0, null, 0.8), () => mug(id, "#ff8a2b", null, 1.6)] : FACES[k]?.(id) || []), ...mine.flatMap((n) => [0.3, 0.55, 0.8].map((q) => () => { tiny ||= Object.assign(document.createElement("canvas"), { width: 8, height: 8 }).getContext("2d"); for (const l of ["back", "front"]) uni(tiny, n, l, UNI[n].T * q, 0, { W: 390, F: 598, head: [92, 357], z: 0.92, bub: [60, 136], who: id }); }))]; });
+let tiny = null; export const warm = (ids) => { const L = jobs(ids), step = () => { L.shift()?.(); if (L.length) setTimeout(step, 24); }; step(); };
 // 1枚ぶんを描く。side: 1なら左右を返す
 export function uni(g, id, layer, t, side, { W, F, head, z, bub, who }) {
-  const q = UNI[id]; if (!q?.[layer] || t > q.T) return; g.save(); if (side) { g.translate(W, 0); g.scale(-1, 1); } q[layer](g, { W, F, cx: head[0], tx: W - head[0], hy: head[1], my: F - 150 * z, bx: W - bub[0], by: bub[1], z, oni: kin(who || "") === "oni" ? who : "oni" }, t); g.restore();
+  const q = UNI[id]; if (!q?.[layer] || t > q.T) return; g.save(); if (side) { g.translate(W, 0); g.scale(-1, 1); } q[layer](g, { W, F, cx: head[0], tx: W - head[0], hy: head[1], my: F - 150 * z, bx: W - bub[0], by: bub[1], z, me: who || "", oni: kin(who || "") === "oni" ? who : "oni" }, t); g.restore();
 }

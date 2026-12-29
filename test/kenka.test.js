@@ -4,6 +4,7 @@ import { Kenka } from "../src/kenka.js";
 import { kenka as brain, think, WIT } from "../src/kenka-brain.js";
 import { rng } from "../src/rng.js";
 import { Bout, CARDS, GOAL, HAND, KI, KIMAX, LEADER, MOON, RELIC, SHORT, TAME, THIN, ULT, axis, deck, fit, fresh, gain, gloss, mock, num, ops, say, suits, tally, tell } from "../public/kenka-core.js";
+import { EYE, HEAVY, HEN, SPIKE, TOP } from "../public/kenka-cast.js";
 const PLACE = ["sai", "torii", "kama", "yoi", "enma"];
 const ALL = Object.keys(LEADER), DT = 1 / Kenka.fps;
 function play(seed, { cls = [], goal = GOAL, cpu = [true, true], max = 1800, each } = {}) {
@@ -38,6 +39,26 @@ test("喧嘩札: 鎧、毒、力、次の攻め、連", () => {
   d = bout("tengu", "oni"); d.sd[0].st = 3; d.sd[0].nx = 5; h = hit(d, "kiru", "mamoru"); assert.equal(h[0].n, 17); assert.equal(d.sd[0].nx, 0, "次の攻めは1回で使い切る"); h = hit(d, "kiru", "mamoru"); assert.equal(h[0].n, 12); hit(d, "tame", "mamoru"); assert.equal(d.sd[0].nx, 4, "鞍馬");
   d = bout("kitsune", "oni"); h = hit(d, "kitsunebi", "tame"); assert.equal(h[0].n, 6); h = hit(d, "kitsunebi", "tame"); assert.equal(h[0].n, 8); hit(d, "haneru", "tame"); assert.equal(d.sd[0].ren, 2, "連が切れない青"); hit(d, "kitsunebi", "teppeki"); assert.equal(d.sd[0].ren, 0, "防ぎきられたら切れる"); hit(d, "kitsunebi", "tame"); hit(d, "mamoru", "tame"); assert.equal(d.sd[0].ren, 0);
   d = bout("kumo", "oni"); hit(d, "kiru", "teppeki"); assert.equal(d.sd[1].po, 1, "絡新婦"); d = bout("oni", "oni"); hit(d, "tame", "kiru"); assert.equal(d.sd[0].st, 1, "羅刹"); d = bout(); h = hit(d, "tsurugi", "tokidome"); assert.equal(h[1].dmg, 26, "守りを貫く");
+});
+
+test("喧嘩札: あとから加わった8人の仕組み", () => {
+  // 隠神: 黄で偽物が増え、傷を受ける番に1体消えて半分になる
+  let d = bout("tanu", "oni"), h; assert.equal(d.sd[0].ni, 1); hit(d, "tame", "mamoru"); assert.equal(d.sd[0].ni, 2); h = hit(d, "tame", "tsurugi"); assert.equal(h[0].dmg, Math.ceil(h[1].n / 2)); assert.equal(d.sd[0].ni, 2, "1体消えて1体増える"); assert.ok(h[0].ev.some(([k]) => k === "fake")); d = bout("tanu", "oni"); h = hit(d, "teppeki", "kiru"); assert.equal(d.sd[0].ni, 1, "無傷なら減らない"); d = bout("tanu", "oni"); h = hit(d, "tame", "iai"); assert.equal(h[0].dmg, 0, "小さい傷なら消える"); for (let n = 0; n < 6; n++) hit(d, "tame", "mamoru"); assert.equal(d.sd[0].ni, TOP.ni);
+  d = bout("tanu", "kitsune"); d.sd[0].po = 5; d.sd[1].ren = 2; h = hit(d, "tame", "tsurugi"); assert.deepEqual([h[0].psn, d.sd[1].ren], [3, 2], "毒も半分、連は伸びない"); h = hit(d, "mamoru", "teppeki"); assert.equal(h[0].psn, 5);
+  // 清姫: 当てるたび締まり、相手の赤と青が下がる。0より下にはならない
+  d = bout("hebi", "mukuro"); hit(d, "maki", "tame"); assert.equal(d.sd[1].sm, 2); h = hit(d, "tame", "kiru"); assert.equal(h[1].n, CARDS.kiru.n - 2); hit(d, "maki", "teppeki"); assert.equal(d.sd[1].sm, 2, "防ぎきられたら締まらない"); d.sd[1].sm = TOP.sm; h = hit(d, "maki", "tame"); assert.equal(d.sd[1].sm, TOP.sm); d.sd[1].sm = 99; assert.equal(hit(d, "tame", "kiru")[1].n, 0);
+  // だたら: 気を2つ以上使う赤だけ重い
+  d = bout("kaji", "oni"); assert.equal(hit(d, "otsuchi", "tame")[0].n, CARDS.otsuchi.n + HEAVY); assert.equal(hit(d, "tsuchi", "tame")[0].n, CARDS.tsuchi.n); d.sd[1].ar = 9; hit(d, "uchiwari", "tame"); assert.equal(d.sd[1].ar, 0, "鎧を割る");
+  // 百目: 目の数だけ赤が強く、同じ色を続けた相手に傷
+  d = bout("moku", "oni"); assert.equal(d.sd[0].ey, 2); h = hit(d, "nirami", "mamoru"); assert.deepEqual([h[0].n, h[1].back], [CARDS.nirami.n + 2, 0]); h = hit(d, "mamoru", "teppeki"); assert.equal(h[1].back, 2 * EYE); h = hit(d, "mamoru", "tame"); assert.equal(h[1].back, 0, "色を変えれば無傷");
+  // 河童: 残した気が赤に乗る
+  d = bout("kapa", "oni"); d.sd[0].hand.push(fresh("mizude")); d.sd[0].ki = 5; assert.equal(d.power(0, d.what(0, d.sd[0].hand.at(-1).u)), CARDS.mizude.n + 5); d.sd[0].hand.push(fresh("suiryu")); assert.equal(d.power(0, d.what(0, d.sd[0].hand.at(-1).u)), CARDS.suiryu.n + 4);
+  // 芳一: 3番ごとに2倍
+  d = bout("biwa", "oni"); assert.deepEqual([1, 2, 3, 4].map(() => hit(d, "bachi", "teppeki")[0].n / CARDS.bachi.n), [1, 1, 2, 1]); d = bout("biwa", "oni"); hit(d, "hayabiki", "teppeki"); assert.equal(d.beat(0), true, "拍へ進める札");
+  // ろくろ首: 止められても半分は通る
+  d = bout("kubi", "oni"); h = hit(d, "nameru", "teppeki"); assert.deepEqual([h[1].dmg, h[1].block], [Math.round(CARDS.nameru.n * SPIKE), true]); h = hit(d, "nameru", "tame"); assert.equal(h[1].dmg, CARDS.nameru.n);
+  // 鵺: 色を変えるたび強く、続けたら0に戻る
+  d = bout("nue", "oni"); hit(d, "sarutsume", "teppeki"); h = hit(d, "hebikawa", "tame"); assert.deepEqual([h[0].n, d.sd[0].hn], [CARDS.hebikawa.n + HEN, 1]); h = hit(d, "sarutsume", "teppeki"); assert.deepEqual([h[0].n, d.sd[0].hn], [CARDS.sarutsume.n + 2 * HEN, 2]); h = hit(d, "sarutsume", "teppeki"); assert.deepEqual([h[0].n, d.sd[0].hn], [CARDS.sarutsume.n, 0]);
 });
 
 test("喧嘩札: 札も護符も全部使え、どれにも説明がある", () => {
@@ -99,7 +120,7 @@ test("喧嘩札: 相手の手札は色だけ送り、何を出すかは伏せる
 test("喧嘩札: 2人とも放置しても、いつか終わる", () => { const { g, t } = play(2, { cpu: [false, false], goal: 1, max: 3600 }); assert.ok(g.over, `${(t / 60).toFixed(1)}分たっても終わらない`); });
 
 test("喧嘩札: 極の札と奥義には、専用の演出がある", async () => {
-  globalThis.Path2D ||= class { moveTo() {} arc() {} closePath() {} lineTo() {} }; const { UNI, CUE } = await import("../public/kenka-fx.js");
+  globalThis.Path2D ||= class { moveTo() {} arc() {} closePath() {} lineTo() {} ellipse() {} rect() {} quadraticCurveTo() {} bezierCurveTo() {} addPath() {} }; const { UNI, CUE } = await import("../public/kenka-fx.js");
   for (const id of [...Object.keys(LEADER), ...Object.values(CARDS).filter((c) => c.r === "g").map((c) => c.id)]) { assert.ok(UNI[id]?.T <= 1.2 && (UNI[id].front || UNI[id].back), id); assert.ok(CUE[id]?.length, id); }
 });
 

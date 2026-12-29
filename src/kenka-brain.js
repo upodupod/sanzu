@@ -1,7 +1,9 @@
 // 喧嘩札のCPU。相手の手札の色と気から、来そうな手をならべ、どれを出しても損しない混ぜ方をさがす
 import { Bout, CARDS, LEADER, KIMAX, TAME, axis, fit } from "../public/kenka-core.js";
 export const WIT = [{ wild: 0.85, blur: 16, slow: [1.2, 2.4] }, { wild: 0.5, blur: 8, slow: [0.9, 2] }, { wild: 0, blur: 0, slow: [0.7, 1.5] }];
-const worth = (x, d) => { const left = Math.max(2, 9 - d.turn); return x.hp * (1 + 6 / Math.max(5, x.hp)) - (x.hp <= 0 ? 60 : 0) + Math.min(x.ki, KIMAX) * 2.6 - Math.max(0, x.ki - 5) * 1.2 + x.st * (x.cls === "oni" ? 2.4 : 1.8) * Math.min(1, left / 5) - x.po * Math.min(left, 6) * 0.95 + x.ar * 0.75 + x.nx * 0.62 + (x.cls === "kitsune" ? x.ren * 1.8 : 0) + x.ult * 0.9; };
+const worth = (x, d) => { const left = Math.max(2, 9 - d.turn); return x.hp * (1 + 6 / Math.max(5, x.hp)) - (x.hp <= 0 ? 60 : 0) + Math.min(x.ki, KIMAX) * 2.6 - Math.max(0, x.ki - 5) * 1.2 + x.st * (x.cls === "oni" ? 2.4 : 1.8) * Math.min(1, left / 5) - x.po * Math.min(left, 6) * 0.95 + x.ar * 0.75 + x.nx * 0.62 + (x.cls === "kitsune" ? x.ren * 1.8 : 0) + x.ult * 0.9 + OWN(x, left); };
+// あとの8人の仕組みの値うち。偽物、締め(される側が損)、目、水、拍、変化
+const OWN = (x, left) => (x.ni ? 3.4 * Math.min(1, left / 3) * x.ni ** 0.8 : 0) - x.sm * Math.min(left, 5) * 0.42 + x.ey * Math.min(left, 6) * 0.95 + (x.cls === "kapa" ? Math.min(x.ki, KIMAX) * 0.7 : 0) + (x.cls === "biwa" ? [0, 1.2, 2.8][x.bt] : 0) + x.hn * 1.9;
 export const value = (d, i) => worth(d.sd[i], d) - worth(d.sd[1 - i], d);
 const copy = (d) => { const c = Object.create(Bout.prototype); return Object.assign(c, d, { r: () => 0.5, sd: d.sd.map((x) => ({ ...x, hand: [...x.hand], deck: [], disc: [] })) }); };
 // 相手が出しそうな手。手札の色だけを見て、数は気と戦の進みから見積もる
