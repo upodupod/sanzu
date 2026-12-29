@@ -23,6 +23,12 @@ export function kenka(io) {
   let me, names, r, sel, vs, champ, t, left, f, fx, hand, seen, land, W, H, S, down, pick, chosen, deckAt, over, cut, turn0, shown, tips, wall, ko, quake, froze, scroll, jab = null, punch = 0, zoom = null, hold = null, shut = false, grid = [], skip = false, drop = [], nope = 0, sentAt = false, book = null, note = null, hints = [], fits = [], fancy = [], yell = [null, null], heard = [0, 0], low = [0, 0], title = "", roar = 0, cheer = GOLD, mine = null, mineAt = 0, foeAt = 0, bad = -9;
   const FANS = { d: "#241019", n: "#47202d" }; // 観客の色
   const col = (i) => SOUL[i ? 1 - me : me], leadOf = (i) => lead(r, i) || ROSTER[0], sfx = (...a) => snd.sfx(...a);
+  // 1回目の決闘だけ、前の番に起きたことから次の一手をひとこと。同じことは1度しか言わない
+  function why(d, h) {
+    if (r.n > 1 || d.turn < 3) return; const [a, b] = h || [], q = d.sd[0], big = hand.findIndex((c) => CARDS[c.id].t === "a" && CARDS[c.id].cost > 1 && q.ki >= CARDS[c.id].cost), foe = () => [W - 55 - d.sd[1].cols.length * 25, 109, 24], L = [
+      ["open", a && a.t === "c" && b.t === "a" && a.dmg > 5, "溜めの隙をつかれた。気の多い相手には青"], ["wall", a?.block, "防ぎきって気+1。大きな赤を狙え"], ["shut", b?.block, "赤を防がれた。守る相手には溜めろ"], ["lose", a && a.t === "a" && b.t === "a" && a.dmg > 0, "赤どうし。数の差だけ傷を受けた"],
+      ["big", big >= 0, "気が足りた。大きな赤を打て!", () => { const p = slot(hand.length, big); return [p.x, p.y, 52]; }], ["dry", !d.sd[1].ki, "相手の気0。大きな赤は来ない", foe], ["full", d.sd[1].ki > 3, "相手の気が多い。大きな赤に気をつけろ", foe]]; const x = L.find(([k, ok]) => ok && !tips[k]); if (x) { tips[x[0]] = 1; tips.why = { turn: d.turn, L: [x[2], x[3]] }; }
+  }
   // 場所。i: 0が自分、1が相手
   const L = { hand: () => H - 78, foot: () => H - 246, x: (i) => (i ? W * 0.765 : W * 0.235), size: () => clamp((H - 246 - 122) / 330, 0.55, 0.92), head: (i) => [L.x(i), L.foot() - 262 * L.size()], bub: (i) => [i ? W - 60 : 60, 136], mid: () => L.foot() - 96 };
   const D = () => r?.duel, busy = () => r.ph !== "play";
@@ -37,9 +43,9 @@ export function kenka(io) {
     if (!f && D()) f = [0, 1].map((i) => new Fighter(idOf(r, i))); if (!shown && D()) shown = D().sd.map((q) => ({ hp: q.hp }));
     const d = D(); if (d) {
       if (r.ph === "play") { if (was !== "play" || d.turn !== old?.duel?.turn) { turn0 = t; land = null; pick = mine = null; foeAt = 0; shown.forEach((s, i) => (s.hp = d.sd[i].hp)); if (d.turn === 1) { sfx("go"); sfx("v_fight", { at: 0.05 }); } else sfx("deal"); } mine = d.lock[0]; if (d.lock[1] && !foeAt) { foeAt = t; sfx("card", { vol: 0.7 }); } }
-      if (r.ph === "land" && was !== "land") { const big = d.hit.map((h) => h.a === "ult" || (h.c && CARDS[h.c.id].r === "g")); land = { t: 0, hit: d.hit, k: 0, big, T: big[0] || big[1] ? 1.2 : 0.8, from: old?.duel?.sd || d.sd }; pick = null; }
+      if (r.ph === "land" && was !== "land") { tips.hit = d.hit; const big = d.hit.map((h) => h.a === "ult" || (h.c && CARDS[h.c.id].r === "g")); land = { t: 0, hit: d.hit, k: 0, big, T: big[0] || big[1] ? 1.2 : 0.8, from: old?.duel?.sd || d.sd }; pick = null; }
       if (r.ph === "end" && was !== "end") { ko = { t: 0, w: d.over, say: feat(d) }; roar = 1; cheer = col(d.over); if (ko.say) sfx({ 完封: "v_flawless", "大逆転!": "v_break" }[ko.say] || "gold", { at: 1.15 }); f[1 - d.over].act("die"); f[d.over].act("win"); sfx("ko"); navigator.vibrate?.([60, 40, 160]); froze = 0.16; punch = 1; quake = 1; }
-      sync(d);
+      const fresh = r.ph === "play" && turn0 === t && tips.at !== d.turn; sync(d); if (fresh) { tips.at = d.turn; why(d, tips.hit); }
     }
     if (r.ph === "grow") { fits = r.st === "card" ? r.offer.map((id) => fit(r.me.deck, id, r.cls[0])) : r.st === "boon" ? r.boon.map(([k, x]) => (k === "mamori" ? suits(r.me.deck, x, r.cls[0]) : k === "kiwami" ? fit(r.me.deck, x, r.cls[0]) : null)) : []; if (was !== "grow") { snd.music("grow"); } const k = r.st + r.n; if (k !== deckAt) { deckAt = k; chosen = []; drop = []; sentAt = false; pick = null; shown = null; scroll = 0; seen = 0; turn0 = t; if (r.gold && r.st === "card") sfx("gold"); } }
   }
@@ -206,9 +212,9 @@ export function kenka(io) {
   const ops2 = (w) => tell({ id: null, ops: w.ops });
   // はじめての人へ。1回目の決闘のあいだだけ、いま見る所を指す
   function tip(g, d) {
-    if (r.n > 1 || r.ph !== "play" || cut || t - turn0 < 0.8) return; const q = d.sd[0], B = BTN.ult(), T = BTN.tame(), G = BTN.go(); let s, at = null, y = L.foot() - 30;
-    if (pick !== null) { if (tips.used) return; [s, at] = ["これで勝負!", [G[0] + 52, G[1] + 30, 60]]; y = H - 196; } else if (mine !== null) return; else if (!tips.used) s = "1枚えらべ!"; else if (d.turn === 2) { [s, at] = ["相手の手札の色が見える。次の手を読め!", [W - 72, 112, 70]]; } else if (q.ult >= d.need[0]) [s, at] = ["奥義が打てる!", [B[0] + 60, B[1] + 23, 62]]; else if (!q.ki && d.turn < 8) [s, at] = ["気がない。溜めるか、星のない札で", [T[0] + 60, T[1] + 23, 62]]; else if (d.turn > 3 && !tips.yell && t - turn0 < 6) [s, at] = ["リーダーをタップで挑発", [L.x(0), L.foot() - 150 * L.size(), 60]]; else return;
-    g.font = "17px Fude"; const w = Math.min(W - 20, g.measureText(s).width + 32), x = W / 2; if (at) { const k = (t * 1.4) % 1; g.lineWidth = 5 * (1 - k); g.strokeStyle = GOLD; g.beginPath(); g.arc(at[0], at[1], at[2] * (0.9 + k * 0.5), 0, 7); g.stroke(); } else { const n = Math.floor(t * 1.6) % Math.max(1, hand.length), p = slot(hand.length, n); g.lineWidth = 5; g.strokeStyle = GOLD; g.strokeRect(p.x - 38, p.y - 60, 76, 118); } g.save(); g.translate(0, Math.sin(t * 5) * 2); slab(g, x - w / 2 + 4, y + 4, w, 32, 6, INK); slab(g, x - w / 2, y, w, 32, 6, GOLD); text(g, s, x + 3, y + 23, 17, INK, { al: "center", max: w - 18 }); g.restore();
+    if (r.n > 1 || r.ph !== "play" || cut || t - turn0 < 0.8) return; const q = d.sd[0], B = BTN.ult(), T = BTN.tame(), G = BTN.go(), rows = Math.max(...d.sd.map((x) => Math.ceil([x.st, x.ar, x.nx, x.ren, x.po, x.ult >= 8].filter(Boolean).length / 3))); let s, at = null, y = L.foot() - 32 - rows * 27;
+    if (pick !== null) { if (tips.used) return; [s, at] = ["これで勝負!", [G[0] + 52, G[1] + 30, 60]]; y = H - 196; } else if (mine !== null) return; else if (!tips.used) s = "1枚えらべ!"; else if (d.turn === 2) { [s, at] = ["相手の手札の色が見える。次の手を読め!", [W - 72, 112, 70]]; } else if (tips.why?.turn === d.turn) { [s, at] = tips.why.L; if (typeof at === "function") at = at(); at ||= 0; } else if (q.ult >= d.need[0]) [s, at] = ["奥義が打てる!", [B[0] + 60, B[1] + 23, 62]]; else if (!q.ki && d.turn < 8) [s, at] = ["気がない。溜めるか、星のない札で", [T[0] + 60, T[1] + 23, 62]]; else if (d.turn > 3 && !tips.yell && t - turn0 < 6) [s, at] = ["リーダーをタップで挑発", [L.x(0), L.foot() - 150 * L.size(), 60]]; else return;
+    g.font = "17px Fude"; const w = Math.min(W - 20, g.measureText(s).width + 32), x = W / 2; if (at) { const k = (t * 1.4) % 1; g.lineWidth = 5 * (1 - k); g.strokeStyle = GOLD; g.beginPath(); g.arc(at[0], at[1], at[2] * (0.9 + k * 0.5), 0, 7); g.stroke(); } else if (at === null) { const n = Math.floor(t * 1.6) % Math.max(1, hand.length), p = slot(hand.length, n); g.lineWidth = 5; g.strokeStyle = GOLD; g.strokeRect(p.x - 38, p.y - 60, 76, 118); } g.save(); g.translate(0, Math.sin(t * 5) * 2); slab(g, x - w / 2 + 4, y + 4, w, 32, 6, INK); slab(g, x - w / 2, y, w, 32, 6, GOLD); text(g, s, x + 3, y + 23, 17, INK, { al: "center", max: w - 18 }); g.restore();
   }
   function paintFx(g, dt, top) {
     for (const e of fx) { const front = e.k === "num"; if (front !== !!top) continue; e.t += dt; if (e.t < 0) continue; const k = clamp(e.t / e.T); g.save();
