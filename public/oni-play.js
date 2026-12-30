@@ -82,7 +82,7 @@ function open(G, i, k) { if (!CHARM[k] || !i || !link || G.p[1].ch.has(k)) retur
 async function omen(G, F = []) {
   for (const f of F) { const k = f.c || f.m, up = !f.gone && open(G, f.i, k), n = (told[f.i + k] = (told[f.i + k] || 0) + 1); if (f.c) { if (f.gone && link) { if (f.i) G.hid = Math.max(0, G.hid - 1); else G.p[0].ch.delete(k); } ofudas(G); fire(f.i, k); } call(f.i, k, f.v, { up: up || (f.gone && f.i), ms: n < 3 || up ? 2300 : 1300 }); sfx(up || f.gone ? "evolve" : "ding", { rate: up ? 1.25 : 1, vol: 0.7 }); await nap(up || f.gone ? 620 : n < 3 ? 420 : 150); }
 }
-// 上がり。役の点に、お守りと仕込みを1つずつ足して見せる
+// 上がり。役の点に、お守りと札効果を1つずつ足して見せる
 async function tally(G, i, w, last) {
   const e = el("div", "tally"), b = (v) => `<b>${v}</b>`, n = el("div", "n"), box = el("div", "slot"), S_ = [...w.plus.map(([, v, k]) => [k, v, 0]), ...w.xs.slice(1).map(([, v, k]) => [k, 0, v])].filter((x) => x[0]); let pts = w.sum, mul = w.xs[0][1]; if (i) e.style.setProperty("--tc", "#ff5a6e"); for (const c of root.querySelectorAll(".calls")) c.textContent = "";
   const show = () => (n.innerHTML = `${b(pts)}文 × ${b(mul)}`); show(); const ys = el("div", "ys"); for (const y of w.L) ys.append(el("span", "", `${y.n} ${y.pts}文`)); e.append(el("h4", "", i ? "相手の上がり" : last ? "最後の札であがり" : "あがり"), ys, n); if (S_.length) e.append(box); $("#pops").append(e); e.animate([{ transform: "translateY(-50%) scaleY(0)" }, { transform: "translateY(-50%) scaleY(1)" }], { duration: 130 }); sfx(i ? "horn" : "evolve", { vol: 0.8 }); await nap(S_.length ? 420 : 300);
@@ -137,7 +137,7 @@ async function duel(m) {
     const q = await next(); pace(); stop();
     if (q.t === "who") { V.over.textContent = ""; wearing(G, q.kit); G.p.forEach((p) => (p.life = p.max)); await V.versus(G.p[0].id, G.p[1].id); stop(); table(G, G.p[0].id, G.p[1].id); music("select"); ready("duel"); continue; }
     if (q.t === "gift") { if (q.done || Q.length) { if (q.done) { G.rest = 1; idle("相手が選んでいる", G); } else if (Q[0].t === "got") G.late = true; continue; } await gift(G, q); continue; }
-    if (q.t === "got") { V.over.textContent = ""; const was = G.p[0].ch.size, had = G.p.map((p) => p.mk); G.rest = 0; wearing(G, q.kit); ofudas(G); music("duel"); if (G.p[0].ch.size > was) { fire(0, q.c); sfx("item"); } const n = G.n + 1; await banner(n + "局目", G.p[0].life <= 15 || G.p[1].life <= 15 ? "決着が近い" : "", "k", 720); stop(); G.p.forEach((p, i) => { const L = Object.keys(p.mk).filter((c) => !had[i][c]); if (L.length) call(i, p.mk[L[0]], "仕込み" + L.length + "枚", { ms: 2600 }); }); if (G.late) late(); G.late = false; continue; }
+    if (q.t === "got") { V.over.textContent = ""; const was = G.p[0].ch.size, had = G.p.map((p) => p.mk); G.rest = 0; wearing(G, q.kit); ofudas(G); music("duel"); if (G.p[0].ch.size > was) { fire(0, q.c); sfx("item"); } const n = G.n + 1; await banner(n + "局目", G.p[0].life <= 15 || G.p[1].life <= 15 ? "決着が近い" : "", "k", 720); stop(); G.p.forEach((p, i) => { const L = Object.keys(p.mk).filter((c) => !had[i][c]); if (L.length) call(i, p.mk[L[0]], "札効果 " + L.length + "枚", { ms: 2600 }); }); if (G.late) late(); G.late = false; continue; }
     if (q.t === "ask") {
       sync(G, q.v, G.fly); if (q.i) { whose(1); const t = setTimeout(() => S.G === G && !Q.length && say(1, q.a === "koi" ? "こいこいか…" : "考え中…", true), 1100); if (!Q.length) await race(arrive()); clearTimeout(t); say(1, ""); continue; }
       if (Q.length) continue; if (performance.now() - rested > 3500 && q.a === "play") { sfx("ding"); pop(innerWidth / 2, L.hy - L.bh * 0.9, "あなたの番", { size: 30, ms: 800 }); buzz(20); }
@@ -149,7 +149,7 @@ async function duel(m) {
     if (q.v) { if (q.t === "play" || q.t === "draw") { guess(G, q); G.fly = q.c; } else if (q.t !== "yaku") G.fly = undefined; sync(G, q.v, G.fly); G.turn = q.i ?? G.turn; await show(G, q); stop(); if (q.t === "agari") G.fx = q.fx; if (q.t === "zap" && q.by === "kagami" && G.fx) G.fx = [...G.fx, ...q.fx]; if (q.t !== "agari") G.p.forEach((p, i) => q.t === "slay" || life(i, p.life, p.max)); if (q.hid !== undefined && q.hid !== G.hid) { G.hid = q.hid; ofudas(G); } }
   }
 }
-// 局のあいだのお守り選び。負けた側は仕込みも
+// 局のあいだのお守り選び。負けた側は札効果も
 async function gift(G, q) {
   music("select"); G.rest = 1; const T = { me: G.p[0].id, ch: [...G.p[0].ch] }, left = () => rest(q); let c = await until(V.reward(T, "ch", q.ch[0], { again: () => q.ch[1], hid: true, left: left(), G })), m = 0; if (c === out) return void (G.late = true);
   if (q.mk) { link.send({ t: "got", c }); const k = await until(V.reward(T, "mk", q.mk[0], { again: () => q.mk[1], left: left(), G })); if (k === out) return void (G.late = true); m = q.mk.flat().indexOf(k); } link.send({ t: "got", c, m }); V.over.textContent = ""; if (!Q.length) idle("相手が選んでいる", G);

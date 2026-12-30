@@ -23,7 +23,7 @@ test("鬼札: 進みぐあいの表示が、実際の役とそろっている", 
   const r = rng(5); for (let n = 0; n < 300; n++) { const ch = Object.keys(CHARM).filter(() => r() < 0.12), G = G2(ch); const d = Array.from({ length: 48 }, (_, c) => c).sort(() => r() - 0.5), k = 4 + Math.floor(r() * 16); G.p[0].cap = d.slice(0, k); G.p[1].cap = d.slice(k, k + 8); const L = new Set(yaku(G.p[0]).L.map((y) => y.k)); for (const q of road(G, 0)) assert.equal(q.left === 0 && !["ame", "shiko", "sanko", "niko"].includes(q.k) ? L.has(q.k) : true, true, q.k + " " + ch); }
 });
 
-test("鬼札: お守りと仕込みの説明が短く、読点を使わず、系統つき", () => {
+test("鬼札: お守りと札効果の説明が短く、読点を使わず、系統つき", () => {
   for (const c of Object.values(CHARM)) { assert.ok(c.t.length <= 24, c.t); assert.ok(!c.t.includes("、"), c.t); assert.ok(FAM.includes(c.f)); } for (const m of Object.values(MARK)) { assert.ok(!m.t.includes("、")); assert.ok(m.s.length <= 5, m.s); assert.ok(["取った時", "上がり", "数え方"].includes(m.w)); } assert.ok(Object.keys(CHARM).length >= 35);
   assert.equal(facing("相手のこいこいで自分の倍率+2", 1), "自分のこいこいで相手の倍率+2"); assert.equal(facing(CHARM.ana.t, 0), CHARM.ana.t);
 });
@@ -96,7 +96,7 @@ test("鬼札: 上がる前に見せる相手の命と実際の結果が同じ", 
   let n = 0; for (let s = 1; s <= 200; s++) { const G = G2([], [["yaku"], ["tsuna"], ["migawari"], ["yaku", "migawari"]][s % 4], 12); let e; play(G, rng(s), (q) => { const z = reach(G, q.i, q.w.dmg), go = s % 4 === 1 && q.i === 1; e = go ? null : [q.i, z.d, z.life]; return go; }, (q) => { if (q.t === "agari" && e) { assert.deepEqual([q.i, q.d, G.p[1 - q.i].life], e); n++; } }); } assert.ok(n > 100);
 });
 
-test("鬼札: 仕込みの番号に変なものが来ても落ちない。選びかけのお守りは時間切れでも残る", () => {
+test("鬼札: 札効果の番号に変なものが来ても落ちない。選びかけのお守りは時間切れでも残る", () => {
   const g = new Oni({ seats: [{}, {}], seed: 6 }); for (const i of [0, 1]) g.input(i, { t: "lead", id: "oni" }); g.offer(0); const T = g.intro(1).gift, c = T.ch[0][1]; assert.ok(T.mk); for (const m of ["length", "map", "constructor", -1, 1.5, 99, null, {}, undefined]) { g.input(1, { t: "got", c, m }); assert.equal(g.gift[1].got, null); }
   g.tick(g.due); assert.ok(g.G.p[1].ch.has(c)); assert.equal(g.ph, "play");
 });

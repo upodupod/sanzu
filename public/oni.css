@@ -102,7 +102,11 @@ h2{font-size:30px;text-shadow:3px 3px 0 var(--red)}h3{font-size:19px}
 .pick.on{transform:translateX(5px) scale(1.015)}.pick.on::before{background:var(--red)}
 .pick .of{--u:1.9px}.pick b{display:block;font:400 22px/1.15 Fude,Goth}.pick p{font-size:15.5px;line-height:1.4;color:#ffe9cf}.pick .fam{display:block;white-space:nowrap;font-size:min(13px,3.35vw);color:#ffcf9e}.pick.on p,.pick.on .fam{color:#fff}
 .pick .cs{display:flex;flex:none;gap:3px}@media (max-height:620px){.ov.rew .pan{gap:7px}.ov.rew .pick{min-height:78px;padding-block:5px}.ov.rew h2{font-size:25px}.ov.rew .btn{min-height:46px}}
-.steal{position:absolute;right:10px;top:-7px;background:var(--gold);color:#140a0e;font:400 14px/1 Fude,Goth;padding:5px 9px;transform:rotate(3deg)}
+.steal{position:absolute;right:56px;top:-7px;background:var(--gold);color:#140a0e;font:400 14px/1 Fude,Goth;padding:5px 9px;transform:rotate(3deg)}
+/* レア度 */
+.pick>div:not(.cs){flex:1;min-width:0}.rk{float:right;margin:-3px 0 0 8px;font:400 33px/1.05 Fude,Goth;color:#a8988c}.rk.r2{color:#6fb0ff}.rk.r3{font-size:42px;color:transparent;background:linear-gradient(100deg,#ff7d92,#ffc64d,#fff27a,#7dffa3,#7dcbff,#d3b0ff);-webkit-background-clip:text;background-clip:text}.pick.on .rk{color:#fff}.pick.on .rk.r3{color:transparent;background-image:linear-gradient(#fff,#ffe27a)}
+.rk.s{float:none;margin:0 0 0 8px;font-size:.92em}.zoom .rk.s{margin:0;font-size:26px}
+.fr{position:absolute;inset:-3px;z-index:-2;background:linear-gradient(100deg,#ff4d6d,#ffb31a,#fff27a,#5fe08a,#4db8ff,#b98aff,#ff4d6d);background-size:200% 100%;box-shadow:0 0 20px rgba(255,200,90,.7);animation:rb 2.2s linear infinite}.fr.still{animation:none}@keyframes rb{to{background-position:-200% 0}}.call .fr{inset:-2px 0 -2px -2px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px}.nt{font-size:14px;margin-top:-6px}
 .mine{display:flex;flex-wrap:wrap;gap:5px;min-height:38px;align-items:center;font-size:14px}.mine .of{--u:1.2px}
 .sec{margin-top:8px;color:var(--gold)}.sec small{font:700 14px/1 Goth;color:#e8c9a8}.ln{display:flex;gap:14px;align-items:center;padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.14)}.ln .of{--u:1.5px}.ln b{font:400 20px/1.2 Fude,Goth}.ln p{font-size:15px;line-height:1.4}

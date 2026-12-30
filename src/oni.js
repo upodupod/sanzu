@@ -42,7 +42,7 @@ export class Oni {
     this.go(!!m.v);
   }
   meet() { if (this.who.every(Boolean)) { this.G.p.forEach((p, i) => (p.id = this.who[i])); this.both((i) => ({ t: "who", kit: this.kit(i) })); this.offer(-1); } }
-  // お守りを3つから1つ。負けた側は、札の仕込みも3つから1つ。2組めは引き直し用
+  // お守りを3つから1つ。負けた側は、札の札効果も3つから1つ。2組めは引き直し用
   offer(win) {
     this.ph = "gift"; this.due = this.t + GIFT; const s = Math.min(5, this.deals), three = (p) => { const T = { ch: [...p.ch], s, mk: p.mk }, a = charms(T, this.r); return [a, charms({ ...T, ch: [...T.ch, ...a] }, this.r)]; };
     this.gift = this.G.p.map((p, i) => ({ ch: three(p), mk: win >= 0 && win !== i ? [marks({ s, mk: p.mk }, this.r), marks({ s, mk: p.mk }, this.r)] : null, got: null })); this.both((i) => this.given(i));
