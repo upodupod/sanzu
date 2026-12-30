@@ -31,24 +31,24 @@ export const CHARM = {
   joren: { n: "常連", f: "酒", r: 2, t: "最初の手札に盃" },
   shuten: { n: "酒呑", f: "酒", r: 3, t: "酒の役1つにつき倍率+2" },
   abura: { n: "火に油", f: "こい", r: 2, t: "自分のこいこいで自分の倍率+2" },
-  tsuna: { n: "命綱", f: "こい", r: 1, t: "こいこい後に負けても痛みなし" },
+  tsuna: { n: "命綱", f: "こい", r: 1, t: "こいこいした局は上がられても痛みなし" },
   sakasa: { n: "逆恨み", f: "こい", r: 1, t: "相手のこいこいで自分の倍率+2" },
   mie: { n: "大見得", f: "こい", r: 3, t: "こいこいのたび今の点をそのまま相手に" },
   shiki: { n: "四季", f: "月", r: 2, t: "同じ月4枚で「月揃い」3文" },
   nekoso: { n: "根こそぎ", f: "月", r: 1, t: "場に同じ月が2枚なら両方取れる" },
-  mangetsu: { n: "満月", f: "月", r: 3, t: "同じ月4枚につき倍率+1" },
+  mangetsu: { n: "満月", f: "月", r: 3, t: "同じ月4枚で「月揃い」1文と倍率+1" },
   senri: { n: "千里眼", f: "読み", r: 2, t: "山札の次の1枚が見える" },
   nozoki: { n: "覗き見", f: "読み", r: 1, t: "相手の手札が丸見え" },
   futokoro: { n: "懐刀", f: "読み", r: 2, t: "手札が1枚多い" },
   oni: { n: "鬼札", f: "読み", r: 2, t: "最初の手札にどの月とも合う鬼札" },
-  yaku: { n: "厄除け", f: "守り", r: 1, t: "受ける痛み -4" },
+  yaku: { n: "厄除け", f: "守り", r: 1, t: "上がられた時の痛み -4" },
   kachi: { n: "祝い酒", f: "守り", r: 1, t: "上がるたび命を8回復" },
   shunen: { n: "執念", f: "守り", r: 2, t: "命が半分以下なら倍率+1" },
   dokuhai: { n: "毒盃", f: "罠", r: 1, t: "相手が盃を取ったら相手に6" },
   shichu: { n: "蜘蛛の糸", f: "罠", r: 1, t: "相手が光を取るたび相手に3" },
   ana: { n: "落とし穴", f: "罠", r: 2, t: "相手のこいこいで相手に8" },
   migawari: { n: "身代わり", f: "罠", r: 2, t: "命が尽きる一撃を1度だけ命10で耐える" },
-  kagami: { n: "呪い鏡", f: "罠", r: 3, t: "受けた痛みをそのまま相手にも" },
+  kagami: { n: "呪い鏡", f: "罠", r: 3, t: "上がられた時の痛みを相手にも" },
 };
 export const FAM = ["カス", "短冊", "タネ", "光", "酒", "こい", "月", "読み", "守り", "罠"];
 // 細工。自分だけに効く
@@ -73,9 +73,9 @@ export function yaku(p) {
   for (const c of cap) { const b = bits(c, p), w = wt(c, p); if (b & KASU) nk += w; if (b & TAN) nt += w; if (b & TANE) nn += w; if (b & HIKARI) { nl++; if (c === RAIN) rain = 1; else dry++; } }
   const add = (k, n, pts, ids) => L.push({ k, n, pts, ids }), hs = (ids) => ids.every((c) => has.has(c)), of = (b) => cap.filter((c) => bits(c, p) & b);
   const um = ch.has("kasa"), u = um ? 3 : 0; if (um) { dry = nl; rain = 0; }
-  if (dry + rain >= 5) add("goko", "五光", 15 + u, of(8)); else if (dry >= 4) add("shiko", "四光", 10 + u, of(8)); else if (dry === 3 && rain) add("ame", "雨四光", 8 + u, of(8)); else if (dry === 3) add("sanko", "三光", 6 + u, of(8)); else if (ch.has("chochin") && nl === 2) add("niko", "二光", 4 + u, of(8));
+  if (dry + rain >= 5) add("goko", "五光", 15 + u, of(8)); else if (dry >= 4) add("shiko", "四光", 10 + u, of(8)); else if (dry === 3 && rain) add("ame", "雨四光", 8 + u, of(8)); else if (dry === 3) add("sanko", "三光", 6 + u, of(8)); else if (ch.has("chochin") && nl >= 2) add("niko", "二光", 4 + u, of(8));
   if (has.has(CUP)) for (const c of LIGHT) if (has.has(c) && (c === 8 || c === 28 || ch.has("hashigo"))) add("sake" + c, SAKE[c], (c === 8 || c === 28 ? 5 : 4) + (ch.has("sakana") ? 4 : 0), [c, CUP]);
-  if (ch.has("obi")) { if (nt >= 4) add("aka", "赤短", 6, of(2)); } else if (hs(RED)) add("aka", "赤短", 6, RED);
+  if (hs(RED)) add("aka", "赤短", 6, RED); else if (ch.has("obi") && nt >= 4) add("aka", "赤短", 6, of(2));
   if (hs(BLUE)) add("ao", "青短", 6, BLUE); const ks = KUSA.filter((c) => has.has(c)); if (ch.has("kusa") && ks.length > 1) add("kusa", "草短", 5, ks);
   const isc = ISC.filter((c) => has.has(c)); if (isc.length >= (ch.has("bake") ? 2 : 3)) add("isc", "猪鹿蝶", 6, isc);
   if (ch.has("shiki") || ch.has("mangetsu")) for (let m = 0; m < 12; m++) if (has.has(m * 4) && has.has(m * 4 + 1) && has.has(m * 4 + 2) && has.has(m * 4 + 3)) add("tsuki" + m, PLANT[m] + "揃い", ch.has("shiki") ? 3 : 1, [0, 1, 2, 3].map((i) => m * 4 + i));
@@ -88,7 +88,7 @@ export function worth(G, i) {
   const p = G.p[i], y = yaku(p), ch = p.ch, plus = [], xs = [["こいこい", G.mult]]; let pts = y.sum; if (!pts) return { ...y, pts: 0, mul: G.mult + p.x, dmg: 0, plus, xs };
   const add = (k, v) => { if (v) { plus.push([(CHARM[k] || MARK[k]).n, v, k]); pts += v; } }, x = (k, v) => { if (v) xs.push([(CHARM[k] || MARK[k]).n, v, k]); }; let hk = 0, bx = 0; for (const c of p.cap) { if (p.mk[c] === "haku") hk++; if (p.mk[c] === "bai") bx++; }
   if (ch.has("shuzumi")) add("shuzumi", y.nt * 2); if (ch.has("tsukai")) add("tsukai", y.nn * 2); if (ch.has("goko")) add("goko", y.nl * 3); add("haku", hk * 3);
-  if (p.x) xs.push([CHARM[p.xn]?.n || "こいこい", p.x, p.xn]); if (ch.has("gomi") && y.L.some((q) => q.k === "kasu")) x("gomi", 3); if (ch.has("shuten")) x("shuten", y.L.filter((q) => q.k.startsWith("sake")).length * 2); if (ch.has("mangetsu")) x("mangetsu", y.L.filter((q) => q.k.startsWith("tsuki")).length); if (ch.has("shunen") && p.life * 2 <= p.max) x("shunen", 1); x("bai", bx);
+  x("abura", p.xa); x("sakasa", p.x - p.xa); if (ch.has("gomi") && y.L.some((q) => q.k === "kasu")) x("gomi", 3); if (ch.has("shuten")) x("shuten", y.L.filter((q) => q.k.startsWith("sake")).length * 2); if (ch.has("mangetsu")) x("mangetsu", y.L.filter((q) => q.k.startsWith("tsuki")).length); if (ch.has("shunen") && p.life * 2 <= p.max) x("shunen", 1); x("bai", bx);
   const mul = xs.reduce((s, q) => s + q[1], 0); return { ...y, pts, mul, dmg: pts * mul, plus, xs };
 }
 // 役までの道のり。have/miss は札の番号、left はあと何枚、dead は相手に取られて無理なもの
@@ -101,21 +101,24 @@ export function road(G, i) {
   lit("goko", "五光", 15 + u, LIGHT, 5); lit("shiko", "四光", 10 + u, dry, 4); if (!u) { const q = { k: "ame", n: "雨四光", pts: 8, ids: [40, 0, 8, 28, 44], have: [...LIGHT.filter((c) => has.has(c)), ...xl], miss: [], gone: LIGHT.filter((c) => lost.has(c)), need: 4 }, d = q.have.filter((c) => c !== RAIN).length; q.ids = [...q.ids, ...xl]; q.miss = q.ids.filter((c) => !has.has(c)); q.left = Math.max(0, 3 - d) + (has.has(RAIN) ? 0 : 1); q.dead = lost.has(RAIN) || q.gone.length > 1; q.done = done.has("ame"); R.push(q); }
   lit("sanko", "三光", 6 + u, dry, 3); if (ch.has("chochin")) lit("niko", "二光", 4 + u, LIGHT, 2);
   set("sake8", "花見酒", 5 + sk, [8, CUP]); set("sake28", "月見酒", 5 + sk, [28, CUP]); if (ch.has("hashigo")) for (const c of [0, 40, 44]) set("sake" + c, SAKE[c], 4 + sk, [c, CUP]);
-  if (ch.has("obi")) cnt("aka", "赤短", 6, TAN, 4, y.nt); else set("aka", "赤短", 6, RED); set("ao", "青短", 6, BLUE); if (ch.has("kusa")) set("kusa", "草短", 5, KUSA, 2);
+  if (ch.has("obi") && (RED.some((c) => lost.has(c)) || 4 - y.nt <= RED.filter((c) => !has.has(c)).length)) cnt("aka", "赤短", 6, TAN, 4, y.nt); else set("aka", "赤短", 6, RED); set("ao", "青短", 6, BLUE); if (ch.has("kusa")) set("kusa", "草短", 5, KUSA, 2);
   set("isc", "猪鹿蝶", 6, ISC, ch.has("bake") ? 2 : 3); if (ch.has("shiki") || ch.has("mangetsu")) for (let m = 0; m < 12; m++) set("tsuki" + m, PLANT[m] + "揃い", ch.has("shiki") ? 3 : 1, [0, 1, 2, 3].map((q) => m * 4 + q));
   cnt("tane", "タネ", 1, TANE, ch.has("kemono") ? 3 : 5, y.nn); cnt("tan", "タン", 1, TAN, ch.has("tanza") ? 3 : 5, y.nt); cnt("kasu", "カス", 1, KASU, ch.has("chiri") ? 7 : 10, y.nk); return R;
 }
 
 // 1局。yield で「見せる出来事」か「きく」を渡す。きくときは {ask, i, ...} で、答えが返る
 // fx: その出来事で効いたお守り(c)と細工(m)。i は持ち主、v は起きたこと、me は持ち主にだけ見せるもの
-export const player = (id, life, ch = [], mk = {}) => ({ id, life, max: life, ch: new Set(ch), mk, hand: [], cap: [], x: 0, xn: "", koi: 0, base: 0 });
+export const player = (id, life, ch = [], mk = {}) => ({ id, life, max: life, ch: new Set(ch), mk, hand: [], cap: [], x: 0, xa: 0, koi: 0, base: 0 });
 export function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export function setup(G, r) {
-  for (const p of G.p) { p.cap = []; p.x = 0; p.xn = ""; p.koi = 0; p.base = 0; p.told = new Set(); } G.mult = 1 + (G.carry || 0); G.over = null;
+  for (const p of G.p) { p.cap = []; p.x = p.xa = 0; p.koi = 0; p.base = 0; p.told = new Set(); } G.mult = 1 + (G.carry || 0); G.over = null;
   for (;;) {
     const d = shuffle(Array.from({ length: 48 }, (_, i) => i), r); if (G.fix) { d.length = 0; d.push(...G.fix); }
     const pull = (f) => { const k = d.findIndex(f); return k < 0 ? [] : d.splice(k, 1); };
-    for (const i of [0, 1]) { const p = G.p[i], n = 8 + (p.ch.has("futokoro") ? 1 : 0), h = []; if (p.ch.has("iwato")) h.push(...pull((c) => KIND[c] === 8), ...pull((c) => KIND[c] === 8)); if (p.ch.has("joren")) h.push(...pull((c) => c === CUP)); if (p.ch.has("oni")) h.push(...pull((c) => c === WILD)); while (h.length < n) h.push(d.shift()); p.hand = h.sort((a, b) => a - b); }
+    // 約束の札を先に2人とも抜いてから配る。1枚しかない札を2人とも約束されていたら、どちらに行くかは毎回半々
+    const h = [[], []], own = (k) => [0, 1].filter((i) => G.p[i].ch.has(k)); for (const p of G.p) p.lack = ""; for (const i of own("iwato")) h[i].push(...pull((c) => KIND[c] === 8), ...pull((c) => KIND[c] === 8));
+    for (const [k, card] of [["joren", CUP], ["oni", WILD]]) { const w = own(k); if (!w.length) continue; const i = w.length > 1 && r() < 0.5 ? 1 : w[0]; h[i].push(...pull((c) => c === card)); if (w.length > 1) G.p[1 - i].lack += k + " "; }
+    G.p.forEach((p, i) => { while (h[i].length < 8 + (p.ch.has("futokoro") ? 1 : 0)) h[i].push(d.shift()); p.hand = h[i].sort((a, b) => a - b); });
     G.field = d.splice(0, 8); G.deck = d; const m = Array(12).fill(0); for (const c of G.field) m[month(c)]++; if (G.fix || m.every((v) => v < 4)) break;
   }
 }
@@ -126,8 +129,12 @@ const MAKE = ["chiri", "fuki", "tanza", "kusa", "obi", "kemono", "bake", "chochi
 export const facing = (s, foe) => (foe ? s.replace(/相手|自分/g, (q) => (q === "相手" ? "自分" : "相手")) : s);
 function made(p, sum) { const out = []; for (const c of MAKE) if (p.ch.has(c)) { p.ch.delete(c); const d = sum - yaku(p).sum; p.ch.add(c); if (d > 0) out.push([c, d]); } return out; }
 export const hits = (G, c, i, hand) => (hand && c === WILD && G.p[i].ch.has("oni") ? [...G.field] : G.field.filter((f) => month(f) === month(c)));
+// 手札や山札の1枚で取れる組。選べる時は2つ以上
+export function grabs(G, c, i, hand) { const h = hits(G, c, i, hand), m = h.filter((f) => month(f) === month(c)); return m.length === 3 || (m.length === 2 && G.p[i].ch.has("nekoso")) ? [m, ...h.filter((f) => !m.includes(f)).map((f) => [f])] : h.map((f) => [f]); }
+// 上がりの痛みが相手にどう届くか。by は痛みを減らした相手のお守り
+export function reach(G, i, d) { const o = G.p[1 - i], by = []; if (o.koi && o.ch.has("tsuna")) { by.push(["tsuna", "痛みなし"]); d = 0; } else if (o.ch.has("yaku")) { const q = Math.min(d, Math.max(1, d - 4)); if (q < d) by.push(["yaku", "痛み-" + (d - q)]); d = q; } let life = Math.max(0, o.life - d); if (!life && o.ch.has("migawari")) { life = Math.min(10, o.max); by.push(["migawari", `命${life}で耐える`]); } return { d, by, life }; }
 export function* deal(G, r) {
-  setup(G, r); yield { t: "deal", fx: [0, 1].flatMap((i) => Object.keys(START).filter((c) => G.p[i].ch.has(c)).map((c) => ({ i, c, v: START[c][0], me: START[c][1] }))) };
+  setup(G, r); yield { t: "deal", fx: [0, 1].flatMap((i) => Object.keys(START).filter((c) => G.p[i].ch.has(c)).map((c) => ({ i, c, v: G.p[i].lack.includes(c) ? "取り合いで負けた" : START[c][0], me: START[c][1] }))) };
   while (true) {
     const i = G.turn, p = G.p[i], o = G.p[1 - i]; if (!p.hand.length) { if (!o.hand.length) { G.over = { win: -1 }; G.carry = (G.carry || 0) + 1; yield { t: "nagare" }; return; } G.turn = 1 - i; continue; }
     yield { t: "turn", i }; const c = yield { ask: "play", i }; p.hand.splice(p.hand.indexOf(c), 1); yield { t: "play", i, c };
@@ -135,11 +142,11 @@ export function* deal(G, r) {
     const w = worth(G, i); if (w.sum > p.base) {
       yield { t: "yaku", i, w, fx: made(p, w.sum).filter(([c]) => !p.told.has(c) && p.told.add(c)).map(([c, v]) => ({ i, c, v: `+${v}文` })) }; const go = p.hand.length ? yield { ask: "koi", i, w } : false;
       if (go) {
-        const fx = []; p.base = w.sum; p.koi++; G.mult++; if (p.ch.has("abura")) { p.x += 2; p.xn = "abura"; fx.push({ i, c: "abura", v: "倍率+2" }); } if (o.ch.has("sakasa")) { o.x += 2; o.xn = "sakasa"; fx.push({ i: 1 - i, c: "sakasa", v: "倍率+2" }); } yield { t: "koi", i, fx };
+        const fx = []; p.base = w.sum; p.koi++; G.mult++; if (p.ch.has("abura")) { p.x += 2; p.xa += 2; fx.push({ i, c: "abura", v: "倍率+2" }); } if (o.ch.has("sakasa")) { o.x += 2; fx.push({ i: 1 - i, c: "sakasa", v: "倍率+2" }); } yield { t: "koi", i, fx };
         if (p.ch.has("mie")) { yield* zap(G, i, w.dmg, "mie"); if (G.over) return; } if (o.ch.has("ana")) { yield* zap(G, 1 - i, 8, "ana"); if (G.over) return; }
       } else {
-        const v = worth(G, i), fx = [], was = p.life; v.by = made(p, v.sum); let d = v.dmg; if (o.koi && o.ch.has("tsuna")) { fx.push({ i: 1 - i, c: "tsuna", v: "痛みなし" }); d = 0; } else if (o.ch.has("yaku")) { const q = Math.max(1, d - 4); if (q < d) fx.push({ i: 1 - i, c: "yaku", v: "痛み-" + (d - q) }); d = q; }
-        o.life = Math.max(0, o.life - d); save(G, 1 - i, fx); if (p.ch.has("kachi")) p.life = Math.min(p.max, p.life + 8); if (p.life > was) fx.push({ i, c: "kachi", v: "命+" + (p.life - was) }); G.carry = 0; G.over = { win: i, d, w: v }; yield { t: "agari", i, d, w: v, fx };
+        const v = worth(G, i), was = p.life, { d, by } = reach(G, i, v.dmg), fx = by.filter(([c]) => c !== "migawari").map(([c, v]) => ({ i: 1 - i, c, v })); v.by = made(p, v.sum);
+        o.life = Math.max(0, o.life - d); save(G, 1 - i, fx); if (p.ch.has("kachi")) p.life = Math.min(p.max, p.life + 8); if (p.life > was) fx.push({ i, c: "kachi", v: "命+" + (p.life - was) }); G.carry = 0; G.over = { win: i, d, w: v }; yield { t: "agari", i, d, w: v, fx, last: !p.hand.length };
         if (o.life && d && o.ch.has("kagami")) { const won = G.over; G.over = null; yield* zap(G, 1 - i, d, "kagami"); G.over ||= won; } return;
       }
     }
@@ -147,10 +154,10 @@ export function* deal(G, r) {
   }
 }
 // 身代わり。命が尽きるところを10で残して、なくなる
-function save(G, i, fx) { const p = G.p[i]; if (p.life || !p.ch.has("migawari")) return; p.life = Math.min(10, p.max); p.ch.delete("migawari"); fx.push({ i, c: "migawari", v: "命10で耐えた", gone: 1 }); }
+function save(G, i, fx) { const p = G.p[i]; if (p.life || !p.ch.has("migawari")) return; p.life = Math.min(10, p.max); p.ch.delete("migawari"); fx.push({ i, c: "migawari", v: `命${p.life}で耐えた`, gone: 1 }); }
 function* drop(G, i, c, hand) {
-  const h = hits(G, c, i, hand); if (!h.length) { G.field.push(c); yield { t: "lay", i, c }; return 0; }
-  const wild = hand && c === WILD && G.p[i].ch.has("oni"), both = !wild && h.length === 2 && G.p[i].ch.has("nekoso"), all = !wild && (h.length === 3 || both); let got = h; if (!all && h.length > 1) got = [yield { ask: "pick", i, c, h, hand }]; G.field = G.field.filter((f) => !got.includes(f)); return yield* take(G, i, [c, ...got], both ? "nekoso" : wild && month(got[0]) !== month(c) ? "oni" : "");
+  const A = grabs(G, c, i, hand); if (!A.length) { G.field.push(c); yield { t: "lay", i, c }; return 0; }
+  let got = A[0]; if (A.length > 1) { const f = yield { ask: "pick", i, c, h: A.flat(), hand }; got = A.find((q) => q.includes(f)); } G.field = G.field.filter((f) => !got.includes(f)); return yield* take(G, i, [c, ...got], got.length === 2 ? "nekoso" : month(got[0]) !== month(c) ? "oni" : "");
 }
 function* take(G, i, L, by) {
   const p = G.p[i], o = G.p[1 - i]; let more = 0; p.cap.push(...L); yield { t: "take", i, L, fx: by ? [{ i, c: by, v: by === "oni" ? "どの月とも合う" : "2枚とも取った" }] : [] };

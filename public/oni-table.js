@@ -1,6 +1,6 @@
 // 鬼札の台: 札の置き場、動き、火花、2人のリーダー、お守りの発動表示
 // 画面はロビーと混ざらないよう、#oni の中の別の囲い(shadow root)に作る。見た目は oni.css
-import { MARK, bits, facing, wt, CHARM } from "./oni-core.js";
+import { MARK, WILD, bits, facing, wt, CHARM } from "./oni-core.js";
 import { face } from "./oni-cards.js";
 import { Fighter, eco, tempo } from "./leaders.js";
 import { CAST } from "./cast.js";
@@ -57,6 +57,8 @@ export function put(c, x, y, s, r = 0, z = 1, up = true, ms) { const k = K[c]; i
 // 裏向きの2枚の場所を、見えないところで入れ替える。相手の札は番号が分からないので、めくれた時に中身を合わせる
 export function swap(a, b) { if (a === b || !K[a] || !K[b]) return; const [p, q] = [a, b].map((c) => { const { x, y, s, r, z, up } = K[c]; return [x, y, s, r, z, up, 0]; }); if (p[0] === undefined || q[0] === undefined) return; put(a, ...q); put(b, ...p); void K[a].e.offsetWidth; void K[b].e.offsetWidth; }
 export const spot = (c) => [K[c].x + L.ox, K[c].y];
+// 指の下にある表向きの札。重なっていたら上のもの
+export function under(x, y, near = 1) { let b = null; for (const k of K) { if (!k?.up || k.x === undefined) continue; const w = (L.bw * k.s) / 2 * near, h = (L.bh * k.s) / 2 * near; if (Math.abs(x - L.ox - k.x) <= w && Math.abs(y - k.y) <= h && (!b || k.z >= b.z)) b = k; } return b ? b.c : null; }
 export const slots = []; // 場のどの升に、どの札があるか
 export function seat(c) { let i = slots.indexOf(c); if (i < 0) { i = [2, 7, 1, 6, 3, 8, 0, 5, 4, 9].find((n) => slots[n] === undefined); if (i === undefined) { i = 10; while (slots[i] !== undefined) i++; } slots[i] = c; } return i; }
 export function cell(i, n) { const u = L.u, col = Math.max(5, Math.ceil(n / 2)), x0 = 6 * u + L.fw + 9 * u, w = L.W - x0 - 6 * u - L.fw, k = i < 10 ? i % 5 : 5 + ((i - 10) >> 1), row = i < 10 ? Math.floor(i / 5) : (i - 10) & 1; return [x0 + L.fw / 2 + (w * k) / (col - 1), (L.fy0 + L.fy1) / 2 + (row ? 1 : -1) * (L.fh / 2 + 3 * u)]; }
@@ -66,13 +68,13 @@ export function place(G, now) {
   const u = L.u, ms = now ? 0 : undefined, me = G.p[0], foe = G.p[1]; for (let i = 0; i < slots.length; i++) if (slots[i] !== undefined && !G.field.includes(slots[i])) slots[i] = undefined; while (slots.length > 10 && slots[slots.length - 1] === undefined) slots.pop();
   for (const c of G.field) seat(c); const n = Math.max(10, slots.length); G.field.forEach((c) => { const [x, y] = cell(slots.indexOf(c), n); put(c, x, y, L.fs, ((c * 37) % 7) - 3, 5, true, ms); });
   const [dx, dy] = deckAt(); G.deck.forEach((c, i) => { const q = Math.min(5, G.deck.length - i - 1); put(c, dx - q * 0.7 * u, dy - q * 0.9 * u, L.fs, 0, 20 - i, i === 0 && me.ch.has("senri"), ms); });
-  hand(G, now); const see = me.ch.has("nozoki"); foe.hand.forEach((c, i) => put(c, L.hh.x + i * (see ? 13.6 : 11.5) * u, L.hh.y, see ? 0.38 : 0.34, (i - (foe.hand.length - 1) / 2) * 1.5, 3 + i, see, ms));
+  if (K[WILD]) K[WILD].e.classList.toggle("wild", me.ch.has("oni") && me.hand.includes(WILD)); hand(G, now); const see = me.ch.has("nozoki"); foe.hand.forEach((c, i) => put(c, L.hh.x + i * (see ? 13.6 : 11.5) * u, L.hh.y, see ? 0.38 : 0.34, (i - (foe.hand.length - 1) / 2) * 1.5, 3 + i, see, ms));
   for (const i of [0, 1]) for (const b of [8, 4, 2, 1]) { const A = G.p[i].cap.filter((c) => shows(G, i, c) === b), [x, y, w, h] = L.g[i][b], s = 0.385, mw = L.bw * s, x0 = x + 17 * u + mw / 2, st = Math.min(b === 1 ? 7 * u : 15 * u, (w - 19 * u - mw) / Math.max(1, A.length - 1)); A.forEach((c, k) => put(c, x0 + k * st, y + h / 2, s, 0, 3 + k, true, ms)); }
 }
 export function hand(G, now, sel = null) { const H = G.p[0].hand, n = H.length, u = L.u, st = Math.min(L.bw * 0.92, (L.W - 8 * u - L.bw) / Math.max(1, n - 1)), x0 = L.W / 2 - (st * (n - 1)) / 2; H.forEach((c, i) => { const up = c === sel ? 22 * u : K[c].can ? 7 * u : -3 * u; put(c, x0 + i * st, L.hy - up, c === sel ? 1.12 : 1, 0, c === sel ? 28 : 8 + i, true, now ? 0 : undefined); }); }
 export const can = (c, v) => { K[c].can = v; K[c].e.classList.toggle("can", !!v); };
 export function clear() { for (const k of K) { k.can = false; k.e.className = k.e.className.replace(/ ?(can|hand|aim|dim)\b/g, ""); $(".tg", k.e)?.remove(); } }
-export function labels() { const G = S.G; for (const i of [0, 1]) { const e = $(".lab", side[i]); e.textContent = ""; const p = G.p[i], q = i ? L.foe : L.me, ct = { 8: 0, 4: 0, 2: 0, 1: 0 }; for (const c of p.cap) for (const b of [8, 4, 2, 1]) if (bits(c, p) & b) ct[b] += b === 8 ? 1 : wt(c, p); for (const [b, n] of [[8, "光"], [4, "タネ"], [2, "短冊"], [1, "カス"]]) { const [x, y, , h] = L.g[i][b], s = el("span", ct[b] ? "go" : "", [...n].join("<br>") + `<b>${ct[b]}</b>`); s.style.cssText = `left:${x}px;top:${y - q.y + (b === 8 ? 5 : 0) * L.u}px;width:${16 * L.u}px`; e.append(s); } } }
+export function labels() { const G = S.G; for (const i of [0, 1]) { const e = $(".lab", side[i]); e.textContent = ""; const p = G.p[i], q = i ? L.foe : L.me, ct = { 8: 0, 4: 0, 2: 0, 1: 0 }; for (const c of p.cap) for (const b of [8, 4, 2, 1]) if (bits(c, p) & b) ct[b] += b === 8 ? 1 : wt(c, p); for (const [b, n] of [[8, "光"], [4, "タネ"], [2, "短冊"], [1, "カス"]]) { const [x, y, , h] = L.g[i][b], s = el("span", ct[b] ? "go" : "", [...n].join("<br>") + `<b${ct[b] > 9 ? " class=w" : ""}>${ct[b]}</b>`); s.style.cssText = `left:${x}px;top:${y - q.y + (b === 8 ? 5 : 0) * L.u}px;width:${16 * L.u}px`; e.append(s); } } }
 
 // リーダー
 export const men = [null, null]; const lifeEl = side.map((e) => $(".life", e)), shown = [0, 0];

@@ -5,7 +5,7 @@
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:pan-x pan-y}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 [hidden]{display:none!important}
-#app{position:absolute;inset:0;overflow:hidden;touch-action:none}
+#app{position:absolute;inset:0;overflow:hidden;touch-action:none;word-break:auto-phrase}
 #bg,#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #fx{z-index:30}#pops{position:absolute;inset:0;pointer-events:none;z-index:31;overflow:hidden}
 #game{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%)}
@@ -27,7 +27,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .of.fire{animation:fire .55s}@keyframes fire{25%{transform:scale(1.7) rotate(-8deg);filter:brightness(1.7)}}
 .lab{position:absolute;left:0;top:0;width:0;height:0}.lab span{position:absolute;font-size:calc(11.5*var(--u));line-height:1.05;text-align:center;color:#ffe6c0;white-space:nowrap;background:rgba(11,5,7,.62);padding:calc(1*var(--u)) 0}
 .lab span b{display:block;font:400 calc(14*var(--u))/1 Fude,Goth;color:#fff}
-.lab span.go b{color:var(--gold)}
+.lab span.go b{color:var(--gold)}.lab span b.w{font-size:calc(11.5*var(--u));line-height:calc(14*var(--u));letter-spacing:-.06em}
 .now{position:absolute;font:400 calc(16*var(--u))/1 Fude,Goth;white-space:nowrap;background:var(--gold);color:#140a0e;padding:calc(5*var(--u)) calc(11*var(--u));clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}
 .now:empty,.warn:empty{display:none}
 .now small{font:700 calc(12*var(--u))/1 Goth}
@@ -52,6 +52,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .k.can .in::after{box-shadow:0 0 0 calc(2.5*var(--u)) var(--gold),0 0 calc(12*var(--u)) rgba(255,190,31,.8)}
 .k.dim canvas{filter:brightness(.55)}
 .k.aim{pointer-events:auto;cursor:pointer}.k.aim .in::after{box-shadow:0 0 0 calc(3.5*var(--u)) #fff,0 0 calc(16*var(--u)) calc(3*var(--u)) var(--red);animation:aim .6s infinite alternate}@keyframes aim{to{box-shadow:0 0 0 calc(3.5*var(--u)) var(--gold),0 0 calc(20*var(--u)) calc(5*var(--u)) var(--gold)}}
+.k.wild::before{content:"鬼";position:absolute;left:-8%;bottom:-4%;width:52%;aspect-ratio:1;border-radius:50%;z-index:3;display:grid;place-items:center;font:400 calc(18*var(--u))/1 Fude,Goth;color:var(--gold);background:#140a0e;box-shadow:0 0 0 2px var(--gold)}
 .k .st{position:absolute;right:-6%;bottom:-3%;width:46%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:400 calc(16*var(--u))/1 Fude,Goth;color:#fff;background:var(--mc,#111);box-shadow:0 0 0 2px #fff;backface-visibility:hidden}
 .k.mk .in::before{content:"";position:absolute;inset:0;z-index:1;border-radius:calc(4*var(--u));box-shadow:inset 0 0 0 calc(3*var(--u)) var(--mc),inset 0 0 calc(12*var(--u)) var(--mc);backface-visibility:hidden}
 .tg{position:absolute;left:50%;bottom:101%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px}
@@ -79,9 +80,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .ban.g{background:var(--gold);color:#140a0e}.ban.k{background:var(--ink);box-shadow:0 calc(-5*var(--u)) 0 var(--red),0 calc(5*var(--u)) 0 var(--red)}.ban small{font:700 calc(15*var(--u))/1 Goth;margin-top:calc(-18*var(--u))}
 /* 重ねて出す画面 */
 #over{position:absolute;inset:0;z-index:40;pointer-events:none}
-.ov{position:absolute;inset:0;pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,2,5,.94)}
-.ov.low{justify-content:flex-end;background:linear-gradient(rgba(8,2,5,0) 22%,rgba(8,2,5,.9) 55%)}
-.full{position:absolute;inset:0;width:100%;height:100%}.ov.front{background:var(--red);justify-content:space-between}.ov.dark{background:#0b0507}.ov.rew{background:#0b0507;justify-content:flex-end}
+/* 画面に入りきらない時だけ縦に送れる。余白は margin で取り、上が切れないようにする */
+.ov{position:absolute;inset:0;pointer-events:auto;display:flex;flex-direction:column;align-items:center;background:rgba(8,2,5,.94);overflow:hidden auto;touch-action:pan-y;overscroll-behavior:contain}.ov>.pan,.ov>.zoom{margin:auto 0;flex:none}.ov.front>.pan{margin:0}.ov.low>.pan,.ov.rew>.pan{margin:auto 0 0}
+.ov.low{background:linear-gradient(rgba(8,2,5,0) 22%,rgba(8,2,5,.9) 55%)}
+.full{position:absolute;inset:0;width:100%;height:100%}.ov.front{background:linear-gradient(var(--red) 60%,var(--ink) 60%);justify-content:space-between}.ov.dark{background:#0b0507}.ov.rew{background:#0b0507}
 .front .pan:first-of-type{padding-top:max(14px,env(safe-area-inset-top))}.front .sub{font:400 19px/1 Fude,Goth;background:#0b0507;align-self:flex-start;padding:8px 14px;transform:rotate(-2deg)}
 .pan{position:relative;width:min(94vw,430px);display:flex;flex-direction:column;gap:10px;padding:12px 6px max(14px,env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:Fude,Goth;font-weight:400;line-height:1.1}
@@ -115,6 +117,7 @@ h2{font-size:30px;text-shadow:3px 3px 0 var(--red)}h3{font-size:19px}
 .gate .ch p,.call p,.ln p{text-wrap:balance}
 .gate .nm2{font:400 36px/1 Fude,Goth;text-shadow:3px 3px 0 var(--ink)}.gate .hp{font:400 20px/1 Fude,Goth;background:var(--ink);padding:6px 12px;align-self:flex-start}.gate .ch{display:flex;gap:8px;align-items:center;font-size:min(14.5px,3.7vw);line-height:1.35;background:rgba(11,5,7,.8);padding:5px 9px 5px 6px}.gate .ch .of{--u:1.1px;flex:none}
 .gate.off{filter:brightness(.4)}
+@media (max-height:480px) and (orientation:landscape){.gate .in{flex-flow:row wrap;align-items:center;max-width:min(62%,520px)}.gate .nm2{font-size:26px}.gate .hp{align-self:center;margin-right:30%}.gate .ch{padding:3px 8px 3px 5px;font-size:13px}}
 .zoom{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
 .guide{position:absolute;z-index:34;width:min(94vw,440px);background:#fff;color:#140a0e;padding:12px 15px;font-size:16px;line-height:1.5;clip-path:polygon(2% 4%,100% 0,98% 96%,0 100%);left:50%;transform:translateX(-50%);pointer-events:none;animation:gd .25s}@keyframes gd{from{transform:translateX(-50%) scale(.6);opacity:0}}
 .guide b{font:400 19px/1.2 Fude,Goth;color:#c30d26}

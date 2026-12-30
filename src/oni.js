@@ -17,7 +17,7 @@ export class Oni {
   }
   // 席 i から見た台の上。自分がいつも先。相手の手札と山札は枚数だけ
   view(i) {
-    const { G } = this, me = G.p[i], foe = G.p[1 - i], f = (p) => ({ cap: [...p.cap], life: p.life, x: p.x, xn: p.xn || "", koi: p.koi, base: p.base, n: p.hand.length });
+    const { G } = this, me = G.p[i], foe = G.p[1 - i], f = (p) => ({ cap: [...p.cap], life: p.life, x: p.x, xa: p.xa, koi: p.koi, base: p.base, n: p.hand.length });
     return { f: [...G.field], h: [...me.hand], d: G.deck.length, m: G.mult, c: G.carry || 0, p: [f(me), f(foe)], ...(me.ch.has("nozoki") && { o: [...foe.hand] }), ...(me.ch.has("senri") && G.deck.length && { top: G.deck[0] }) };
   }
   // 相手のお守りは、効いて表になったものだけ。残りは枚数
@@ -27,7 +27,7 @@ export class Oni {
   asked(i) { const q = this.ask, mine = q.i === i, left = Math.max(1, Math.round(this.due - this.t)); return { t: "ask", a: q.ask, i: mine ? 0 : 1, n: this.n, left, v: this.view(i), ...(mine && { c: q.c, h: q.h, hand: q.hand, w: q.w }) }; }
   given(i) { const g = this.gift[i]; return { t: "gift", ch: g.ch, mk: g.mk, done: !!g.got, left: Math.max(1, Math.round(this.due - this.t)) }; }
   frame(i) { const q = this.q[i]; if (!q.length) return null; this.q[i] = []; return { q }; }
-  intro(i) { this.q[i] = []; return { me: i, ph: this.ph, set: this.who.map((w) => !!w), kit: this.kit(i), v: this.view(i), ...(this.ph === "gift" && { gift: this.given(i) }), ...(this.ph === "play" && this.ask && { ask: this.asked(i) }) }; }
+  intro(i) { this.q[i] = []; return { me: i, ph: this.ph, set: this.who.map((w) => !!w), kit: this.kit(i), v: this.view(i), left: Math.max(1, Math.round(this.due - this.t)), ...(this.ph === "gift" && { gift: this.given(i) }), ...(this.ph === "play" && this.ask && { ask: this.asked(i) }) }; }
 
   input(i, m) {
     if (this.over) return;
@@ -48,8 +48,8 @@ export class Oni {
     this.gift = this.G.p.map((p, i) => ({ ch: three(p), mk: win >= 0 && win !== i ? [marks({ s, mk: p.mk }, this.r), marks({ s, mk: p.mk }, this.r)] : null, got: null })); this.both((i) => this.given(i));
     this.seats.forEach((q, i) => q.cpu && this.pick(i)); this.settle();
   }
-  pick(i) { const g = this.gift[i], p = this.G.p[i]; g.got = [choose([...p.ch], g.ch[0], this.r), g.mk && g.mk[0][Math.floor(this.r() * g.mk[0].length)]]; }
-  take(i, m) { const g = this.gift[i]; if (g.got || !g.ch.flat().includes(m.c)) return; const k = g.mk && g.mk.flat()[m.m]; if (g.mk && !k) return; g.got = [m.c, k || null]; this.settle(); }
+  pick(i) { const g = this.gift[i], p = this.G.p[i]; g.got = [g.pre || choose([...p.ch], g.ch[0], this.r), g.mk && g.mk[0][Math.floor(this.r() * g.mk[0].length)]]; }
+  take(i, m) { const g = this.gift[i]; if (g.got || !g.ch.flat().includes(m.c)) return; const k = g.mk && Number.isInteger(m.m) && g.mk.flat()[m.m]; if (g.mk && !k) return void (g.pre = m.c); g.got = [m.c, k || null]; this.settle(); }
   settle() { if (!this.gift.every((g) => g.got)) return; const L = this.gift.map((g) => g.got); L.forEach(([c, k], i) => { const p = this.G.p[i]; p.ch.add(c); if (k) for (const q of k.C) p.mk[q] = k.k; }); this.gift = null; this.both((i) => ({ t: "got", c: L[i][0], kit: this.kit(i) })); this.start(); }
   start() { this.ph = "play"; this.deals++; this.g = deal(this.G, this.r); this.go(); }
   // きかれるところまで進める
@@ -76,6 +76,6 @@ export class Oni {
   act(mind) { const q = this.ask, G = this.G; const v = mind(G, q, this.r); if (q.ask === "play") this.want = G.want; this.go(v); }
   tick(dt) {
     this.t += dt; if (this.over || this.t < this.due) return;
-    if (this.ph === "lead") { this.who = this.who.map((w) => w || LEADERS[Math.floor(this.r() * LEADERS.length)]); this.meet(); } else if (this.ph === "gift") { this.gift.forEach((g, i) => g.got || this.pick(i)); this.settle(); } else if (this.ph === "play" && this.ask) this.act(this.sub);
+    if (this.ph === "lead") { this.who = this.who.map((w) => w || LEADERS[Math.floor(this.r() * LEADERS.length)]); this.meet(); } else if (this.ph === "gift") { this.gift.forEach((g, i) => g.got || this.pick(i)); this.settle(); } else if (this.ph === "play" && this.ask) this.ask.ask === "koi" ? this.go(false) : this.act(this.sub);
   }
 }

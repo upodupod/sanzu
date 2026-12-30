@@ -1,5 +1,5 @@
 // 相手の頭。見えている札だけで考える
-import { KIND, KASU, month, road, bits, hits, worth, deal, CUP, RAIN, ISC, RED, BLUE, shuffle } from "./oni-core.js";
+import { KIND, KASU, month, road, bits, grabs, worth, deal, CUP, RAIN, ISC, RED, BLUE, shuffle } from "./oni-core.js";
 // v から見て、j がそれぞれの札を取れそうな割合
 const A = new Float64Array(48);
 export const K = { hb: 0.86, hu: 0.5, fb: 0.8, un: 0.3, um: 0.42, end: 3.2, foe: 0.85, over: 1.2 };
@@ -22,7 +22,7 @@ export function pot(G, j, v) {
 const look = (G, i, w, f) => { const p = G.p[i], h = p.hand, c = p.cap, F = G.field; f(); const v = pot(G, i, i) - w * pot(G, 1 - i, i); p.hand = h; p.cap = c; G.field = F; return v; };
 export function plays(G, i, w = K.foe) {
   const p = G.p[i], out = [];
-  for (const c of p.hand) { const h = hits(G, c, i, true), rest = p.hand.filter((q) => q !== c); if (!h.length) out.push({ c, f: null, v: look(G, i, w, () => { p.hand = rest; G.field = [...G.field, c]; }) }); else { const all = h.length === 3 || (h.length === 2 && p.ch.has("nekoso")); for (const f of all ? [h[0]] : h) { const L = all ? h : [f]; out.push({ c, f, v: look(G, i, w, () => { p.hand = rest; p.cap = [...p.cap, c, ...L]; G.field = G.field.filter((q) => !L.includes(q)); }) }); } } }
+  for (const c of p.hand) { const A = grabs(G, c, i, true), rest = p.hand.filter((q) => q !== c); if (!A.length) out.push({ c, f: null, v: look(G, i, w, () => { p.hand = rest; G.field = [...G.field, c]; }) }); else for (const L of A) out.push({ c, f: L[0], v: look(G, i, w, () => { p.hand = rest; p.cap = [...p.cap, c, ...L]; G.field = G.field.filter((q) => !L.includes(q)); }) }); }
   return out.sort((a, b) => b.v - a.v);
 }
 export const pickBest = (G, i, h, c) => h.map((f) => [f, look(G, i, K.foe, () => { const p = G.p[i]; p.cap = [...p.cap, c, f]; G.field = G.field.filter((q) => q !== f); })]).sort((x, y) => y[1] - x[1])[0][0];
