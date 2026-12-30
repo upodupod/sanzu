@@ -71,3 +71,8 @@ test("鬼札: 画面が指で拡大されない。文に無駄な読点が無い
   for (const f of ["oni-play.js", "oni-sheets.js", "oni-table.js", "oni-assist.js", "oni-trip.js"]) for (const line of read(f).split("\n")) for (const [q] of line.replace(/(^|[;{ ])\/\/ .*$/, "").matchAll(/["`>][^"`<>]*、[^"`<>]*["`<]/g)) assert.fail(f + ": " + q);
 });
 
+
+test("鬼札: 上の役に含まれた役は、あと0枚として出さない", async () => {
+  const { near } = await import("../public/oni-assist.js"), G = G2(); G.p[0].cap = [0, 8, 28, 40];
+  assert.ok(road(G, 0).some((q) => q.k === "sanko" && !q.done && q.left === 0)); assert.ok(near(G, 0, 9).every((q) => q.left > 0)); assert.ok(near(G, 0, 9).some((q) => q.k === "goko"));
+});

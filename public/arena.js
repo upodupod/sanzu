@@ -2,16 +2,18 @@
 import { Fighter, brew, face } from "./leaders.js";
 import { SOUL } from "./art.js";
 import { GRADE, NEED, SKIN, look, put, rec, wear, wins, worn } from "./skin.js";
-import { INK, RED, GOLD, text, slab, star, dark, ease, pop, frame, halftone, blot, stroke } from "./punk.js";
+import { INK, RED, GOLD, text, slab, star, dark, ease, pop, frame, halftone, blot, stroke, backing } from "./punk.js";
 import * as snd from "./sound.js";
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), TILT = -0.09;
 
 // 斜めに走る光の筋
 export function rush(g, W, H, t, col, n = 14, a = -0.5) { g.save(); g.fillStyle = col; g.translate(W / 2, H / 2); g.rotate(a); const L = Math.hypot(W, H); for (let i = 0; i < n; i++) { const y = ((i * 0.618) % 1) * L - L / 2, v = 1.1 + ((i * 7) % 5) * 0.35, x = (((t * v + i * 0.37) % 1.4) - 0.7) * L, l = 60 + ((i * 53) % 140); g.beginPath(); g.moveTo(x, y); g.lineTo(x + l, y - 1.5 - (i % 3)); g.lineTo(x + l * 1.1, y); g.lineTo(x + l, y + 1.5 + (i % 3)); g.fill(); } g.restore(); }
+// 流れる大きな名前。毎コマ字を描くと重いので、絵にして使い回す
+const strips = new Map(); function strip(s, px, col) { const k = s + px + col; let c = strips.get(k); if (!c) { c = document.createElement("canvas"); let b = c.getContext("2d"); const f = `${px}px Fude,Goth,sans-serif`; b.font = f; c.W = b.measureText(s).width; c.width = Math.ceil(c.W * 1.5); c.height = Math.ceil(px * 1.95); b = c.getContext("2d"); b.scale(1.5, 1.5); b.font = f; b.fillStyle = col; b.fillText(s, 0, px); strips.set(k, c); if (strips.size > 10) strips.delete(strips.keys().next().value); } return c; }
 // リーダーの色の地。うしろに大きな名前が流れる
 export function den(g, q, x, y, w, h, t, big = 150) {
-  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = dark(q.col, 0.62); g.fillRect(x, y, w, h); g.save(); g.translate(x, y + h); g.scale(1, -1); g.drawImage(halftone(dark(q.col, 0.28), 13), 0, 0, Math.max(w, 480), h); g.restore();
-  g.translate(x + w / 2, y + h * 0.42); g.rotate(TILT); g.font = `${big}px Fude,Goth,sans-serif`; g.textAlign = "left"; const s = q.en + "  ", W = g.measureText(s).width; for (const [n, yy, v, col] of [[0, -big * 0.42, 22, dark(q.col, 0.8)], [1, big * 0.52, -16, dark(q.col, 0.44)]]) { g.fillStyle = col; const o = (((t * v) % W) + W) % W; for (let u = -o - w; u < w; u += W) if (u + W > -w) g.fillText(s, u, yy + big * 0.36); } g.restore();
+  g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.save(); g.translate(x, y); backing(g, "地" + q.col, w, h, (g) => { g.fillStyle = dark(q.col, 0.62); g.fillRect(0, 0, w, h); g.translate(0, h); g.scale(1, -1); g.drawImage(halftone(dark(q.col, 0.28), 13), 0, 0, Math.max(w, 480), h); }, 1); g.restore();
+  g.translate(x + w / 2, y + h * 0.42); g.rotate(TILT); const s = q.en + "  "; for (const [n, yy, v, col] of [[0, -big * 0.42, 22, dark(q.col, 0.8)], [1, big * 0.52, -16, dark(q.col, 0.44)]]) { const c = strip(s, big, col), W = c.W, o = (((t * v) % W) + W) % W; for (let u = -o - w; u < w; u += W) if (u + W > -w) g.drawImage(c, u, yy - big * 0.64, c.width / 1.5, c.height / 1.5); } g.restore();
 }
 const seats = (n) => Array.from({ length: n }, (_, i) => i);
 

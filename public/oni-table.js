@@ -2,7 +2,7 @@
 // 画面はロビーと混ざらないよう、#oni の中の別の囲い(shadow root)に作る。見た目は oni.css
 import { MARK, bits, facing, wt, CHARM } from "./oni-core.js";
 import { face } from "./oni-cards.js";
-import { Fighter, tempo } from "./leaders.js";
+import { Fighter, eco, tempo } from "./leaders.js";
 import { CAST } from "./cast.js";
 import { skin } from "./skin.js";
 import { INK, RED, GOLD, brush, halftone, waves, blot, seeded } from "./punk.js";
@@ -76,7 +76,7 @@ export function labels() { const G = S.G; for (const i of [0, 1]) { const e = $(
 
 // リーダー
 export const men = [null, null]; const lifeEl = side.map((e) => $(".life", e)), shown = [0, 0];
-export function seatMen(a, b) { men[0] = new Fighter(a); men[1] = new Fighter(b); [a, b].forEach((id, i) => (men[i].who = id.split(":")[0])); const hue = (id) => skin(id)?.col || CAST[id.split(":")[0]].col; S.fc = mix(hue(b), 0.62); S.mc = mix(hue(a), 0.42); [a, b].forEach((id, i) => { $(".nm", side[i]).textContent = CAST[id.split(":")[0]].name; lifeEl[i].style.setProperty("--c", mix(hue(id), 0.72)); }); bg(); }
+export function seatMen(a, b) { men[0] = new Fighter(a); men[1] = new Fighter(b); [a, b].forEach((id, i) => { const m = men[i], f = m.act; m.who = id.split(":")[0]; m.act = (k) => { f.call(m, k); kick(); }; }); const hue = (id) => skin(id)?.col || CAST[id.split(":")[0]].col; S.fc = mix(hue(b), 0.62); S.mc = mix(hue(a), 0.42); [a, b].forEach((id, i) => { $(".nm", side[i]).textContent = CAST[id.split(":")[0]].name; lifeEl[i].style.setProperty("--c", mix(hue(id), 0.72)); }); bg(); }
 export const mix = (h, k) => `rgb(${[1, 3, 5].map((i, n) => Math.round(parseInt(h.slice(i, i + 2), 16) * k + [11, 5, 7][n] * (1 - k))).join()})`;
 export function life(i, v, max, now) { const e = lifeEl[i], b = $("b", e); e.classList.toggle("low", v <= max * 0.3); if (men[i]) men[i].low = v <= max * 0.3 ? 1 : 0; const from = shown[i]; shown[i] = v; if (now || from === v) { b.textContent = v; return; } const t0 = performance.now(); const f = (t) => { if (shown[i] !== v) return; const k = Math.min(1, (t - t0) / 380); b.textContent = Math.round(from + (v - from) * k); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); e.animate([{ transform: "scale(1.5) rotate(-8deg)" }, { transform: "none" }], { duration: 380, easing: "ease-out" }); }
 export const heart = (i) => { const r = lifeEl[i].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -88,20 +88,35 @@ export function ofudas(G) { side.forEach((e, i) => { const o = $(".ofuda", e), A
 export function plate(k, v, up, foe) { const D = CHARM[k] || MARK[k], e = el("div", "call" + (up ? " up" : "")); e.style.setProperty("--k", CHARM[k] ? FC[D.f] : MG[k][1]); e.append(CHARM[k] ? ofu(k, "span") : seal(k), el("div", "", `<b>${D.n}</b><p>${facing(D.t, foe)}</p>`), el("em", "", facing(v, foe))); return e; }
 export function call(i, k, v, { up, ms = 1900 } = {}) { const box = $(i ? ".calls.foe" : ".calls.me"); while (box.children.length > 2) box.firstChild.remove(); const e = plate(k, v, up, i), d = i ? 1 : -1; box.append(e); e.animate([{ transform: `translateX(${d * 105}%)` }, { transform: `translateX(${d * -2}%)`, offset: 0.09 }, { transform: "none", offset: 0.13 }, { transform: "none", opacity: 1, offset: 0.9 }, { transform: `translateX(${d * 18}%)`, opacity: 0 }], { duration: ms / Math.sqrt(S.fast), easing: "ease-out" }).onfinish = () => e.remove(); }
 export function fire(i, c) { const o = $(`.of[data-c="${c}"]`, side[i]); if (!o) return; o.classList.remove("fire"); void o.offsetWidth; o.classList.add("fire"); }
-let last = 0, lt = 0; const lg = side.map((e) => $(".hero", e));
-let raf = 0; export function awake(on) { S.on = on; host.hidden = !on; cancelAnimationFrame(raf); if (on) { last = performance.now(); size(); raf = requestAnimationFrame(loop); } }
+// 描く順番。動きがある間だけ毎コマ、待っている間は1秒に12回だけ起きる
+const lg = side.map((e) => $(".hero", e)), at = [0, 0]; let last = 0, raf = 0, nap = 0, busy = false, cost = 0;
+const kick = () => { if (!S.on || raf) return; clearTimeout(nap); busy = false; raf = requestAnimationFrame(loop); };
+export function awake(on) { S.on = on; host.hidden = !on; cancelAnimationFrame(raf); clearTimeout(nap); raf = 0; if (on) { size(); kick(); } else reel.forEach((r) => { r.c.width = r.c.height = 0; r.key = ""; }); }
+function loop(t) {
+  raf = 0; if (!S.on) return; const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t; if (busy) tempo(dt); busy = false;
+  if (!game.hidden && men[0]) for (const i of [0, 1]) { const m = men[i], rest = !m.a && (calm || m.rest > 0.9); if (!rest) busy = true; if (t - at[i] > (rest ? 66 : cost > 12 ? 95 : cost > 5.5 ? 55 : 30)) { const d = Math.min(0.1, (t - at[i]) / 1000); at[i] = t; rest ? still(i, m) : act(i, m, d); } }
+  spark(dt); if (bits_.length || dirty || shk > 0) busy = true; if (busy) raf = requestAnimationFrame(loop); else nap = setTimeout(() => (raf = requestAnimationFrame(loop)), 70);
+}
+function man(i, m, d) { const c = lg[i], g = c.getContext("2d"), z = c.z, w = c.width / z, h = c.height / z, s = h / 246, n = m.who === "kubi" ? 0.72 : 1; g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, w, h); m.draw(g, w * (i ? 0.55 : 0.43), h + (n < 1 ? 87 : 100) * s, s * n, !!i, d, { rimw: 9 }); c.now = -1; }
 // リーダーの絵に時間がかかるスマホでは、描く回数と細かさを減らして札の動きをなめらかに保つ
-let cost = 0;
-function loop(t) { raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t; if (document.hidden) return; if (!game.hidden && men[0] && t - lt > (cost > 24 ? 95 : cost > 11 ? 55 : 30)) { const t0 = performance.now(); const d = Math.min(0.1, (t - lt) / 1000); lt = t; tempo(dt); lg.forEach((c, i) => { const g = c.getContext("2d"), z = c.z, w = c.width / z, h = c.height / z, s = h / 246; g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, w, h); const n = men[i].who === "kubi" ? 0.72 : 1; men[i].draw(g, w * (i ? 0.55 : 0.43), h + (n < 1 ? 87 : 100) * s, s * n, !!i, calm ? 0.0001 : d, { rimw: 9 }); }); cost += (performance.now() - t0 - cost) * 0.08; if (cost > 20 && !rough) { rough = true; cost = 12; for (const c of lg) if (c.z > 1.2) { const k = 1.2 / c.z; c.width *= k; c.height *= k; c.z = 1.2; } } } spark(dt); }
+function act(i, m, d) { const t0 = performance.now(); man(i, m, d); cost += (performance.now() - t0 - cost) * 0.05; if (cost > 10 && !rough) { rough = true; cost = 6; for (const c of lg) if (c.z > 1.2) { const k = 1.2 / c.z; c.width *= k; c.height *= k; c.z = 1.2; } } }
+// 待っている間の絵。吸って吐くまでの1息を描きため、あとは往復で使い回す。描き直しがほぼいらない
+const reel = [0, 1].map(() => ({ c: document.createElement("canvas"), key: "", has: [], on: false }));
+function still(i, m) {
+  const c = lg[i], r = reel[i], W = c.width, H = c.height, v = 2.1 + m.low * 2, N = Math.round(37.7 / v), key = [m.id, m.low, W, H, eco.on].join(); if (r.key !== key) { r.key = key; r.has = []; r.on = false; r.c.width = W * 6; r.c.height = H * Math.ceil(N / 6); }
+  const stop = calm || eco.on, d = stop ? 0 : Math.PI / v / N, a = (((m.t + d) * v + Math.PI / 2) / 6.28319) % 1, j = Math.min(N - 1, Math.floor((a < 0.5 ? a * 2 : 2 - a * 2) * N)), x = (j % 6) * W, y = Math.floor(j / 6) * H;
+  if (r.has[j]) { m.t += d; if (c.now === j) return; const g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.drawImage(r.c, x, y, W, H, 0, 0, W, H); c.now = j; return; }
+  m.wait = 1; man(i, m, d); if (stop || j === 0 || j === N - 1) r.on = true; if (r.on) { r.c.getContext("2d").drawImage(c, x, y); r.has[j] = true; c.now = j; }
+}
 
 // 火花
 const fx = $("#fx"), fg = fx.getContext("2d"); let bits_ = [], dirty = false;
-export function burst(x, y, col, n = 14, v = 260, kind = "ink") { if (calm) n = Math.min(5, n); for (let i = 0; i < n && bits_.length < 260; i++) { const a = Math.random() * 6.283, q = v * (0.35 + Math.random()); bits_.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q - 60, r: (kind === "ink" ? 2 + Math.random() * 6 : 3 + Math.random() * 5) * L.u, t: 0, d: 0.3 + Math.random() * 0.45, col: Array.isArray(col) ? col[i % col.length] : col, kind, a: Math.random() * 6, w: (Math.random() - 0.5) * 16 }); } }
-export const ring = (x, y, col, r = 70, w = 10) => bits_.push({ x, y, t: 0, d: 0.36, col, kind: "ring", R: r * L.u, w: w * L.u });
-export const slash = (x, y, a, len, col, w = 12) => bits_.push({ x, y, t: 0, d: 0.26, a, len: len * L.u, col, kind: "slash", w: w * L.u });
-export const bolt = (x0, y0, x1, y1, col, d = 0.24) => new Promise((ok) => bits_.push({ x: x0, y: y0, x1, y1, t: 0, d: d / S.fast, col, kind: "bolt", ok }));
-export const flash = (col = "#fff", a = 0.5) => { if (!calm) bits_.push({ t: 0, d: 0.2, col, kind: "flash", al: a, x: 0, y: 0 }); };
-let shk = 0; export const shake = (v = 1) => { if (!calm) shk = Math.max(shk, v); };
+export function burst(x, y, col, n = 14, v = 260, kind = "ink") { kick(); if (calm) n = Math.min(5, n); for (let i = 0; i < n && bits_.length < 260; i++) { const a = Math.random() * 6.283, q = v * (0.35 + Math.random()); bits_.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q - 60, r: (kind === "ink" ? 2 + Math.random() * 6 : 3 + Math.random() * 5) * L.u, t: 0, d: 0.3 + Math.random() * 0.45, col: Array.isArray(col) ? col[i % col.length] : col, kind, a: Math.random() * 6, w: (Math.random() - 0.5) * 16 }); } }
+export const ring = (x, y, col, r = 70, w = 10) => kick(bits_.push({ x, y, t: 0, d: 0.36, col, kind: "ring", R: r * L.u, w: w * L.u }));
+export const slash = (x, y, a, len, col, w = 12) => kick(bits_.push({ x, y, t: 0, d: 0.26, a, len: len * L.u, col, kind: "slash", w: w * L.u }));
+export const bolt = (x0, y0, x1, y1, col, d = 0.24) => new Promise((ok) => kick(bits_.push({ x: x0, y: y0, x1, y1, t: 0, d: d / S.fast, col, kind: "bolt", ok })));
+export const flash = (col = "#fff", a = 0.5) => { if (!calm) kick(), bits_.push({ t: 0, d: 0.2, col, kind: "flash", al: a, x: 0, y: 0 }); };
+let shk = 0; export const shake = (v = 1) => { if (!calm) shk = Math.max(shk, v), kick(); };
 function spark(dt) {
   if (shk > 0) { shk = Math.max(0, shk - dt * 3.4); const q = shk * shk * 11 * L.u; game.style.marginLeft = (Math.random() - 0.5) * q + "px"; game.style.marginTop = (Math.random() - 0.5) * q + "px"; if (!shk) game.style.marginLeft = game.style.marginTop = ""; }
   if (!bits_.length) { if (dirty) { fg.setTransform(1, 0, 0, 1, 0, 0); fg.clearRect(0, 0, fx.width, fx.height); dirty = false; } return; } dirty = true; const z = fx.width / innerWidth, g = fg; g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);

@@ -186,7 +186,7 @@ const WHO = { oni, kitsune, mukuro, kumo, tengu, ...WHO2 };
 // 動き。act で始め、draw のたびに進む
 const LONG = { atk: 0.42, guard: 0.6, hurt: 0.45, cast: 0.6, ult: 0.95, win: 9e9, die: 9e9 };
 export class Fighter {
-  constructor(id) { const cls = kin(id); this.id = id; this.cls = cls; this.R = WHO[cls].ropes(); this.t = Math.random() * 9; this.a = null; this.k = 0; this.low = 0; this.pose = { lean: 0, arm: 0, crouch: 0, head: 0, br: 0, rage: 0, dx: 0, dy: 0, rot: 0 }; }
+  constructor(id) { const cls = kin(id); this.id = id; this.cls = cls; this.R = WHO[cls].ropes(); this.t = Math.random() * 9; this.a = null; this.k = 0; this.low = 0; this.was = 0; this.rest = 0; this.pose = { lean: 0, arm: 0, crouch: 0, head: 0, br: 0, rage: 0, dx: 0, dy: 0, rot: 0 }; }
   act(a) { if (this.a === "die" || (this.a === "win" && a !== "die")) return; if (this.a === "ult" && this.k < 0.7 && a !== "die") return; this.a = a; this.k = 0; }
   aim() {
     const k = this.k, o = { lean: 0, arm: 0, crouch: 0, head: 0, rage: this.low * 0.35, dx: 0, dy: 0, rot: 0, mouth: false, flash: null };
@@ -201,10 +201,12 @@ export class Fighter {
   }
   // x,y: 足もと。s: 大きさ(1で背が330)。flip: 左を向く。flat: 1色でぬる(影絵)
   draw(g, x, y, s, flip, dt, { rim = "#fff", rimw = 11, flat = null, drop = "rgba(0,0,0,.85)", cap = 9 } = {}) {
-    this.t += dt; if (this.a) { this.k += dt; if (this.k > LONG[this.a]) this.a = null; } const o = this.aim(), q = this.pose, f = 1 - Math.exp(-dt * 34); for (const k of ["lean", "arm", "crouch", "head", "rage", "dx", "dy", "rot"]) q[k] += (o[k] - q[k]) * f; const t = this.t, hurt = this.low;
+    this.t += dt; if (this.a) { this.k += dt; if (this.k > LONG[this.a]) this.a = null; }
+    // rest: 何も起きていない秒数。立っているだけの間は描き直しを1秒に15回までに減らす
+    if ((this.a && this.k < 2.5) || this.low !== this.was) { this.rest = 0; this.was = this.low; } else this.rest += dt; const beat = this.rest <= 0.9 ? pace : eco.on ? 1e9 : Math.max(pace, 1 / 15.5); const o = this.aim(), q = this.pose, f = 1 - Math.exp(-dt * 34); for (const k of ["lean", "arm", "crouch", "head", "rage", "dx", "dy", "rot"]) q[k] += (o[k] - q[k]) * f; const t = this.t, hurt = this.low;
     // 別の紙に描いてから貼る。描き直しは1秒に25回まで
     const M = g.getTransform(), m = Math.min(cap, Math.hypot(M.a, M.b) * s) * (dt ? fine : 1), z = Math.max(0.25, Math.ceil(m * 5) / 5), W = 660, H = 540, c = (this.c ||= document.createElement("canvas")), w = Math.ceil(W * m), h = Math.ceil(H * m), key = [w, h, rim, rimw, flat, drop, flip, o.flash].join(); this.wait = (this.wait || 0) + dt;
-    if (key !== this.key || this.wait > pace || !dt) {
+    if (key !== this.key || this.wait > beat || !dt) {
       const dd = Math.min(0.05, this.key ? this.wait : dt); this.key = key; this.wait = 0; q.br = Math.sin(t * (2.1 + hurt * 2)) * (1 + hurt * 0.8); const v = { ...q, mouth: o.mouth, lean: q.lean - hurt * 0.35 + Math.sin(t * 1.05) * 0.12, head: q.head + Math.sin(t * 0.9 + 1) * 0.16 + hurt * 0.35, arm: q.arm + Math.sin(t * 1.4) * 0.05 };
       if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const e = c.getContext("2d"); e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = "source-over"; e.clearRect(0, 0, w, h); const pose = () => { e.setTransform(m, 0, 0, m, 310 * m, 476 * m); e.translate(q.dx * 0.3, 0); e.rotate(q.rot); };
       pose(); e.lineJoin = e.lineCap = "round"; const p = new Pen(e, dye(this.id)); p.z = z; p.bank = bank(this.id + z); WHO[this.cls].draw(p, v, this.R, t, dd); e.globalCompositeOperation = "source-atop"; e.setTransform(1, 0, 0, 1, 0, 0); if (flat || o.flash) { e.fillStyle = flat || o.flash; e.fillRect(0, 0, w, h); } else e.drawImage(shade(w, h), 0, 0);
@@ -215,6 +217,8 @@ export class Fighter {
   }
 }
 let shadow, pace = 1 / 25;
+// 電池「長もち」。戦いを1秒に30回にして、待っている間のリーダーを止める。このスマホだけの設定
+export const eco = { on: false, set(v) { this.on = v; try { localStorage["sanzu-eco"] = v ? "1" : ""; } catch {} } }; try { eco.on = localStorage["sanzu-eco"] === "1"; } catch {}
 // 部品の置き場。古いものから捨てる
 const banks = new Map(), bank = (k) => { let b = banks.get(k); if (b) banks.delete(k); else b = new Map(); banks.set(k, b); if (banks.size > 14) banks.delete(banks.keys().next().value); return b; };
 // 遅いスマホでは、描き直す回数をへらし、それでも遅ければ絵を少し粗くする(行ったり来たりしないよう、戻さない)

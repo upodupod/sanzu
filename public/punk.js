@@ -3,6 +3,9 @@ import { Fighter } from "./leaders.js";
 export const RED = "#ee1230", INK = "#0b0507", GOLD = "#ffd21f", TAU = Math.PI * 2;
 export const seeded = (n) => { n = (n * 7919 + 13) % 2147483647 || 1; return () => (n = (n * 16807) % 2147483647) / 2147483647; };
 const tex = new Map(); export const sprite = (k, w, h, f) => { let c = tex.get(k); if (!c) { c = Object.assign(document.createElement("canvas"), { width: w, height: h }); f(c.getContext("2d"), w, h); tex.set(k, c); } return c; };
+// 動かない背景は1枚の絵にまとめて使い回す。古いものから捨てる
+const backs = new Map();
+export function backing(g, key, w, h, f, z = g.getTransform().a) { const k = [key, w, h, z].join(); let c = backs.get(k); if (c) backs.delete(k); else { c = Object.assign(document.createElement("canvas"), { width: Math.ceil(w * z), height: Math.ceil(h * z) }); const b = c.getContext("2d"); b.scale(z, z); f(b); } backs.set(k, c); if (backs.size > 8) backs.delete(backs.keys().next().value); g.drawImage(c, 0, 0, c.width / z, c.height / z); }
 // かすれた一筆
 export function brush(g, x, y, L, w, col, n0 = 1, dry = 0.4) {
   const r = seeded(n0), n = Math.max(14, Math.round(w * 0.8)), wob = r() * 6; g.save(); g.strokeStyle = col; g.lineCap = "butt";
@@ -40,10 +43,10 @@ export function dress() { const s = document.documentElement.style; [1, 2, 3, 4]
 // 入口と部屋の背景。ろくろ首だけは、のびた首が題字に隠れるので出さない。W×H の画面にそのまま描く
 let hero, last = 0; const FACE = ["oni", "kapa", "kitsune", "tanu", "mukuro", "hebi", "kumo", "kaji", "tengu", "moku", "biwa", "nue"], first = Math.floor(Math.random() * FACE.length);
 export function scene(g, W, H, t, home) {
-  const dt = Math.min(0.05, Math.max(0, t - last)); last = t; g.fillStyle = home ? RED : INK; g.fillRect(0, 0, W, H);
-  if (!home) { g.drawImage(waves("rgba(255,255,255,.05)"), 0, (t * 4) % 40 - 40, 480, 480); g.drawImage(waves("rgba(255,255,255,.05)"), 0, 440 + ((t * 4) % 40) - 40, 480, 480); g.save(); g.translate(W * 0.5, H * 0.02); g.rotate(-0.16); g.fillStyle = RED; g.fillRect(-W, -H * 0.2, W * 2, H * 0.36); g.drawImage(stroke(RED, 7), -W * 0.75, H * 0.08, W * 1.5, 150); g.restore(); g.globalAlpha = 0.55; g.drawImage(blot(RED, 9), W * 0.45, H * 0.62, 330, 330); g.globalAlpha = 1; return; }
-  g.drawImage(waves("rgba(120,0,16,.28)"), ((t * 9) % 80) - 80, -20, 700, 700); g.save(); g.translate(0, H); g.scale(1, -1); g.globalAlpha = 0.9; g.drawImage(halftone("#a10018", 13), 0, -20, Math.max(W, 480), H * 0.8); g.restore();
-  g.fillStyle = "#fff"; g.beginPath(); g.arc(W * 0.7, H * 0.36, W * 0.33, 0, TAU); g.fill(); g.drawImage(blot(INK, 4), W * 0.2, H * 0.06, W * 1.05, W * 1.05);
+  const dt = Math.min(0.1, Math.max(0, t - last)); last = t;
+  if (!home) { g.fillStyle = INK; g.fillRect(0, 0, W, H); for (const y of [-40, 440]) g.drawImage(waves("rgba(255,255,255,.05)"), 0, y, 480, 480); g.save(); g.translate(W * 0.5, H * 0.02); g.rotate(-0.16); g.fillStyle = RED; g.fillRect(-W, -H * 0.2, W * 2, H * 0.36); g.drawImage(stroke(RED, 7), -W * 0.75, H * 0.08, W * 1.5, 150); g.restore(); g.globalAlpha = 0.55; g.drawImage(blot(RED, 9), W * 0.45, H * 0.62, 330, 330); g.globalAlpha = 1; return; }
+  backing(g, "入口", W, H, (g) => { g.fillStyle = RED; g.fillRect(0, 0, W, H); g.drawImage(waves("rgba(120,0,16,.28)"), -40, -20, 700, 700); g.save(); g.translate(0, H); g.scale(1, -1); g.globalAlpha = 0.9; g.drawImage(halftone("#a10018", 13), 0, -20, Math.max(W, 480), H * 0.8); g.restore();
+  g.fillStyle = "#fff"; g.beginPath(); g.arc(W * 0.7, H * 0.36, W * 0.33, 0, TAU); g.fill(); g.drawImage(blot(INK, 4), W * 0.2, H * 0.06, W * 1.05, W * 1.05); });
   tape(g, -30, H * 0.53, W * 1.5, 30, -0.2, INK, "#fff", t * 26); const who = (first + Math.floor(t / 9)) % FACE.length, k = t % 9; if (!hero || hero.cls !== FACE[who]) hero = new Fighter(FACE[who]); if (k < 0.1 && hero.a !== "ult") hero.act("ult"); if (k > 4.5 && k < 4.6 && !hero.a) hero.act("atk");
   const s = Math.min(1.25, H / 560), e = Math.min(1, k / 0.35), z = 1 - (1 - e) ** 3; hero.draw(g, W * 0.6 + (1 - z) * W, H * 0.79, s, true, dt, { rimw: 9 }); tape(g, -30, H * 0.72, W * 1.5, 26, 0.09, GOLD, INK, -t * 20);
 }

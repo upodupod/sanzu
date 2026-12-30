@@ -22,7 +22,7 @@
     <label id="codeRow" hidden>あいことば<input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4桁の数字"></label>
     <button class="main" id="go" type="submit">部屋をつくる</button>
     <button class="sub" id="toggle" type="button">あいことばで入る</button>
-    <div class="tail"><button class="sub mute" type="button"></button><a class="sub" href="credits.html">音の出どころ</a></div>
+    <div class="tail"><button class="sub mute" type="button"></button><button class="sub cell" type="button"></button><a class="sub" href="credits.html">音の出どころ</a></div>
     <p class="err" id="err" role="alert"></p>
   </form>
 </main>
@@ -38,7 +38,7 @@
     <div class="seg" id="stage" role="radiogroup" aria-label="場所"></div>
     <div class="pair"><div class="seg" id="size" role="radiogroup" aria-label="広さ"></div><div class="seg" id="wit" role="radiogroup" aria-label="CPUの強さ"></div></div>
   </div>
-  <footer><button class="main" id="start" type="button"></button><button class="main" id="solo" type="button" hidden></button><div class="row"><button class="sub" id="howTo" type="button">遊び方</button><button class="sub mute" type="button"></button><button class="sub" id="leave" type="button">部屋を出る</button></div></footer>
+  <footer><button class="main" id="start" type="button"></button><button class="main" id="solo" type="button" hidden></button><div class="row"><button class="sub" id="howTo" type="button">遊び方</button><button class="sub mute" type="button"></button><button class="sub cell" type="button"></button><button class="sub" id="leave" type="button">部屋を出る</button></div></footer>
 </main>
 
 <main id="play" hidden>

@@ -1,7 +1,7 @@
 import { cover } from "./cover.js";
 import { C, KIN, SOUL } from "./art.js";
 import { scene, dress, blot, stroke, halftone, INK, RED } from "./punk.js";
-import { faceNode } from "./leaders.js";
+import { eco, faceNode } from "./leaders.js";
 import { poster } from "./arena.js";
 import { GRADE, NEED, SKIN, again, log, look, mark, rec, wins, won } from "./skin.js";
 import * as snd from "./sound.js";
@@ -28,23 +28,27 @@ const inGame = () => screen && screen !== "home" && screen !== "lobby";
 function show(s) {
   if (screen === s) return; const from = screen; screen = s;
   for (const k of ["home", "lobby", "play", "oni"]) $(k).hidden = k !== s;
-  const g = inGame(); if (!g) snd.music("menu"); $("bg").hidden = g; if (!g) $("result").hidden = true; if (!g) { mods[now]?.stop(); now = null; if (from !== "home" && from !== "lobby") requestAnimationFrame(draw); }
+  const g = inGame(); if (!g) snd.music("menu"); $("bg").hidden = g; if (!g) $("result").hidden = true; if (!g) { mods[now]?.stop(); now = null; requestAnimationFrame(draw); }
   if (g) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); else { lock?.release?.(); lock = null; }
 }
 
 // 背景
-const bg = $("bg"), g = bg.getContext("2d"); let drawn = 0; dress();
+const bg = $("bg"), g = bg.getContext("2d"); let due = 0, touched = 0, laid = ""; dress(); addEventListener("pointerdown", () => (touched = performance.now()), true);
+// 入口の絵は1秒に24回、しばらく触っていなければ12回。部屋の背景は大きさが変わった時だけ。電池を持たせる
+const nextDraw = (ms) => { clearTimeout(due); due = setTimeout(() => requestAnimationFrame(draw), ms - 12); };
 function draw(now) {
-  if (inGame()) return; requestAnimationFrame(draw);
-  if (now - drawn < 30) return; drawn = now;
+  if (inGame()) return; nextDraw(screen !== "home" ? 300 : eco.on || now - touched > 15000 ? 83 : 42);
   const d = Math.min(2, devicePixelRatio || 1), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d), W = Math.min(innerWidth, 460);
-  if (bg.width !== w || bg.height !== h) { bg.width = w; bg.height = h; }
+  if (bg.width !== w || bg.height !== h) { bg.width = w; bg.height = h; } const k = [screen, w, h].join(); if (screen !== "home" && laid === k) return; laid = k;
   g.setTransform(d, 0, 0, d, 0, 0); if (innerWidth > W) { g.fillStyle = INK; g.fillRect(0, 0, innerWidth, innerHeight); g.translate((innerWidth - W) / 2, 0); g.beginPath(); g.rect(0, 0, W, innerHeight); g.clip(); } scene(g, W, innerHeight, now / 1000, screen === "home");
 }
 
 // 音の切り替え
 const mute = (n) => { for (const b of document.querySelectorAll(".mute")) b.textContent = snd.MODES[snd.mode(n)]; }; mute();
 for (const b of document.querySelectorAll(".mute")) b.onclick = () => { mute((snd.mode() + 1) % 3); snd.wake(); snd.item(); };
+// 電池の持ちの切り替え
+const cell = () => { for (const b of document.querySelectorAll(".cell")) b.textContent = "電池 " + (eco.on ? "長もち" : "ふつう"); }; cell();
+for (const b of document.querySelectorAll(".cell")) b.onclick = () => { eco.set(!eco.on); cell(); snd.wake(); snd.item(); };
 // 入口
 const link = new URLSearchParams(location.search).get("r");
 let joining = /^\d{4}$/.test(link || "");
