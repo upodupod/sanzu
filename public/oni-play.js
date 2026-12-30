@@ -1,5 +1,5 @@
 // 鬼札: 進行。スマホ2台の対戦(サーバーから届く出来事を順に見せる)と、1人用の6人抜き(このスマホの中だけで進む)
-import { CHARM, MARK, WILD, bits, deal, def, nameOf, player, reach, worth, yaku } from "./oni-core.js";
+import { CHARM, WILD, bits, deal, def, nameOf, player, reach, worth, yaku } from "./oni-core.js";
 import { ahead, brain, plays } from "./oni-cpu.js";
 import * as T_ from "./oni-trip.js";
 import { CAST } from "./cast.js";
@@ -13,6 +13,7 @@ import { heat, music, ready, sfx } from "./sound.js";
 
 const store = (v) => { try { return v === undefined ? JSON.parse(localStorage.getItem("sanzu-oni")) : localStorage.setItem("sanzu-oni", JSON.stringify(v)); } catch { return null; } };
 const P = Object.assign({ me: "oni", lv: "futsu", help: true, fast: false, seen: false, won: {}, best: 0, run: null }, store()), keep = () => store(P);
+if (P.run) { const has = (L) => L.every((c) => CHARM[c]); P.run.ch = P.run.ch.map((c) => (c === "chochin" ? "kagari" : c)).filter((c) => CHARM[c]); if (P.run.gate && !P.run.gate.every((F) => has(F.ch))) P.run.gate = null; } // 前の版で無くなったお守りの置きかえ
 const pace = () => (S.fast = (P.fast ? 1.7 : 1) * (Q.length > 14 ? 2.5 : 1)); P.set = (k, v) => { P[k] = v; pace(); if (k === "help" && ask) ask.redraw(); keep(); };
 const one = (a) => a[Math.floor(Math.random() * a.length)], buzz = (n) => { try { navigator.vibrate?.(n); } catch {} }, near0 = (a) => a.composedPath()[0];
 
@@ -35,7 +36,7 @@ let gd = null; function guide(h) { gd?.remove(); gd = null; if (!h) return; gd =
 let ck = 0; function clock(left) { clearInterval(ck); $("#clock")?.remove(); if (!left) return; const t0 = performance.now(); ck = setInterval(() => { const n = Math.ceil(left - (performance.now() - t0) / 1000); if (n > 15) return; let e = $("#clock"); if (!e) { e = el("div"); e.id = "clock"; e.style.top = L.foe.h + 8 * L.u + "px"; $("#game").append(e); } e.textContent = "あと" + Math.max(0, n) + "秒"; if (n < 6) sfx("tick", { gap: 900 }); }, 500); }
 
 // 札を大きく見る
-const look = (c) => { const [me, foe] = S.G.p; V.zoom(c, me.mk[c], c === WILD && me.ch.has("oni") && me.hand.includes(c), foe.mk[c]); };
+const look = (c) => { const [me, foe] = S.G.p; V.zoom(c, me.mk[c], c === WILD && me.ch.has("oni") && me.hand.includes(c), foe.mk[c], [me.id, foe.id]); };
 // 手札を選ぶ。押すと上がって、合う札が光る。もう一度か、場の札で決まる
 function askPlay(G) {
   return new Promise((ok) => {
@@ -45,7 +46,7 @@ function askPlay(G) {
       clear(); for (const c of H) { const n = node(c), o = O.get(c); n.classList.add("hand"); can(c, o.length > 0); if (P.help && o.length && (sel === null || sel === c)) { const b = o.map((x) => [x, closer(G, 0, x.L)[0]?.v || 0]).sort((a, z) => z[1] - a[1])[0][0], t = tags(b); if (t) n.append(t); } if (sel !== null && sel !== c) n.classList.add("dim"); }
       hand(G, false, sel); if (sel === null) return void tip(any ? "" : "<span>合う札なし 1枚を場へ</span>");
       const o = O.get(sel); if (!o.length) return void tip(`<span>${nameOf(sel)}</span><span class="d">もう一度で場へ</span>`); for (const c of G.field) node(c).classList.add("dim"); for (const x of o) for (const c of x.L.slice(1)) { const n = node(c); n.classList.remove("dim"); n.classList.add("aim"); if (P.help && o.length > 1) { const t = tags(x); if (t) n.append(t); } }
-      const q = closer(G, 0, o[0].L), M = o.length === 1 ? o[0].L.filter((c) => G.p[0].mk[c]).map((c) => G.p[0].mk[c]).slice(0, P.help && q.length ? 1 : 2) : []; tip(`<span>${o.length > 2 ? "どれを取る?" : o.length > 1 ? "どっちを取る?" : o[0].L.length > 2 ? "ぜんぶ取れる" : nameOf(o[0].f) + "を取る"}</span>` + M.map((k) => `<span class="m" style="--c:${MG[k][1]}">${MARK[k].s}</span>`).join("") + (o.length === 1 && P.help ? q.slice(0, M.length ? 1 : 2).map((x) => `<span class="${x.done ? "d" : "w"}">${x.n} ${x.done ? (x.more ? `+${x.more}文` : "完成") : "あと" + x.left}</span>`).join("") : ""));
+      const q = closer(G, 0, o[0].L), M = o.length === 1 ? o[0].L.filter((c) => G.p[0].mk[c]).map((c) => G.p[0].mk[c]).slice(0, P.help && q.length ? 1 : 2) : []; tip(`<span>${o.length > 2 ? "どれを取る?" : o.length > 1 ? "どっちを取る?" : o[0].L.length > 2 ? "ぜんぶ取れる" : nameOf(o[0].f) + "を取る"}</span>` + M.map((k) => `<span class="m" style="--c:${MG[k][1]}">${def(k, G.p[0].id).s}</span>`).join("") + (o.length === 1 && P.help ? q.slice(0, M.length ? 1 : 2).map((x) => `<span class="${x.done ? "d" : "w"}">${x.n} ${x.done ? (x.more ? `+${x.more}文` : "完成") : "あと" + x.left}</span>`).join("") : ""));
     };
     const fin = (c, f) => { off(); ask = null; clear(); tip(""); G.want = f ?? null; ok(c); }, choose = (c, f) => { const o = O.get(c); if (f != null) { const x = o.find((q) => q.L.includes(f)); if (x) return fin(c, x.f); return; } if (o.length > 1) return void sfx("no"); fin(c, o[0]?.f); };
     const below = (e) => { const x = e.clientX - L.ox, y = e.clientY; let b = null, d = 1e9; for (const c of G.field) { const [p, q] = spot(c), k = Math.hypot(p - L.ox - x, q - y); if (k < d) { d = k; b = c; } } return d < L.fw * 0.95 ? b : null; };
@@ -93,14 +94,15 @@ const AFTER = ["kagami", "@hebi"]; // 上がりのあとに返ってくるもの
 const best = (i, n, s) => { if (!i && n > info.big) { info.big = n; info.bn = s; } };
 async function show(G, q) {
   const { i } = q, u = L.u;
-  if (q.t === "deal") { make(G.p[0].mk, G.p[1].mk); slots.length = 0; G.prev = [new Map(), new Map()]; const [dx, dy] = deckAt(); for (let c = 0; c < 48; c++) put(c, dx, dy, L.fs, 0, 1, false, 0); hud(G); ofudas(G); whose(-1); tip(""); await nap(60); const all = [...G.field, ...G.p[0].hand, ...G.p[1].hand]; all.forEach((c, n) => (node(c).style.transitionDelay = n * 18 / S.fast + "ms")); place(G); for (let n = 0; n < 6; n++) sfx("deal", { at: n * 0.075, rate: 0.95 + n * 0.03, gap: 1 }); await nap(720); for (const c of all) node(c).style.transitionDelay = ""; if (G.mult > 1) await banner("倍率 ×" + G.mult, "流れのつづき", "k", 700); stop(); await omen(G, q.fx); G.p.forEach((p, i) => life(i, p.life, p.max)); return; }
+  if (q.t === "deal") { make(G.p[0].mk, G.p[1].mk, G.p[0].id); slots.length = 0; G.prev = [new Map(), new Map()]; const [dx, dy] = deckAt(); for (let c = 0; c < 48; c++) put(c, dx, dy, L.fs, 0, 1, false, 0); hud(G); ofudas(G); whose(-1); tip(""); await nap(60); const all = [...G.field, ...G.p[0].hand, ...G.p[1].hand]; all.forEach((c, n) => (node(c).style.transitionDelay = n * 18 / S.fast + "ms")); place(G); for (let n = 0; n < 6; n++) sfx("deal", { at: n * 0.075, rate: 0.95 + n * 0.03, gap: 1 }); await nap(720); for (const c of all) node(c).style.transitionDelay = ""; if (G.mult > 1) await banner("倍率 ×" + G.mult, "流れのつづき", "k", 700); stop(); await omen(G, q.fx); G.p.forEach((p, i) => life(i, p.life, p.max)); return; }
   if (q.t === "turn") { whose(i); if (i) await nap(260); return; }
   if (q.t === "play") { if (i) { put(q.c, L.W * 0.4, L.fy0 + 6 * u, L.fs * 1.12, -4, 44, true); sfx("card"); await nap(230); } return; }
   if (q.t === "draw") { const [x, y] = deckAt(); put(q.c, x + 6 * u, y - 14 * u, L.fs * 1.2, 0, 44, true); sfx("deal", { rate: 1.15 }); await nap(250); return; }
   if (q.t === "lay") { seat(q.c); place(G); sfx("put", { vol: 0.8 }); await nap(190); hud(G); return; }
   if (q.t === "take") { await slam(G, i, q.L); place(G); hud(G); await nap(170); return omen(G, q.fx); }
-  if (q.t === "zap") { const p = omen(G, q.fx), [x0, y0] = q.c !== undefined ? spot(q.c) : heart(i), [x1, y1] = heart(1 - i), col = q.by === "rai" ? "#b98aff" : q.by === "mie" ? GOLD : ["ana", "dokuhai", "shichu", "kagami", "@kumo", "@hebi"].includes(q.by) ? "#c9a0ff" : "#ff8a3c"; sfx(q.by === "rai" ? "bolt" : q.by === "mie" ? "rage" : "shot", { vol: 0.7 }); if (q.c === undefined) men[i].act("cast"); await bolt(x0, y0, x1, y1, col); stop(); hurt(G, 1 - i, q.n, { heavy: q.n > 5 ? 1 : 0 }); info.zap += i ? 0 : q.n; best(i, q.n, def(q.by).n); await p; await nap(q.n > 5 ? 260 : 60); hud(G); return; }
+  if (q.t === "zap") { const p = omen(G, q.fx), [x0, y0] = q.c !== undefined ? spot(q.c) : heart(i), [x1, y1] = heart(1 - i), col = q.by === "rai" ? "#b98aff" : q.by === "mie" ? GOLD : ["ana", "dokuhai", "shichu", "kagami", "@nue", "@hebi"].includes(q.by) ? "#c9a0ff" : "#ff8a3c"; sfx(q.by === "rai" ? "bolt" : q.by === "mie" ? "rage" : "shot", { vol: 0.7 }); if (q.c === undefined) men[i].act("cast"); await bolt(x0, y0, x1, y1, col); stop(); hurt(G, 1 - i, q.n, { heavy: q.n > 5 ? 1 : 0 }); info.zap += i ? 0 : q.n; best(i, q.n, def(q.by).n); await p; await nap(q.n > 5 ? 260 : 60); hud(G); return; }
   if (q.t === "heal") { const p = omen(G, q.fx), [x0, y0] = spot(q.c), [x, y] = heart(i); sfx("heal", { vol: 0.7 }); await bolt(x0, y0, x, y, "#5fe08a"); stop(); life(i, G.p[i].life, G.p[i].max); pop(x + 30 * u, y - 24 * u, "+" + q.n, { col: "#7dff9e", size: 30 }); return p; }
+  if (q.t === "blow") { const [x, y] = spot(q.c), k = i ? -1 : 1; sfx("swing", { vol: 0.6 }); ring(x, y, "#7dffd8", 80, 8); slash(x, y, -0.4 * k, 130, "#7dffd8", 9); put(q.c, x - L.ox + 60 * u, y - 46 * u, L.fs * 0.9, 200, 44, true, 190); await nap(190); place(G); hud(G); return omen(G, q.fx); }
   if (q.t === "yobi") { const [x, y] = deckAt(); ring(x + L.ox, y, "#5fc8ff", 70, 10); sfx("splash"); return omen(G, q.fx); }
   if (q.t === "yaku") { const was = G.prev?.[i] || new Map(), N = q.w.L.filter((y) => (was.get(y.k) || 0) < y.pts); if (G.prev) G.prev[i] = new Map(q.w.L.map((y) => [y.k, y.pts])); for (const f of q.fx || []) open(G, f.i, f.c); const t = (N.length ? N : q.w.L).map((y) => y.n).slice(0, 2).join("・"); hud(G); sfx(i ? "horn" : "evolve"); men[i].act("cast"); shake(0.5); guide(""); for (const y of N) for (const c of y.ids.slice(0, 5)) { const [a, b] = spot(c); burst(a, b, [GOLD, "#fff"], 5, 150, "shard"); } await banner(t, i ? "相手の役 " + q.w.sum + "文" : "", i ? "k" : "g", i ? 1000 : 760); stop(); return omen(G, q.fx); }
   if (q.t === "koi") { const m = G.mult + G.p[i].x; if (!i) info.koi++; sfx("strum"); sfx(i ? "horn" : "rage", { at: 0.1 }); men[i].act("cast"); heat(Math.min(1.12, 1 + G.mult * 0.025)); hud(G); flash(RED, 0.4); shake(0.6); await banner("こいこい", "倍率 ×" + m, i ? "k" : "", 950); if (i && !link) say(1, one(CAST[G.p[1].id].yell)); stop(); await omen(G, q.fx); G.p.forEach((p, i) => life(i, p.life, p.max)); return; }
@@ -108,7 +110,7 @@ async function show(G, q) {
     const w = q.w, heavy = q.d >= 25 ? 2 : 1; guide(""); G.prev = null; const shut = await tally(G, i, w, q.last); men[i].act(heavy > 1 ? "ult" : "atk"); sfx(heavy > 1 ? "kiwami" : "swing"); if (heavy > 1) await nap(200); const [x0, y0] = heart(i), [x1, y1] = heart(1 - i), n = Math.min(6, 2 + Math.floor(q.d / 8)); for (let k = 0; k < n - 1; k++) setTimeout(() => S.G === G && bolt(x0, y0, x1 + (Math.random() - 0.5) * 50 * u, y1 + (Math.random() - 0.5) * 40 * u, k % 2 ? "#fff" : GOLD, 0.26), k * 50); await bolt(x0, y0, x1, y1, i ? RED : GOLD, 0.3); shut(); stop();
     if (q.d) hurt(G, 1 - i, q.d, { heavy }); else { men[1 - i].act("cast"); sfx("block"); } best(i, q.d, w.L.map((y) => y.n).slice(0, 2).join("・")); await nap(heavy > 1 ? 520 : 300); await omen(G, q.fx); life(i, G.p[i].life, G.p[i].max); life(1 - i, G.p[1 - i].life, G.p[1 - i].max); await nap(260); return;
   }
-  if (q.t === "nagare") { sfx("no"); await banner("流れ", "次の局は倍率+1から", "k", 900); stop(); await omen(G, q.fx); G.p.forEach((p, i) => life(i, p.life, p.max)); return; }
+  if (q.t === "nagare") { sfx("no"); await banner("流れ", "次の局は倍率+1から", "k", 900); return; }
 }
 async function ko(G, word) { const i = G.p[0].life ? 1 : 0, [x, y] = heart(i); men[i].act("die"); men[1 - i].act("win"); music(null); sfx("ko"); flash("#fff", 0.8); shake(1.6); ring(x, y, GOLD, 220, 26); burst(x, y, [RED, GOLD, "#fff", "#000"], 70, 620, "shard"); whose(-1); await banner(i ? "撃破" : "敗北", word || (i ? CAST[G.p[1].id.split(":")[0]].name + "を倒した" : ""), i ? "g" : "k", 1500); await nap(250); }
 // 勝負の台を出す
@@ -121,10 +123,10 @@ const KOI = "<b>役ができた</b><br>「あがる」で相手の命を削る<b
 // 届いた「自分から見た台」を手元の台に写す。相手の手札と山札の中身は分からないので、見えていない札を仮に割り当てておく
 function sync(G, v, fly) {
   Object.assign(G, { field: v.f, mult: v.m, carry: v.c }); v.p.forEach((q, i) => Object.assign(G.p[i], { cap: q.cap, life: q.life, x: q.x, xa: q.xa, xk: q.xk, koi: q.koi, base: q.base })); G.p[0].hand = v.h;
-  const seen = new Set([...v.f, ...v.h, ...v.p[0].cap, ...v.p[1].cap, fly]), A = [...new Set([...G.p[1].hand, ...G.deck, ...Array(48).keys()])].filter((c) => !seen.has(c)), top = v.top, eye = v.e ?? -1, foe = v.o || [...A.filter((c) => c === eye), ...A.filter((c) => c !== top && c !== eye)].slice(0, v.p[1].n), rest = A.filter((c) => !foe.includes(c) && c !== top); G.p[1].hand = foe; G.deck = top === undefined ? rest : [top, ...rest]; G.p[0].eye = eye; G.d0 = top === undefined ? -1 : G.deck.length;
+  const seen = new Set([...v.f, ...v.h, ...v.p[0].cap, ...v.p[1].cap, fly]), A = [...new Set([...G.p[1].hand, ...G.deck, ...Array(48).keys()])].filter((c) => !seen.has(c)), top = v.top, foe = v.o || A.filter((c) => c !== top).slice(0, v.p[1].n), rest = A.filter((c) => !foe.includes(c) && c !== top); G.p[1].hand = foe; G.deck = top === undefined ? rest : [top, ...rest]; G.seen = top !== undefined;
 }
 // 相手の札や山札がめくれた。仮に置いていた札と、中身をそっと入れ替える
-function guess(G, q) { const c = q.c, H = G.p[1].hand, D = G.deck; if (q.t === "play" && q.i && !H.includes(c)) { const N = H.map((_, n) => n).filter((n) => H[n] !== G.p[0].eye), n = one(N.length ? N : [0]), h = H[n]; swap(c, h); H[n] = c; const k = D.indexOf(c); if (k >= 0) D[k] = h; } if (q.t === "draw" && D[0] !== c) { const h = D[0], k = D.indexOf(c), m = H.indexOf(c); swap(c, h); D[0] = c; if (k >= 0) D[k] = h; else if (m >= 0) H[m] = h; } }
+function guess(G, q) { const c = q.c, H = G.p[1].hand, D = G.deck; if (q.t === "play" && q.i && !H.includes(c)) { const n = Math.floor(Math.random() * H.length), h = H[n]; swap(c, h); H[n] = c; const k = D.indexOf(c); if (k >= 0) D[k] = h; } if (q.t === "draw" && D[0] !== c) { const h = D[0], k = D.indexOf(c), m = H.indexOf(c); swap(c, h); D[0] = c; if (k >= 0) D[k] = h; else if (m >= 0) H[m] = h; } }
 function wearing(G, k) { k.ch.forEach((A, i) => (G.p[i].ch = new Set(A))); k.mk.forEach((m, i) => (G.p[i].mk = m)); G.hid = k.hid; G.n = k.n; G.p.forEach((p, i) => { p.id = k.who[i] || "oni"; p.max = k.max; }); if (G.p[0].id === G.p[1].id) G.p[1].id += ":1"; }
 const rest = (q) => Math.max(0, q.left - (performance.now() - (q.at ??= performance.now())) / 1000), due = () => { const q = Q.find((q) => q.left && !q.done && (q.t === "gift" || (q.t === "ask" && !q.i))); return q ? rest(q) : 1e9; }, idle = (s, G) => { const e = el("div", "ov low"), p = el("div", "pan", `<h2>${s}</h2>`); if (G) p.append(V.tools(e, G)); e.append(p); V.over.append(e); }, late = () => { if (Q[0]?.t !== "over") pop(innerWidth / 2, innerHeight * 0.42, "時間切れ おまかせで進めた", { size: 21, ms: 2200, up: 8 }); };
 const next = () => (Q.length ? Q.shift() : race(new Promise((ok) => (bell = ok))).then(() => Q.shift())), arrive = () => (Q.length ? Promise.resolve(out) : new Promise((ok) => (bell = () => ok(out))));
@@ -133,7 +135,7 @@ async function until(p) { const a = await race(Promise.race([p, arrive()])); bel
 async function duel(m) {
   const G = { n: 0, turn: 0, mult: 1, carry: 0, field: [], deck: [], hid: 0, p: [player("oni", 60), player("oni", 60)] }, send = link.send; info = { big: 0, bn: "", koi: 0, zap: 0 }; let rested = performance.now(); tut = P.seen ? 0 : 1; wearing(G, m.kit);
   if (m.ph === "lead" && !m.set[m.me]) { music("select"); const id = await until(V.lead(P, m.left || 60)); if (id !== out) { keep(); send({ t: "lead", id }); } } else if (m.ph === "lead") idle("相手が選んでいる");
-  if (m.ph !== "lead") { sync(G, m.v); G.p.forEach((p) => (p.life = Math.max(0, p.life))); table(G, G.p[0].id, G.p[1].id); make(G.p[0].mk, G.p[1].mk); place(G, true); G.prev = [0, 1].map((i) => new Map(yaku(G.p[i]).L.map((y) => [y.k, y.pts]))); music("duel"); if (m.gift) Q.unshift(m.gift); if (m.ask) { if (m.ask.c !== undefined) { const [x, y] = deckAt(); G.fly = m.ask.c; sync(G, m.v, G.fly); put(G.fly, x + 6 * L.u, y - 14 * L.u, L.fs * 1.2, 0, 44, true, 0); } Q.unshift(m.ask); } }
+  if (m.ph !== "lead") { sync(G, m.v); G.p.forEach((p) => (p.life = Math.max(0, p.life))); table(G, G.p[0].id, G.p[1].id); make(G.p[0].mk, G.p[1].mk, G.p[0].id); place(G, true); G.prev = [0, 1].map((i) => new Map(yaku(G.p[i]).L.map((y) => [y.k, y.pts]))); music("duel"); if (m.gift) Q.unshift(m.gift); if (m.ask) { if (m.ask.c !== undefined) { const [x, y] = deckAt(); G.fly = m.ask.c; sync(G, m.v, G.fly); put(G.fly, x + 6 * L.u, y - 14 * L.u, L.fs * 1.2, 0, 44, true, 0); } Q.unshift(m.ask); } }
   for (;;) {
     const q = await next(); pace(); stop();
     if (q.t === "who") { V.over.textContent = ""; wearing(G, q.kit); G.p.forEach((p) => (p.life = p.max)); await V.versus(G.p[0].id, G.p[1].id); stop(); table(G, G.p[0].id, G.p[1].id); music("select"); ready("duel"); continue; }
@@ -150,10 +152,10 @@ async function duel(m) {
     if (q.v) { if (q.t === "play" || q.t === "draw") { guess(G, q); G.fly = q.c; } else if (q.t !== "yaku") G.fly = undefined; sync(G, q.v, G.fly); G.turn = q.i ?? G.turn; await show(G, q); stop(); if (q.t === "agari") G.fx = q.fx; if (q.t === "zap" && AFTER.includes(q.by) && G.fx) G.fx = [...G.fx, ...q.fx]; if (q.t !== "agari") G.p.forEach((p, i) => q.t === "slay" || life(i, p.life, p.max)); if (q.hid !== undefined && q.hid !== G.hid) { G.hid = q.hid; ofudas(G); } }
   }
 }
-// 局のあいだのお守り選び。負けた側は札効果も
+// 局のあいだのお守りと札効果選び
 async function gift(G, q) {
   music("select"); G.rest = 1; const T = { me: G.p[0].id, ch: [...G.p[0].ch] }, left = () => rest(q); let c = await until(V.reward(T, "ch", q.ch[0], { again: (_, n) => q.ch[n], times: q.ch.length - 1, hid: true, left: left(), G })), m = 0; if (c === out) return void (G.late = true);
-  if (q.mk) { link.send({ t: "got", c }); const k = await until(V.reward(T, "mk", q.mk[0], { again: () => q.mk[1], left: left(), G })); if (k === out) return void (G.late = true); m = q.mk.flat().indexOf(k); } link.send({ t: "got", c, m }); V.over.textContent = ""; if (!Q.length) idle("相手が選んでいる", G);
+  if (q.mk) { link.send({ t: "got", c }); const k = await until(V.reward(T, "mk", q.mk[0], { again: (_, n) => q.mk[n], times: q.mk.length - 1, left: left(), G })); if (k === out) return void (G.late = true); m = q.mk.flat().indexOf(k); } link.send({ t: "got", c, m }); V.over.textContent = ""; if (!Q.length) idle("相手が選んでいる", G);
 }
 
 /* ---- 1人用 6人抜き ---- */
@@ -173,7 +175,7 @@ async function trip(o) {
   if (!rookie && !o.run) { music("select"); T.ch.push(await race(V.reward(T, "ch", T_.charms(T, Math.random), { again: more, times: T_.redo(T.me) }))); }
   for (; T.s < 6; T.s++) {
     if (!rookie || T.s) save(); music("select"); let F; if (rookie && !T.s) { F = T_.foe(T.me === "tanu" ? "kapa" : "tanu", 0, T.lv, Math.random); F.ch = ["chiri"]; await race(V.gate(T, [F])); } else F = await race(V.gate(T, (T.gate ||= T_.gates(T, Math.random)))); T.gate = null; T.met.push(F.id); const spoil = [...F.ch], won = await fight(T, F); P.best = Math.max(P.best, T.s + (won ? 1 : 0)); if (!won) { P.run = null; keep(); break; } if (T.s === 5) { T.s = 6; break; }
-    T.life = Math.min(T.max, T.life + T_.HEAL); music("select"); T.ch.push(await race(V.reward(T, "ch", T_.charms(T, Math.random, spoil), { from: spoil, again: more, times: T_.redo(T.me), G: bag(T) }))); const m = await race(V.reward(T, "mk", T_.marks(T, Math.random), { again: () => T_.marks(T, Math.random), G: bag(T) })); for (const k of m.C) T.mk[k] = m.k;
+    T.life = Math.min(T.max, T.life + T_.HEAL); music("select"); T.ch.push(await race(V.reward(T, "ch", T_.charms(T, Math.random, spoil), { from: spoil, again: more, times: T_.redo(T.me), G: bag(T) }))); const m = await race(V.reward(T, "mk", T_.marks(T, Math.random), { again: () => T_.marks(T, Math.random), times: T_.redo(T.me), G: bag(T) })); for (const k of m.C) T.mk[k] = m.k;
   }
   const won = T.s === 6; P.run = null; if (won) { P.won = { ...P.won, [T.lv]: (P.won[T.lv] || 0) + 1 }; T.s = 5; music("win"); sfx("fanfare"); } else music("menu"); keep(); return race(V.ending(T, won, info));
 }

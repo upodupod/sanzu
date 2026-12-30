@@ -1,6 +1,6 @@
 // 補助: 何が取れて、どの役に近づくか
 import { KIND, grabs, road, yaku } from "./oni-core.js";
-export const SHORT = { goko: "五光", shiko: "四光", ame: "雨四光", sanko: "三光", niko: "二光", sake8: "花見酒", sake28: "月見酒", sake0: "鶴見酒", sake40: "雨見酒", sake44: "鳳見酒", aka: "赤短", ao: "青短", kusa: "草短", isc: "猪鹿蝶", tane: "タネ", tan: "タン", kasu: "カス" };
+export const SHORT = { goko: "五光", shiko: "四光", ame: "雨四光", sanko: "三光", sake8: "花見酒", sake28: "月見酒", sake0: "鶴見酒", sake40: "雨見酒", sake44: "鳳見酒", aka: "赤短", ao: "青短", kusa: "草短", isc: "猪鹿蝶", tane: "タネ", tan: "タン", kasu: "カス" };
 export const nm = (q) => SHORT[q.k] || q.n;
 // 札を取ったとき、近づく役。強い順
 export function closer(G, i, L) {

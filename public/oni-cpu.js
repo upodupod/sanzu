@@ -6,10 +6,10 @@ export const K = { hb: 0.86, hu: 0.5, fb: 0.8, un: 0.3, um: 0.42, end: 3.2, foe:
 function odds(G, j, v) {
   const me = G.p[v], T = G.p[j].hand.length, tk = Math.min(1, T / 8), onF = Array(12).fill(0), inH = Array(12).fill(0), unk = Array(12).fill(4), where = new Int8Array(48); let U = 48;
   for (const p of G.p) for (const c of p.cap) { where[c] = 3; unk[c >> 2]--; U--; } for (const c of G.field) { where[c] = 1; onF[c >> 2]++; unk[c >> 2]--; U--; } for (const c of me.hand) { where[c] = 2; inH[c >> 2]++; unk[c >> 2]--; U--; } U = Math.max(1, U);
-  const see = j !== v && me.ch.has("nozoki") ? new Set(G.p[j].hand.map(month)) : null, eye = j !== v && G.p[j].hand.includes(me.eye) ? month(me.eye) : -1, un = K.un * (G.p[j].ch.has("ushi") ? 1.7 : 1), um = K.um * (G.p[j].ch.has("ushi") ? 1.5 : 1); // 覗き見、百目の1枚、丑の刻
+  const see = j !== v && me.ch.has("nozoki") ? new Set(G.p[j].hand.map(month)) : null, un = K.un * (G.p[j].ch.has("ushi") ? 1.7 : 1), um = K.um * (G.p[j].ch.has("ushi") ? 1.5 : 1); // 覗き見、丑の刻
   for (let c = 0; c < 48; c++) { const m = c >> 2, w = where[c]; if (w === 3) { A[c] = 0; continue; }
     if (j === v) A[c] = w === 2 ? (onF[m] ? K.hb : unk[m] ? K.hu * tk + 0.12 : inH[m] > 1 ? 0.5 : 0) : w === 1 ? (inH[m] ? K.fb - (onF[m] === 2 ? 0.12 : 0) : 1 - (1 - unk[m] / U) ** T) * (T ? 1 : 0) : (inH[m] ? um : onF[m] ? un + 0.06 : un * 0.8) * tk;
-    else A[c] = w === 2 ? 0.1 * tk : w === 1 ? (see ? (see.has(m) ? 0.88 : 0.12) : eye === m ? 0.88 : (1 - (1 - unk[m] / U) ** (T * 1.6)) * 0.82) : (onF[m] ? un + 0.06 : inH[m] ? un * 0.6 : un) * tk; }
+    else A[c] = w === 2 ? 0.1 * tk : w === 1 ? (see ? (see.has(m) ? 0.88 : 0.12) : (1 - (1 - unk[m] / U) ** (T * 1.6)) * 0.82) : (onF[m] ? un + 0.06 : inH[m] ? un * 0.6 : un) * tk; }
   return A;
 }
 const tail = (need, mu, va) => { if (need <= 0) return 1; const z = (need - 0.5 - mu) / Math.sqrt(va + 0.05); return 1 / (1 + Math.exp(1.7 * z)); };
