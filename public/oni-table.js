@@ -1,8 +1,8 @@
 // 鬼札の台: 札の置き場、動き、火花、2人のリーダー、お守りの発動表示
 // 画面はロビーと混ざらないよう、#oni の中の別の囲い(shadow root)に作る。見た目は oni.css
-import { MARK, WILD, bits, facing, wt, CHARM } from "./oni-core.js";
+import { MARK, WILD, bits, def, facing, sees, wt, CHARM } from "./oni-core.js";
 import { face } from "./oni-cards.js";
-import { Fighter, eco, tempo } from "./leaders.js";
+import { Fighter, eco, faceNode, tempo } from "./leaders.js";
 import { CAST } from "./cast.js";
 import { skin } from "./skin.js";
 import { INK, RED, GOLD, brush, halftone, waves, blot, seeded } from "./punk.js";
@@ -20,12 +20,15 @@ const naps = new Set(); export const wait = (ms) => new Promise((ok) => { const 
 // 待っているものを全部すぐ終わらせる。途中でやめる時に使う
 export const hurry = () => { for (const q of naps) { clearTimeout(q.id); q.ok(); } naps.clear(); bits_.forEach((b) => b.ok?.()); bits_ = []; pops.textContent = ""; side.forEach((e) => $(".bub", e)?.remove()); root.querySelectorAll(".calls").forEach((e) => (e.textContent = "")); };
 export const FC = { カス: "#c8b9a0", 短冊: "#ff6a4a", タネ: "#b98a4a", 光: "#ffd21f", 酒: "#ff9db8", こい: "#ff3b52", 月: "#b9c7ff", 読み: "#8fe0c0", 守り: "#8fc4ff", 罠: "#c9a0ff" }, RAINBOW = "linear-gradient(100deg,#ff4d6d,#ffb31a,#fff27a,#5fe08a,#4db8ff,#b98aff,#ff4d6d)", RC = ["", "#6d5a50", "#2f7bff", RAINBOW];
-export const GL = { chiri: "塵", fuki: "溜", kareki: "針", gomi: "山", tanza: "売", kusa: "草", shuzumi: "朱", obi: "帯", kemono: "道", kiba: "牙", tsukai: "獣", bake: "化", chochin: "灯", kasa: "傘", goko: "輝", iwato: "戸", sakana: "肴", hashigo: "梯", joren: "常", shuten: "呑", abura: "油", tsuna: "綱", sakasa: "逆", mie: "見", shiki: "季", nekoso: "根", mangetsu: "満", senri: "眼", nozoki: "覗", futokoro: "刀", oni: "鬼", yaku: "厄", kachi: "祝", shunen: "執", dokuhai: "毒", shichu: "糸", ana: "穴", migawari: "代", kagami: "鏡" };
+export const GL = { chiri: "塵", fuki: "溜", kareki: "針", gomi: "山", tanza: "売", kusa: "草", shuzumi: "朱", obi: "帯", kemono: "道", kiba: "牙", tsukai: "獣", bake: "化", chochin: "灯", kasa: "傘", goko: "輝", iwato: "戸", sakana: "肴", hashigo: "梯", joren: "常", shuten: "呑", abura: "油", tsuna: "綱", sakasa: "逆", mie: "見", shiki: "季", nekoso: "根", mangetsu: "満", senri: "眼", nozoki: "覗", futokoro: "刀", oni: "鬼", hiroi: "拾", ushi: "丑", onsen: "湯", haisui: "背", niou: "仁", kaeri: "返", yaku: "厄", kachi: "祝", shunen: "執", dokuhai: "毒", shichu: "糸", ana: "穴", migawari: "代", kagami: "鏡" };
 export const MG = { haku: ["箔", "#e0a000"], nijo: ["重", "#ff6a1a"], rai: ["雷", "#7a3df0"], yakuso: ["薬", "#18a05a"], musubi: ["結", "#ff5a3c"], kage: ["獣", "#8a4b2a"], yobi: ["呼", "#1c8fd6"], bai: ["倍", "#e3142e"], hikari: ["光", "#ff4fd0"] };
 export const ofu = (c, tag = "button") => { const e = el(tag, "of", GL[c]); e.style.setProperty("--f", FC[CHARM[c].f]); e.style.setProperty("--r", RC[CHARM[c].r]); e.dataset.c = c; if (tag === "button") e.setAttribute("aria-label", CHARM[c].n + " " + CHARM[c].t); return e; };
 // レア度。並・上・極の字と、極だけの虹の枠
 export const rank = (r, cls = "") => `<span class="rk r${r} ${cls}">${["", "並", "上", "極"][r]}</span>`, frame = () => el("span", "fr" + (eco.on ? " still" : ""));
 export const seal = (k) => { const e = el("span", "of mark", MG[k][0]); e.style.setProperty("--f", MG[k][1]); return e; }; // 札効果の印
+// お守り・札効果・リーダーの持ち味の印
+export const emblem = (k) => { if (k[0] !== "@") return CHARM[k] ? ofu(k, "span") : seal(k); const e = el("span", "of led"), id = k.slice(1); e.append(faceNode(id, 40, 44, 1, CAST[id].col)); return e; };
+export const fee = (D, foe) => (D.b ? `<p class="cost"><i>代償</i>${facing(D.b, foe)}</p>` : ""), sign = (v) => (v > 0 ? "+" : "") + v;
 // 札の下に付ける札効果の帯。自分の分は効きめ、相手の分は黒い帯に「敵の雷」。小さく置いた札では1字だけ
 const band = (k, foe) => el("span", "st" + (foe ? " o" : ""), `<b>${MG[k][0]}</b><i>${foe ? "敵の" + MG[k][0] : MARK[k].s}</i>`);
 const Q = $("#cards"), game = $("#game"), side = [$(".side.me"), $(".side.foe")];
@@ -71,8 +74,8 @@ export const shows = (G, i, c) => { const p = G.p[i]; const b = bits(c, p); retu
 export function place(G, now) {
   const u = L.u, ms = now ? 0 : undefined, me = G.p[0], foe = G.p[1]; for (let i = 0; i < slots.length; i++) if (slots[i] !== undefined && !G.field.includes(slots[i])) slots[i] = undefined; while (slots.length > 10 && slots[slots.length - 1] === undefined) slots.pop();
   for (const c of G.field) seat(c); const n = Math.max(10, slots.length); G.field.forEach((c) => { const [x, y] = cell(slots.indexOf(c), n); put(c, x, y, L.fs, ((c * 37) % 7) - 3, 5, true, ms); });
-  const [dx, dy] = deckAt(); G.deck.forEach((c, i) => { const q = Math.min(5, G.deck.length - i - 1); put(c, dx - q * 0.7 * u, dy - q * 0.9 * u, L.fs, 0, 20 - i, i === 0 && me.ch.has("senri"), ms); });
-  if (K[WILD]) K[WILD].e.classList.toggle("wild", me.ch.has("oni") && me.hand.includes(WILD)); hand(G, now); const see = me.ch.has("nozoki"); foe.hand.forEach((c, i) => put(c, L.hh.x + i * (see ? 13.6 : 11.5) * u, L.hh.y, see ? 0.38 : 0.34, (i - (foe.hand.length - 1) / 2) * 1.5, 3 + i, see, ms));
+  const [dx, dy] = deckAt(); G.deck.forEach((c, i) => { const q = Math.min(5, G.deck.length - i - 1); put(c, dx - q * 0.7 * u, dy - q * 0.9 * u, L.fs, 0, 20 - i, i === 0 && sees(G, 0), ms); });
+  if (K[WILD]) K[WILD].e.classList.toggle("wild", me.ch.has("oni") && me.hand.includes(WILD)); hand(G, now); const see = me.ch.has("nozoki"), eye = (c) => c === me.eye; [...foe.hand].sort((a, b) => eye(a) - eye(b)).forEach((c, i) => put(c, L.hh.x + i * (see ? 13.6 : 11.5) * u, L.hh.y, see || eye(c) ? 0.38 : 0.34, (i - (foe.hand.length - 1) / 2) * 1.5, 3 + i, see || eye(c), ms));
   for (const i of [0, 1]) for (const b of [8, 4, 2, 1]) { const A = G.p[i].cap.filter((c) => shows(G, i, c) === b), [x, y, w, h] = L.g[i][b], s = 0.385, mw = L.bw * s, x0 = x + 17 * u + mw / 2, st = Math.min(b === 1 ? 7 * u : 15 * u, (w - 19 * u - mw) / Math.max(1, A.length - 1)); A.forEach((c, k) => put(c, x0 + k * st, y + h / 2, s, 0, 3 + k, true, ms)); }
 }
 export function hand(G, now, sel = null) { const H = G.p[0].hand, n = H.length, u = L.u, st = Math.min(L.bw * 0.92, (L.W - 8 * u - L.bw) / Math.max(1, n - 1)), x0 = L.W / 2 - (st * (n - 1)) / 2; H.forEach((c, i) => { const up = c === sel ? 22 * u : K[c].can ? 7 * u : -3 * u; put(c, x0 + i * st, L.hy - up, c === sel ? 1.12 : 1, 0, c === sel ? 28 : 8 + i, true, now ? 0 : undefined); }); }
@@ -91,8 +94,8 @@ export function say(i, s, hold) { $(".bub", side[i])?.remove(); if (!s) return; 
 // お守りの並び。相手の分は、効くまで裏向き
 export function ofudas(G) { side.forEach((e, i) => { const o = $(".ofuda", e), A = [...G.p[i].ch], m = Object.keys(G.p[i].mk).length, h = A.length + (i ? G.hid || 0 : 0), n = h + (m ? 1 : 0), w = 22 * L.u, st = Math.min(25 * L.u, (L.of[i].w - w) / Math.max(1, n - 1)); o.textContent = ""; for (let k = 0; k < n; k++) { const q = A[k] ? ofu(A[k], "span") : k < h ? el("span", "of back", "?") : el("span", "of mark cnt", `<i>札</i>${m}`); q.style.left = k * st + "px"; o.append(q); } }); }
 // 発動の札。名前と効果と、起きたことの数字をその場で読めるように出す
-export function plate(k, v, up, foe) { const D = CHARM[k] || MARK[k], e = el("div", "call" + (up ? " up" : "")); e.style.setProperty("--k", CHARM[k] ? FC[D.f] : MG[k][1]); if (D.r === 3) e.append(frame()); e.append(CHARM[k] ? ofu(k, "span") : seal(k), el("div", "", `<b>${D.n}${D.r === 3 ? rank(3, "s") : ""}</b><p>${facing(D.t, foe)}</p>`), el("em", "", facing(v, foe))); return e; }
-export function call(i, k, v, { up, ms = 1900 } = {}) { const box = $(i ? ".calls.foe" : ".calls.me"); while (box.children.length > 2) box.firstChild.remove(); const e = plate(k, v, up, i), d = i ? 1 : -1; box.append(e); e.animate([{ transform: `translateX(${d * 105}%)` }, { transform: `translateX(${d * -2}%)`, offset: 0.09 }, { transform: "none", offset: 0.13 }, { transform: "none", opacity: 1, offset: 0.9 }, { transform: `translateX(${d * 18}%)`, opacity: 0 }], { duration: ms / Math.sqrt(S.fast), easing: "ease-out" }).onfinish = () => e.remove(); }
+export function plate(k, v, up, foe, bad) { const D = def(k), e = el("div", "call" + (up ? " up" : "") + (bad ? " bad" : "")); e.style.setProperty("--k", CHARM[k] ? FC[D.f] : MARK[k] ? MG[k][1] : CAST[k.slice(1)].col); if (D.r === 3) e.append(frame()); e.append(emblem(k), el("div", "", `<b>${D.n}${D.r === 3 ? rank(3, "s") : ""}</b>${bad ? fee(D, foe) : `<p>${facing(D.t, foe)}</p>`}`), el("em", "", facing(v, foe))); return e; }
+export function call(i, k, v, { up, bad, ms = 1900 } = {}) { const box = $(i ? ".calls.foe" : ".calls.me"); while (box.children.length > 2) box.firstChild.remove(); const e = plate(k, v, up, i, bad), d = i ? 1 : -1; box.append(e); e.animate([{ transform: `translateX(${d * 105}%)` }, { transform: `translateX(${d * -2}%)`, offset: 0.09 }, { transform: "none", offset: 0.13 }, { transform: "none", opacity: 1, offset: 0.9 }, { transform: `translateX(${d * 18}%)`, opacity: 0 }], { duration: ms / Math.sqrt(S.fast), easing: "ease-out" }).onfinish = () => e.remove(); }
 export function fire(i, c) { const o = $(`.of[data-c="${c}"]`, side[i]); if (!o) return; o.classList.remove("fire"); void o.offsetWidth; o.classList.add("fire"); }
 // 描く順番。動きがある間だけ毎コマ、待っている間は1秒に12回だけ起きる
 const lg = side.map((e) => $(".hero", e)), at = [0, 0]; let last = 0, raf = 0, nap = 0, busy = false, cost = 0;

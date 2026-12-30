@@ -1,7 +1,7 @@
 // 鬼札: スマホ2台で1対1のこいこい。勝負は全部ここで進み、相手の手札と山札の中身は送らない
-import { CHARM, MARK, deal, player } from "../public/oni-core.js";
+import { CHARM, deal, def, player, sees } from "../public/oni-core.js";
 import { brain } from "../public/oni-cpu.js";
-import { LIKE, charms, choose, marks } from "../public/oni-trip.js";
+import { LIKE, charms, choose, forged, marks, redo } from "../public/oni-trip.js";
 import { rng } from "./rng.js";
 export const LIFE = [40, 60, 90]; // 命。短い・ふつう・長い
 const LEADERS = Object.keys(LIKE), LEAD = 60, THINK = 90, GIFT = 90; // 待つ秒数。過ぎたら代わりに決めて進める
@@ -17,8 +17,8 @@ export class Oni {
   }
   // 席 i から見た台の上。自分がいつも先。相手の手札と山札は枚数だけ
   view(i) {
-    const { G } = this, me = G.p[i], foe = G.p[1 - i], f = (p) => ({ cap: [...p.cap], life: p.life, x: p.x, xa: p.xa, koi: p.koi, base: p.base, n: p.hand.length });
-    return { f: [...G.field], h: [...me.hand], d: G.deck.length, m: G.mult, c: G.carry || 0, p: [f(me), f(foe)], ...(me.ch.has("nozoki") && { o: [...foe.hand] }), ...(me.ch.has("senri") && G.deck.length && { top: G.deck[0] }) };
+    const { G } = this, me = G.p[i], foe = G.p[1 - i], f = (p) => ({ cap: [...p.cap], life: p.life, x: p.x, xa: p.xa, xk: p.xk, koi: p.koi, base: p.base, n: p.hand.length });
+    return { f: [...G.field], h: [...me.hand], d: G.deck.length, m: G.mult, c: G.carry || 0, p: [f(me), f(foe)], ...(me.ch.has("nozoki") && { o: [...foe.hand] }), ...(sees(G, i) && { top: G.deck[0] }), ...(foe.hand.includes(me.eye) && { e: me.eye }) };
   }
   // 相手のお守りは、効いて表になったものだけ。残りは枚数
   kit(i) { const L = [i, 1 - i].map((k) => this.G.p[k]), up = [...L[1].ch].filter((c) => this.seen[1 - i].has(c)); return { ch: [[...L[0].ch], up], hid: L[1].ch.size - up.length, mk: L.map((p) => ({ ...p.mk })), who: [this.who[i], this.who[1 - i]], max: this.max, n: this.deals }; }
@@ -41,14 +41,14 @@ export class Oni {
     if (q.ask === "pick") return q.h.includes(m.v) ? this.go(m.v) : undefined;
     this.go(!!m.v);
   }
-  meet() { if (this.who.every(Boolean)) { this.G.p.forEach((p, i) => (p.id = this.who[i])); this.both((i) => ({ t: "who", kit: this.kit(i) })); this.offer(-1); } }
-  // お守りを3つから1つ。負けた側は、札の札効果も3つから1つ。2組めは引き直し用
+  meet() { if (this.who.every(Boolean)) { this.G.p.forEach((p, i) => { p.id = this.who[i]; p.mk = forged(p.id, this.r); }); this.both((i) => ({ t: "who", kit: this.kit(i) })); this.offer(-1); } }
+  // お守りを3つから1つ。負けた側は札効果も3つから1つ。2組めからは引き直し用
   offer(win) {
-    this.ph = "gift"; this.due = this.t + GIFT; const s = Math.min(5, this.deals), three = (p) => { const T = { ch: [...p.ch], s, mk: p.mk }, a = charms(T, this.r); return [a, charms({ ...T, ch: [...T.ch, ...a] }, this.r)]; };
-    this.gift = this.G.p.map((p, i) => ({ ch: three(p), mk: win >= 0 && win !== i ? [marks({ s, mk: p.mk }, this.r), marks({ s, mk: p.mk }, this.r)] : null, got: null })); this.both((i) => this.given(i));
+    this.ph = "gift"; this.due = this.t + GIFT; const s = Math.min(5, this.deals), three = (p) => { const T = { ch: [...p.ch], s }, L = []; for (let n = 0; n <= redo(p.id); n++) { const a = charms(T, this.r); L.push(a); T.ch.push(...a); } return L; };
+    this.gift = this.G.p.map((p, i) => ({ ch: three(p), mk: win >= 0 && win !== i ? [0, 1].map(() => marks({ s, mk: p.mk }, this.r)) : null, got: null })); this.both((i) => this.given(i));
     this.seats.forEach((q, i) => q.cpu && this.pick(i)); this.settle();
   }
-  pick(i) { const g = this.gift[i], p = this.G.p[i]; g.got = [g.pre || choose([...p.ch], g.ch[0], this.r), g.mk && g.mk[0][Math.floor(this.r() * g.mk[0].length)]]; }
+  pick(i) { const g = this.gift[i], p = this.G.p[i]; const L = g.ch.length > 2 && g.ch[0].every((c) => CHARM[c].r === 1) ? g.ch[1] : g.ch[0]; g.got = [g.pre || choose([...p.ch], L, this.r), g.mk && g.mk[0][Math.floor(this.r() * g.mk[0].length)]]; }
   take(i, m) { const g = this.gift[i]; if (g.got || !g.ch.flat().includes(m.c)) return; const k = g.mk && Number.isInteger(m.m) && g.mk.flat()[m.m]; if (g.mk && !k) return void (g.pre = m.c); g.got = [m.c, k || null]; this.settle(); }
   settle() { if (!this.gift.every((g) => g.got)) return; const L = this.gift.map((g) => g.got); L.forEach(([c, k], i) => { const p = this.G.p[i]; p.ch.add(c); if (k) for (const q of k.C) p.mk[q] = k.k; }); this.gift = null; this.both((i) => ({ t: "got", c: L[i][0], kit: this.kit(i) })); this.start(); }
   start() { this.ph = "play"; this.deals++; this.g = deal(this.G, this.r); this.go(); }
@@ -58,7 +58,7 @@ export class Oni {
     while (!a.done) {
       const q = a.value;
       if (q.ask) { if (q.ask === "pick" && q.hand && q.h.includes(this.want)) { a = this.g.next(this.want); continue; } this.ask = q; this.n++; this.due = this.t + THINK; return this.both((i) => this.asked(i)); }
-      const T = this.tally[q.i], hit = q.t === "agari" ? q.d : q.t === "zap" ? q.n : 0; if (q.t === "koi") T.koi++; if (q.t === "agari") T.win++; if (T && hit > T.big) { T.big = hit; T.bn = q.w ? q.w.L.map((y) => y.n).slice(0, 2).join("・") : (CHARM[q.by] || MARK[q.by]).n; } this.show(q); a = this.g.next();
+      const T = this.tally[q.i], hit = q.t === "agari" ? q.d : q.t === "zap" ? q.n : 0; if (q.t === "koi") T.koi++; if (q.t === "agari") T.win++; if (T && hit > T.big) { T.big = hit; T.bn = q.w ? q.w.L.map((y) => y.n).slice(0, 2).join("・") : def(q.by).n; } this.show(q); a = this.g.next();
     }
     const o = this.G.over, dead = this.G.p.findIndex((p) => !p.life); if (dead >= 0) return this.end(1 - dead);
     if (o.win >= 0) this.G.turn = o.win; this.both((i) => ({ t: "end", win: o.win < 0 ? -1 : o.win === i ? 0 : 1, d: o.d, w: o.w })); if (o.win < 0) this.start(); else this.offer(o.win);

@@ -1,15 +1,15 @@
 // 相手の頭。見えている札だけで考える
-import { KIND, KASU, month, road, bits, grabs, reach, worth, deal, CUP, RAIN, ISC, RED, BLUE, shuffle } from "./oni-core.js";
+import { KIND, KASU, month, road, bits, grabs, reach, worth, deal, is, sees, CUP, RAIN, ISC, RED, BLUE, shuffle } from "./oni-core.js";
 // v から見て、j がそれぞれの札を取れそうな割合
 const A = new Float64Array(48);
 export const K = { hb: 0.86, hu: 0.5, fb: 0.8, un: 0.3, um: 0.42, end: 3.2, foe: 0.85, over: 1.2 };
 function odds(G, j, v) {
   const me = G.p[v], T = G.p[j].hand.length, tk = Math.min(1, T / 8), onF = Array(12).fill(0), inH = Array(12).fill(0), unk = Array(12).fill(4), where = new Int8Array(48); let U = 48;
   for (const p of G.p) for (const c of p.cap) { where[c] = 3; unk[c >> 2]--; U--; } for (const c of G.field) { where[c] = 1; onF[c >> 2]++; unk[c >> 2]--; U--; } for (const c of me.hand) { where[c] = 2; inH[c >> 2]++; unk[c >> 2]--; U--; } U = Math.max(1, U);
-  const see = j !== v && me.ch.has("nozoki") ? new Set(G.p[j].hand.map(month)) : null; // 覗き見
+  const see = j !== v && me.ch.has("nozoki") ? new Set(G.p[j].hand.map(month)) : null, eye = j !== v && G.p[j].hand.includes(me.eye) ? month(me.eye) : -1, un = K.un * (G.p[j].ch.has("ushi") ? 1.7 : 1), um = K.um * (G.p[j].ch.has("ushi") ? 1.5 : 1); // 覗き見、百目の1枚、丑の刻
   for (let c = 0; c < 48; c++) { const m = c >> 2, w = where[c]; if (w === 3) { A[c] = 0; continue; }
-    if (j === v) A[c] = w === 2 ? (onF[m] ? K.hb : unk[m] ? K.hu * tk + 0.12 : inH[m] > 1 ? 0.5 : 0) : w === 1 ? (inH[m] ? K.fb - (onF[m] === 2 ? 0.12 : 0) : 1 - (1 - unk[m] / U) ** T) * (T ? 1 : 0) : (inH[m] ? K.um : onF[m] ? K.un + 0.06 : K.un * 0.8) * tk;
-    else A[c] = w === 2 ? 0.1 * tk : w === 1 ? (see ? (see.has(m) ? 0.88 : 0.12) : (1 - (1 - unk[m] / U) ** (T * 1.6)) * 0.82) : (onF[m] ? K.un + 0.06 : inH[m] ? K.un * 0.6 : K.un) * tk; }
+    if (j === v) A[c] = w === 2 ? (onF[m] ? K.hb : unk[m] ? K.hu * tk + 0.12 : inH[m] > 1 ? 0.5 : 0) : w === 1 ? (inH[m] ? K.fb - (onF[m] === 2 ? 0.12 : 0) : 1 - (1 - unk[m] / U) ** T) * (T ? 1 : 0) : (inH[m] ? um : onF[m] ? un + 0.06 : un * 0.8) * tk;
+    else A[c] = w === 2 ? 0.1 * tk : w === 1 ? (see ? (see.has(m) ? 0.88 : 0.12) : eye === m ? 0.88 : (1 - (1 - unk[m] / U) ** (T * 1.6)) * 0.82) : (onF[m] ? un + 0.06 : inH[m] ? un * 0.6 : un) * tk; }
   return A;
 }
 const tail = (need, mu, va) => { if (need <= 0) return 1; const z = (need - 0.5 - mu) / Math.sqrt(va + 0.05); return 1 / (1 + Math.exp(1.7 * z)); };
@@ -20,7 +20,7 @@ export function pot(G, j, v) {
   for (const c of p.cap) { const m = p.mk[c]; if (m === "haku") s += 1.6; else if (m === "bai") s += 3; if (m === "rai" || m === "yakuso" || m === "yobi") s += 2; const b = bits(c, p); if (ch.has("kareki") && b & 1) s += 0.9; if (ch.has("kiba") && ISC.includes(c)) s += 2.6; if (ch.has("shuzumi") && b & 2) s += 1.1; if (ch.has("tsukai") && b & 4) s += 1.1; if (ch.has("goko") && b & 8) s += 1.6; }
   return s + K.end * (1 - none) + (sum > done ? K.over * sum : 0);
 }
-const look = (G, i, w, f) => { const p = G.p[i], h = p.hand, c = p.cap, F = G.field; f(); if (h !== p.hand && p.ch.has("senri") && G.deck.length) { const d = G.deck[0], A = grabs(G, d, i, false); if (A.length) { p.cap = [...p.cap, d, ...A[0]]; G.field = G.field.filter((q) => !A[0].includes(q)); } else G.field = [...G.field, d]; } const v = pot(G, i, i) - w * pot(G, 1 - i, i); p.hand = h; p.cap = c; G.field = F; return v; };
+const look = (G, i, w, f) => { const p = G.p[i], h = p.hand, c = p.cap, F = G.field; f(); if (h !== p.hand && sees(G, i)) { const d = G.deck[0], A = grabs(G, d, i, false); if (A.length) { p.cap = [...p.cap, d, ...A[0]]; G.field = G.field.filter((q) => !A[0].includes(q)); } else G.field = [...G.field, d]; } const v = pot(G, i, i) - w * pot(G, 1 - i, i); p.hand = h; p.cap = c; G.field = F; return v; };
 export function plays(G, i, w = K.foe) {
   const p = G.p[i], out = [];
   for (const c of p.hand) { const A = grabs(G, c, i, true), rest = p.hand.filter((q) => q !== c); if (!A.length) out.push({ c, f: null, v: look(G, i, w, () => { p.hand = rest; G.field = [...G.field, c]; }) }); else for (const L of A) out.push({ c, f: L[0], v: look(G, i, w, () => { p.hand = rest; p.cap = [...p.cap, c, ...L]; G.field = G.field.filter((q) => !L.includes(q)); }) }); }
@@ -32,7 +32,7 @@ const Q = (c) => (KIND[c] === 8 ? 9 : c === CUP ? 9 : KIND[c] === 4 ? (ISC.inclu
 export function ahead(G, i, r, N = 60) {
   const p = G.p[i], o = G.p[1 - i], hid = [...o.hand, ...G.deck], now = worth(G, i); let win = 0, lose = 0, get = 0, pay = 0;
   for (let k = 0; k < N; k++) {
-    const d = shuffle([...hid], r), H = { ...G, deck: d.slice(o.hand.length), field: [...G.field], mult: G.mult + 1, turn: 1 - i, p: [null, null] }; H.p[i] = { ...p, cap: [...p.cap], hand: [...p.hand], koi: 1, base: now.sum, x: p.x + (p.ch.has("abura") ? 2 : 0) }; H.p[1 - i] = { ...o, cap: [...o.cap], hand: d.slice(0, o.hand.length), x: o.x + (o.ch.has("sakasa") ? 2 : 0) };
+    const d = shuffle([...hid], r), H = { ...G, deck: d.slice(o.hand.length), field: [...G.field], mult: G.mult + 1, turn: 1 - i, p: [null, null] }; H.p[i] = { ...p, cap: [...p.cap], hand: [...p.hand], koi: 1, base: now.sum, x: p.x + (p.ch.has("abura") ? 2 : 0) }; H.p[1 - i] = { ...o, cap: [...o.cap], hand: d.slice(0, o.hand.length), x: o.x + (o.ch.has("sakasa") ? 3 : 0) };
     const res = quick(H, r); if (res.win === i) { win++; get += res.d; } else if (res.win === 1 - i) { lose++; pay += res.d; }
   }
   return { win: win / N, lose: lose / N, get: win ? get / win : 0, pay: lose ? pay / lose : 0, ev: (get - pay) / N, now: now.dmg };
@@ -40,7 +40,7 @@ export function ahead(G, i, r, N = 60) {
 function quick(H, r) {
   for (;;) { const i = H.turn, p = H.p[i]; if (!p.hand.length) return { win: -1 }; let b = -1, bc = 0, bf = null; for (const c of p.hand) { const h = H.field.filter((f) => month(f) === month(c)); let v, f = null; if (!h.length) v = -Q(c) * 0.3; else { f = h.reduce((a, q) => (Q(q) > Q(a) ? q : a)); v = Q(c) * 0.6 + Q(f) + 1; } v += r() * 1.5; if (b === -1 || v > b) { b = v; bc = c; bf = f; } }
     p.hand.splice(p.hand.indexOf(bc), 1); const put = (c, f) => { if (f == null) H.field.push(c); else { const h = H.field.filter((q) => month(q) === month(c)), L = h.length === 3 ? h : [f]; H.field = H.field.filter((q) => !L.includes(q)); p.cap.push(c, ...L); } }; put(bc, bf);
-    if (H.deck.length) { const d = H.deck.shift(), h = H.field.filter((f) => month(f) === month(d)); put(d, h.length ? h.reduce((a, q) => (Q(q) > Q(a) ? q : a)) : null); }
+    for (let n = p.ch.has("ushi") ? 2 : 1; n-- > 0 && H.deck.length; ) { const d = H.deck.shift(), h = H.field.filter((f) => month(f) === month(d)); put(d, h.length ? h.reduce((a, q) => (Q(q) > Q(a) ? q : a)) : null); }
     const w = worth(H, i); if (w.sum > p.base) return { win: i, d: w.dmg }; H.turn = 1 - i; }
 }
 // skill 0〜1: 低いほど、うっかりする

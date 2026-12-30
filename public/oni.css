@@ -107,6 +107,12 @@ h2{font-size:30px;text-shadow:3px 3px 0 var(--red)}h3{font-size:19px}
 .pick>div:not(.cs){flex:1;min-width:0}.rk{float:right;margin:-3px 0 0 8px;font:400 33px/1.05 Fude,Goth;color:#a8988c}.rk.r2{color:#6fb0ff}.rk.r3{font-size:42px;color:transparent;background:linear-gradient(100deg,#ff7d92,#ffc64d,#fff27a,#7dffa3,#7dcbff,#d3b0ff);-webkit-background-clip:text;background-clip:text}.pick.on .rk{color:#fff}.pick.on .rk.r3{color:transparent;background-image:linear-gradient(#fff,#ffe27a)}
 .rk.s{float:none;margin:0 0 0 8px;font-size:.92em}.zoom .rk.s{margin:0;font-size:26px}
 .fr{position:absolute;inset:-3px;z-index:-2;background:linear-gradient(100deg,#ff4d6d,#ffb31a,#fff27a,#5fe08a,#4db8ff,#b98aff,#ff4d6d);background-size:200% 100%;box-shadow:0 0 20px rgba(255,200,90,.7);animation:rb 2.2s linear infinite}.fr.still{animation:none}@keyframes rb{to{background-position:-200% 0}}.call .fr{inset:-2px 0 -2px -2px}
+/* 代償とリーダーの持ち味 */
+.cost{color:#ff9aa6!important}.cost i{font:700 .82em/1 Goth;background:#7a1022;color:#fff;padding:2px 6px;margin-right:7px}.pick.on .cost{color:#fff!important}.pick.on .cost i{background:#0b0507}.call.bad em{color:#ff8a9a}
+.of.led{background:none;clip-path:none;overflow:hidden}.of.led::after{display:none}.of.led canvas{width:100%!important;height:100%!important;object-fit:cover}
+.trait{text-align:center;font-size:16px;background:rgba(255,255,255,.09);padding:8px 12px}.trait b{font:400 19px/1.2 Fude,Goth;color:var(--gold);margin-right:10px}
+@media (max-height:620px){.trait{font-size:14px;padding:5px 9px}.trait b{font-size:17px}.ov.front .pan{gap:6px;padding-bottom:6px}.ov.front .btn{min-height:44px!important}}
+.gate .tr2{font-size:min(14px,3.6vw);background:rgba(11,5,7,.8);padding:5px 9px;align-self:flex-start}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px}.nt{font-size:14px;margin-top:-6px}
 .mine{display:flex;flex-wrap:wrap;gap:5px;min-height:38px;align-items:center;font-size:14px}.mine .of{--u:1.2px}
 .sec{margin-top:8px;color:var(--gold)}.sec small{font:700 14px/1 Goth;color:#e8c9a8}.ln{display:flex;gap:14px;align-items:center;padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.14)}.ln .of{--u:1.5px}.ln b{font:400 20px/1.2 Fude,Goth}.ln p{font-size:15px;line-height:1.4}
