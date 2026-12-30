@@ -1,10 +1,16 @@
 // ロビーに並ぶ、ゲームの絵。1回だけ描いて使い回す
 import { chibi } from "./chibi.js";
 import { INK, GOLD, halftone, star } from "./punk.js";
+import { face } from "./oni-cards.js";
 const memo = new Map();
 const back = (g, w, h, a, b, k) => { g.fillStyle = a; g.fillRect(0, 0, w, h); g.fillStyle = b; g.beginPath(); g.moveTo(w * (k + 0.12), 0); g.lineTo(w, 0); g.lineTo(w, h); g.lineTo(w * (k - 0.12), h); g.fill(); g.globalAlpha = 0.5; g.drawImage(halftone("rgba(11,5,7,.55)", 12), 0, 0, 260, 260, 0, 0, w, w); g.globalAlpha = 1; };
 const fig = (g, id, x, y, s, f, col, flash = 0) => { const an = {}, t = document.createElement("canvas").getContext("2d"), q = { x: 0, y: 0, f, col, flash }; for (let i = 0; i < 12; i++) chibi(t, id, q, an, 2 + i / 30, 0.033); g.save(); g.translate(x, y); g.scale(s, s); chibi(g, id, q, an, 2.4, 0.016); g.restore(); };
 const ART = {
+  // 光札の扇と赤鬼
+  oni(g, w, h) {
+    back(g, w, h, "#16402f", "#c30d26", 0.46); [44, 40, 28, 8, 0].forEach((c, i) => { const s = h * 0.0052; g.save(); g.translate(w * 0.3, h * 1.12); g.rotate((i - 2) * 0.29 + 0.05); g.translate(0, -h * 0.66); g.scale(s, s); g.fillStyle = INK; g.fillRect(-54, -84, 108, 168); g.drawImage(face(c, 200), -50, -80, 100, 160); g.restore(); });
+    fig(g, "oni", w * 0.8, h * 0.56, h * 0.31, 2.8, "#ff2e4a");
+  },
   // 撃ち合う2人。狐火が飛び、鬼の手前ではじける
   tama(g, w, h) {
     back(g, w, h, "#17406a", "#7a1022", 0.52); g.save(); g.translate(w * 0.52, h * 0.4); g.rotate(-0.1); g.fillStyle = INK; g.fillRect(-w * 0.34, -8, w * 0.5, 16); g.fillStyle = GOLD; g.fillRect(-w * 0.32, -4.5, w * 0.48, 9); g.fillStyle = "#fff"; g.fillRect(-w * 0.2, -2, w * 0.36, 4); g.restore();

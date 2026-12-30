@@ -14,15 +14,15 @@ const route = (F, a, b) => {
 const stretch = (F, f, T, o = {}) => { const L = route(F, f, T); if (!L || len(L) > (o.q ?? f.s.reach)) return; f.aim = Math.atan2(L[1][1] - f.y, L[1][0] - f.x); (f.z.N ||= []).push({ L, u: 0.3, st: 1, i: T.i ?? -1, m: T.k ? T.id : 0, t: 0, b: 1 + f.s.kami, w: 0, d: f.s.dmg, ...o }); return 1; };
 const flame = (F, f, x, y, a, d, r) => F.shoot(f, x, y, a, 1, { ev: 13, kind: 1, kid: 1, mute: 1, hm: 0, el: 1, d, r, v: 5.5 + F.r() * 2, life: 0.42, bo: 0 });
 export const kubi = {
-  cls: { name: "ろくろ首", role: "首", bars: [4, 3, 4], text: "首がのびて、壁の裏まで噛む", act: "飛頭", note: "首だけ飛ぶ。指の向きへ曲がる", hp: 114, spd: 4.6, rest: 2.9, want: 3.9, dash: [0.6, 11, 1, 5.5], ult: ["うねり首", "巨大な首が場を泳ぎ回る"] },
+  cls: { name: "ろくろ首", role: "首", bars: [4, 3, 4], text: "壁の裏まで首をのばして噛む", act: "飛頭", note: "首だけ飛ぶ。指の向きへ曲がる", hp: 114, spd: 4.6, rest: 2.9, want: 3.9, dash: [0.6, 11, 1, 5.5], ult: ["うねり首", "巨大な首が場を泳ぎ回る"] },
   cards: { nobi: ["首が遠くまでのびる", 3], futak: ["首が2本になる", 2], kami: ["続けてもう一度噛む", 2], karami: ["首が敵にからみつく", 1], taguri: ["噛んで引き寄せる", 2], fure: ["のびた首に触れても傷", 2], nagat: ["飛頭が長く飛ぶ", 2] },
   combo: {
     nanakubi: { need: ["futak", "kami"], name: "三つ首", text: "首がもう1本増える" }, kubiwa: { need: ["fure", "dai"], name: "首の鞭", text: "帰りの首でも噛む" }, kubinage: { need: ["karami", "taguri"], name: "首がらみ", text: "引き寄せた敵がしばらく動けない" },
     nukekubi: { need: ["nagat", "tame"], name: "抜け首", text: "飛頭で噛むたび回復" }, hibuki: { need: ["nobi", "wa"], name: "行灯なめ", text: "噛んだ所が燃える" },
   },
   evo: {
-    nanakubi: ["七つ首", "短い首が勝手に噛みつく", "首が2倍", "七つの首が、次々に噛みつく"], kubiwa: ["首車", "首が大きく円をえがいて回る", "首が2本", "首をぶん回す。敵の所までのびる"], kubinage: ["首投げ", "噛んだ敵を投げ飛ばす", "投げた爆発が2倍", "敵に巻きつき、反対側へぶん投げる"],
-    nukekubi: ["飛び首", "飛んだ跡に小さな首が残って噛む", "飛頭が2倍早くたまる", "飛頭の連発。噛むたびもう1回"], hibuki: ["火吹き首", "首の先から炎", "炎が2倍の広さ", "首がのびた先で、炎を吹きつける"],
+    nanakubi: ["七つ首", "短い首が勝手に噛みつく", "首が2倍", "七つの首で次々に噛みつく"], kubiwa: ["首車", "首が大きく円をえがいて回る", "首が2本", "首をぶん回す。敵の所までのびる"], kubinage: ["首投げ", "噛んだ敵を投げ飛ばす", "投げた爆発が2倍", "敵に巻きついて反対側へぶん投げる"],
+    nukekubi: ["飛び首", "飛んだ跡に小さな首が残って噛む", "飛頭が2倍早くたまる", "飛頭の連発。噛むたびもう1回"], hibuki: ["火吹き首", "首の先から炎", "炎が2倍の広さ", "のびた首の先から炎を吹きつける"],
   },
   set: (n, fast, dai) => ({ cd: 0.98 * fast, dmg: 9.2 * 1.18 ** dai, size: 0.3 * 1.22 ** dai, reach: 5.6 + 1.25 * n("nobi"), heads: 1 + n("futak") + (n("futak") && n("kami") ? 1 : 0), kami: n("kami"), karami: n("karami"), taguri: n("taguri"), fure: n("fure"), dlen: 1 + 0.32 * n("nagat"), wild: 1 }),
   init: () => ({ N: [] }),

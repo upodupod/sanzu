@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0507">
-<meta name="description" content="撃ち合って、育てて、奪い合う。1人でも4人でも、スマホで戦うゲーム。">
+<meta name="description" content="撃ち合い、花札、奪い合い。スマホで戦う和風パンクな対戦ゲーム。1人でも遊べる。">
 <meta property="og:title" content="三途">
-<meta property="og:description" content="撃ち合って、育てて、奪い合う。1人でも4人でも、スマホで戦うゲーム。">
+<meta property="og:description" content="撃ち合い、花札、奪い合い。スマホで戦う和風パンクな対戦ゲーム。1人でも遊べる。">
 <title>三途</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0507'/%3E%3Cpath d='M9 8q6 8 0 12q-6-4 0-12' fill='%2328c8ff'/%3E%3Cpath d='M23 8q6 8 0 12q-6-4 0-12' fill='%23ff2e2e'/%3E%3Cpath d='M16 14q6 8 0 12q-6-4 0-12' fill='%23ffd21f'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/fude.woff2" as="font" type="font/woff2" crossorigin>
@@ -31,13 +31,14 @@
   <header class="code"><div><span>あいことば</span><strong id="roomCode"></strong></div><button id="invite" type="button">仲間を呼ぶ</button></header>
   <ul id="seats"></ul>
   <div id="games" role="radiogroup" aria-label="ゲーム"></div>
-  <div id="opts" hidden>
+  <div id="opts">
     <div id="goal"><span>先に</span><button id="less" type="button" aria-label="点数を減らす"></button><b id="goalN" aria-live="polite"></b><button id="more" type="button" aria-label="点数を増やす"></button>取れば勝ち</div>
     <div class="pair"><div class="seg" id="team" role="radiogroup" aria-label="戦い方"></div><div class="seg" id="rise" role="radiogroup" aria-label="復活" hidden></div></div>
+    <div class="seg" id="len" role="radiogroup" aria-label="長さ" hidden></div>
     <div class="seg" id="stage" role="radiogroup" aria-label="場所"></div>
     <div class="pair"><div class="seg" id="size" role="radiogroup" aria-label="広さ"></div><div class="seg" id="wit" role="radiogroup" aria-label="CPUの強さ"></div></div>
   </div>
-  <footer><button class="main" id="start" type="button"></button><div class="row"><button class="sub" id="howTo" type="button">遊び方</button><button class="sub mute" type="button"></button><button class="sub" id="leave" type="button">部屋を出る</button></div></footer>
+  <footer><button class="main" id="start" type="button"></button><button class="main" id="solo" type="button" hidden></button><div class="row"><button class="sub" id="howTo" type="button">遊び方</button><button class="sub mute" type="button"></button><button class="sub" id="leave" type="button">部屋を出る</button></div></footer>
 </main>
 
 <main id="play" hidden>
@@ -45,6 +46,8 @@
   <div id="pads"><button id="yell" type="button" hidden>挑発</button><button id="ougi" type="button" hidden>奥義</button><button id="bomb" type="button"></button></div>
   <div id="stick" hidden><i></i></div>
 </main>
+
+<main id="oni" hidden></main>
 
 <section id="result" class="sheet" hidden>
   <h2 id="won"></h2><div id="gain" hidden></div><div id="deed" hidden></div><ol id="places"></ol><div id="vs"></div>

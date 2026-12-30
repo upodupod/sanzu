@@ -10,14 +10,14 @@ const jet = (F, f, a, w, d, o = {}) => { const s = f.s, [x, y] = end(F, f.x, f.y
 const spray = (F, f, n, d, a0 = 0, o = {}) => { for (let k = 0; k < n; k++) F.shoot(f, f.x, f.y, a0 + (k / n) * TAU, 1, { ev: 19, kid: 1, bo: 0, r: 0.2, v: 7.5, life: 0.75, d, ...o }); };
 const whirl = (F, f, x, y, r, t, d) => { F.pools.push({ x, y, r, t, by: f.i, kind: 4, d }); F.say("splash", x, y, r * 0.7, f.i); };
 export const kapa = {
-  cls: { name: "河童", role: "水鉄砲", bars: [5, 4, 3], text: "止まってためて、太い水流", act: "潜水", note: "水にもぐって水たまりから出る", hp: 118, spd: 4.6, rest: 2.6, want: 4.8, dash: [0.36, 0, 1], ult: ["大津波", "画面の端から大波が押し寄せる"] },
+  cls: { name: "河童", role: "水鉄砲", bars: [5, 4, 3], text: "止まってためて太い水流", act: "潜水", note: "水にもぐって水たまりから出る", hp: 118, spd: 4.6, rest: 2.6, want: 4.8, dash: [0.36, 0, 1], ult: ["大津波", "画面の端から大波が押し寄せる"] },
   cards: { futoi: ["水流が太い", 2], hayat: ["ためが速い", 3], kabe: ["水流が壁を抜ける", 1], eda: ["水流が枝分かれ", 2], uruo: ["水たまりで回復", 1], shibu: ["潜水から出て水をまく", 2], oshi: ["水が強く押し流す", 2] },
   combo: {
     bakufu: { need: ["futoi", "kabe"], name: "鉄砲水", text: "水流が2回続けて出る" }, tsurara: { need: ["hayat", "koori"], name: "つらら", text: "歩きながら撃つ水が氷に" }, uzu: { need: ["eda", "uruo"], name: "渦潮", text: "水流の先に渦が巻く" },
     nagare: { need: ["shibu", "tame"], name: "川流れ", text: "出た所から水柱が走る" }, sumo: { need: ["oshi", "niku"], name: "張り手", text: "近くの敵を突き飛ばす" },
   },
   evo: {
-    bakufu: ["大瀑布", "ためるたび全方向へ水流", "水流が2倍の太さ", "止まっている間、巨大な滝を放つ"], tsurara: ["氷柱嵐", "氷の槍がまわりへ飛び続ける", "氷の槍が2倍", "攻撃が、敵を貫く氷の槍の連射に"], uzu: ["大渦", "敵を吸いこむ渦が湧き続ける", "渦が巨大化", "攻撃が、敵を吸いこむ大渦に"],
+    bakufu: ["大瀑布", "ためるたび全方向へ水流", "水流が2倍の太さ", "止まっている間ずっと巨大な滝"], tsurara: ["氷柱嵐", "氷の槍がまわりへ飛び続ける", "氷の槍が2倍", "敵を貫く氷の槍を連射"], uzu: ["大渦", "敵を吸いこむ渦が湧き続ける", "渦が巨大化", "敵を吸いこむ大渦を放つ"],
     nagare: ["河童の川流れ", "潜水のたび巨大な水柱", "潜水が2倍早くたまる", "潜水の連発。出た所に水柱"], sumo: ["河童大相撲", "近づく敵を突き飛ばす", "壁に当てた傷が2倍", "張り手の連打。壁に叩きつけて特大"],
   },
   set: (n, fast, dai) => ({ cd: 0.56 * fast, dmg: 29 * 1.17 ** dai, size: 0.2 * 1.24 ** dai * (1 + 0.32 * n("futoi")), chg: 1.05 * fast * 0.78 ** n("hayat"), kabe: n("kabe"), eda: n("eda"), uruo: n("uruo"), shibu: n("shibu"), oshi: n("oshi"), futoi: n("futoi"), wild: n("kabe"), v: 8.5 }),

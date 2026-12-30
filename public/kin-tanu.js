@@ -6,15 +6,15 @@ const body = (F, f, o = {}) => { const a = F.r() * TAU, [x, y] = F.open(f.x + Ma
 const slide = (F, m, x, y, v, dt) => { const d = Math.hypot(x - m.x, y - m.y), l = Math.min(1, (v * dt) / (d || 1)), ox = m.x, oy = m.y; [m.x, m.y] = F.open(m.x + (x - m.x) * l, m.y + (y - m.y) * l); m.vx = (m.x - ox) / dt; m.vy = (m.y - oy) / dt; };
 const volley = (F, f, q, T, d, k = 1, o = {}) => { const l = (far(T, q) / f.s.v) * F.r() * 0.95, a = Math.atan2(T.y + T.vy * l - q.y, T.x + T.vx * l - q.x); for (const w of fan(f.s.shots, 0.2)) F.shoot(f, q.x, q.y, a + w, k, { ...LEAF, h: f.s.oi, d: d ?? f.s.dmg * k, r: f.s.size, ...(f.s.thaze ? { on: "tanu" } : 0), ...o }); return a; };
 export const tanu = {
-  cls: { name: "隠神", role: "木の葉", bars: [4, 3, 3], text: "偽物といっしょに撃つ", act: "入替", note: "偽物と入れ替わり、元の場所を爆破", hp: 114, spd: 4.5, rest: 2.8, want: 3.9, ult: ["八百八狸", "偽物8人が走って自爆"] },
+  cls: { name: "隠神", role: "木の葉", bars: [4, 3, 3], text: "偽物といっしょに撃つ", act: "入替", note: "偽物と入れ替わって元の場所を爆破", hp: 114, spd: 4.5, rest: 2.8, want: 3.9, ult: ["八百八狸", "偽物8人が走って自爆"] },
   cards: { bun: ["偽物が増える", 3], sen: ["葉っぱが増える", 3], modo2: ["偽物がすぐ戻る", 2], baku: ["倒れた偽物が爆発", 2], kab: ["偽物が弾をかばう", 1], kie: ["入替の爆発が大きい", 2], oiha: ["葉っぱが追いかける", 2] },
   combo: {
     jibaku: { need: ["bun", "baku"], name: "道連れ狸", text: "偽物の爆発が大きい" }, arashi2: { need: ["sen", "haya"], name: "木枯れ", text: "4回ごとに全方向へ葉っぱ" }, shinshutsu: { need: ["kie", "tame"], name: "雲隠れ", text: "入替の爆発から葉っぱが散る" },
     nyudo: { need: ["kab", "modo2"], name: "仁王狸", text: "偽物が3倍しぶとい" }, haze: { need: ["oiha", "dai"], name: "化け葉", text: "刺さった葉っぱが爆ぜる" },
   },
   evo: {
-    jibaku: ["自爆隊", "自爆する偽物が走り続ける", "爆発が2倍の広さ", "偽物が全員、敵を追う自爆役に"], arashi2: ["木の葉嵐", "葉っぱの渦が広がり続ける", "渦が2倍", "全員で葉っぱの渦をまき散らす"], shinshutsu: ["神出鬼没", "入替で偽物が全員爆発", "入替が2倍早くたまる", "入替の連発。消えた所が次々と爆発"],
-    nyudo: ["大入道", "巨大な手が敵をつぶす", "手が2倍の大きさ", "偽物が合体。巨大な狸が前に立つ"], haze: ["葉隠れの術", "葉っぱが刺さるほど大爆発", "爆発が2倍の広さ", "葉っぱを刺しためて、一気に爆破"],
+    jibaku: ["自爆隊", "自爆する偽物が走り続ける", "爆発が2倍の広さ", "偽物全員で敵を追って自爆"], arashi2: ["木の葉嵐", "葉っぱの渦が広がり続ける", "渦が2倍", "全員で葉っぱの渦をまき散らす"], shinshutsu: ["神出鬼没", "入替で偽物が全員爆発", "入替が2倍早くたまる", "入替の連発。消えた所が次々と爆発"],
+    nyudo: ["大入道", "巨大な手が敵をつぶす", "手が2倍の大きさ", "偽物が合体。巨大な狸が前に立つ"], haze: ["葉隠れの術", "葉っぱが刺さるほど大爆発", "爆発が2倍の広さ", "葉っぱを刺しためて一気に爆破"],
   },
   set: (n, fast, dai) => ({ shots: 1 + n("sen"), cd: 0.86 * fast, dmg: 19 * 1.24 ** dai * 0.84 ** n("sen"), size: 0.2 * 1.32 ** dai, v: 8, oi: n("oiha") ? 0.5 + 0.7 * n("oiha") : 0, dolls: 1 + n("bun"), back2: 5.2 * 0.6 ** n("modo2"), baku: n("baku"), kab: n("kab") * (n("modo2") ? 2 : 1), kie: n("kie"), wild: n("oiha") > 1 }),
   init: () => ({ b: 0, m: 0 }),

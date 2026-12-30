@@ -12,5 +12,5 @@ test("画面のファイル: 取りこむ名前が、相手のファイルに必
 });
 
 test("画面のファイル: 指2本で拡大する書き方が残っていない", () => {
-  const css = readFileSync(new URL("style.css", DIR), "utf8"), app = read("app.js"); assert.ok(!/touch-action:(manipulation|auto)/.test(css)); assert.match(css, /html,body\{touch-action:pan-x pan-y/); for (const t of ["gesturestart", "touchmove"]) assert.ok(app.includes(`"${t}"`), t);
+  const css = ["style.css", "oni.css"].map((f) => readFileSync(new URL(f, DIR), "utf8")).join("\n"), app = read("app.js"); assert.ok(!/touch-action:(manipulation|auto)/.test(css)); assert.match(css, /html,body\{touch-action:pan-x pan-y/); for (const t of ["gesturestart", "touchmove"]) assert.ok(app.includes(`"${t}"`), t);
 });

@@ -1,0 +1,119 @@
+// 鬼札の台: 札の置き場、動き、火花、2人のリーダー、お守りの発動表示
+// 画面はロビーと混ざらないよう、#oni の中の別の囲い(shadow root)に作る。見た目は oni.css
+import { MARK, bits, facing, wt, CHARM } from "./oni-core.js";
+import { face } from "./oni-cards.js";
+import { Fighter, tempo } from "./leaders.js";
+import { CAST } from "./cast.js";
+import { skin } from "./skin.js";
+import { INK, RED, GOLD, brush, halftone, waves, blot, seeded } from "./punk.js";
+export const host = document.getElementById("oni"), root = host.attachShadow({ mode: "open" });
+root.innerHTML = `<link rel="stylesheet" href="oni.css"><div id="app"><canvas id="bg"></canvas><div id="game" hidden>
+<section class="side foe"><canvas class="hero"></canvas><button class="tap" aria-label="相手に話しかける"></button><button class="ofuda" aria-label="相手のお守り"></button><button class="lab" aria-label="役の一覧"></button><div class="plate"><b class="nm"></b><div class="life"><b>0</b><i></i></div></div><div class="now"></div><div class="warn"></div></section>
+<section class="side me"><canvas class="hero"></canvas><button class="tap" aria-label="ひとこと言う"></button><button class="ofuda" aria-label="自分のお守り"></button><button class="lab" aria-label="役の一覧"></button><div class="plate"><div class="life"><b>0</b><i></i></div><b class="nm"></b></div><div class="now"></div></section>
+<button id="near" aria-label="役の一覧を開く"></button><div id="cards"></div><div id="tip" role="status"></div><div class="calls foe"></div><div class="calls me"></div>
+<button id="bList">役</button><button id="bMenu">設定</button></div><canvas id="fx"></canvas><div id="pops"></div><div id="over"></div></div>`;
+export const styled = new Promise((ok) => { const l = root.querySelector("link"); l.onload = l.onerror = ok; setTimeout(ok, 4000); });
+export const $ = (q, p = root) => p.querySelector(q), el = (tag, cls = "", html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
+export const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+export const S = { fast: 1, G: null, on: false }; // fast: 早送り、on: いま画面に出ているか
+const naps = new Set(); export const wait = (ms) => new Promise((ok) => { const q = { ok, id: setTimeout(() => { naps.delete(q); ok(); }, ms / S.fast) }; naps.add(q); });
+// 待っているものを全部すぐ終わらせる。途中でやめる時に使う
+export const hurry = () => { for (const q of naps) { clearTimeout(q.id); q.ok(); } naps.clear(); bits_.forEach((b) => b.ok?.()); bits_ = []; pops.textContent = ""; side.forEach((e) => $(".bub", e)?.remove()); root.querySelectorAll(".calls").forEach((e) => (e.textContent = "")); };
+export const FC = { カス: "#c8b9a0", 短冊: "#ff6a4a", タネ: "#b98a4a", 光: "#ffd21f", 酒: "#ff9db8", こい: "#ff3b52", 月: "#b9c7ff", 読み: "#8fe0c0", 守り: "#8fc4ff", 罠: "#c9a0ff" }, RC = ["", "#6d5a50", "#2f7bff", "#ffb31a"];
+export const GL = { chiri: "塵", fuki: "溜", kareki: "針", gomi: "山", tanza: "売", kusa: "草", shuzumi: "朱", obi: "帯", kemono: "道", kiba: "牙", tsukai: "獣", bake: "化", chochin: "灯", kasa: "傘", goko: "輝", iwato: "戸", sakana: "肴", hashigo: "梯", joren: "常", shuten: "呑", abura: "油", tsuna: "綱", sakasa: "逆", mie: "見", shiki: "季", nekoso: "根", mangetsu: "満", senri: "眼", nozoki: "覗", futokoro: "刀", oni: "鬼", yaku: "厄", kachi: "祝", shunen: "執", dokuhai: "毒", shichu: "糸", ana: "穴", migawari: "代", kagami: "鏡" };
+export const MG = { haku: ["箔", "#e0a000"], nijo: ["重", "#ff6a1a"], rai: ["雷", "#7a3df0"], yakuso: ["薬", "#18a05a"], musubi: ["結", "#ff5a3c"], kage: ["獣", "#8a4b2a"], yobi: ["呼", "#1c8fd6"], bai: ["倍", "#e3142e"], hikari: ["光", "#ff4fd0"] };
+export const ofu = (c, tag = "button") => { const e = el(tag, "of", GL[c]); e.style.setProperty("--f", FC[CHARM[c].f]); e.style.setProperty("--r", RC[CHARM[c].r]); e.dataset.c = c; if (tag === "button") e.setAttribute("aria-label", CHARM[c].n + " " + CHARM[c].t); return e; };
+export const seal = (k) => { const e = el("span", "of mark", MG[k][0]); e.style.setProperty("--f", MG[k][1]); return e; }; // 細工の印
+const Q = $("#cards"), game = $("#game"), side = [$(".side.me"), $(".side.foe")];
+export const L = {}; let K = [], dpr = 1, rough = false;
+export function mini(c, cls = "") { const e = el("span", "mini " + cls), v = face(c, Math.round(Math.min(3, dpr) * 26)), k = el("canvas"); k.width = v.width; k.height = v.height; k.getContext("2d").drawImage(v, 0, 0); e.append(k); return e; }
+export function big(c, w, mk) { const e = el("div", "k" + (mk ? " mk" : "")), i = el("div", "in"), v = face(c, Math.round(w * dpr)), k = el("canvas"); k.width = v.width; k.height = v.height; k.getContext("2d").drawImage(v, 0, 0); e.style.cssText = `position:relative;width:${w}px;height:${w * 1.6}px`; i.append(k); if (mk) { e.style.setProperty("--mc", MG[mk][1]); i.append(el("span", "st", MG[mk][0])); } e.append(i); return e; }
+
+export function size() {
+  const iw = innerWidth, ih = innerHeight; dpr = Math.min(3, devicePixelRatio || 1); const W = Math.min(iw, ih * 0.64, 560), u = Math.min(W / 360, ih / 634); Object.assign(L, { W, H: ih, u, ox: (iw - W) / 2 }); host.style.setProperty("--u", u + "px"); game.style.width = W + "px";
+  const sp = Math.max(0, ih - 634 * u), g = sp / 6; L.bw = 56 * u; L.bh = L.bw * 1.6; L.foe = { y: 0, h: 130 * u + g }; L.me = { h: 122 * u + g }; L.hy = ih - 6 * u - L.bh / 2 - Math.min(12 * u, g * 0.4); L.me.y = L.hy - L.bh / 2 - 30 * u - L.me.h - g * 0.3; L.ny = L.me.y - 42 * u; L.fy0 = L.foe.h + 6 * u; L.fy1 = L.ny - 4 * u;
+  const fh = Math.min((L.fy1 - L.fy0 - 7 * u) / 2, 96 * u), fw = Math.min(fh / 1.6, (W - 12 * u - 25 * u) / 6); L.fw = fw; L.fh = fw * 1.6; L.fs = fw / L.bw;
+  for (const c of [$("#bg"), $("#fx")]) { c.width = iw * Math.min(2, dpr); c.height = ih * Math.min(2, dpr); } bg();
+  const pw = [150 * u, 156 * u]; side.forEach((e, i) => { const q = i ? L.foe : L.me, hr = $(".hero", e), t = $(".tap", e); e.style.top = q.y + "px"; e.style.height = q.h + "px"; const w = pw[i], h = q.h + (i ? 0 : 26 * u), x = i ? W - w : 0; hr.style.cssText = `left:${x}px;top:${i ? 0 : -26 * u}px;width:${w}px;height:${h}px`; const z = Math.min(rough ? 1.2 : 2, dpr); hr.width = w * z; hr.height = h * z; hr.z = z; t.style.cssText = `left:${i ? x + 10 * u : 0}px;top:0;width:${w - 10 * u}px;height:${q.h}px`; const pl = $(".plate", e); pl.style.cssText = i ? `right:${5 * u}px;bottom:${2 * u}px` : `left:${5 * u}px;bottom:${2 * u}px`; });
+  // 取った札の置き場。[左, 上, 幅, 高さ]
+  const gx = (i) => (i ? 5 * u : 150 * u), gw = W - 155 * u, rh = 37 * u; L.g = [0, 1].map((i) => { const y = i ? L.foe.y + 42 * u + (L.foe.h - 130 * u) * 0.7 : L.me.y + 40 * u + (L.me.h - 122 * u) * 0.7, x = gx(i); return { 8: [x, y, gw * 0.4, rh], 4: [x + gw * 0.42, y, gw * 0.58, rh], 2: [x, y + rh + 3 * u, gw * 0.5, rh], 1: [x + gw * 0.52, y + rh + 3 * u, gw * 0.48, rh] }; });
+  L.hh = { x: 12 * u, y: 21 * u }; L.of = [{ x: 150 * u, y: L.g[0][8][1] - 35 * u - L.me.y, w: W - 98 * u - 150 * u }, { x: 131 * u, y: 5 * u, w: W - 131 * u - 128 * u }]; side.forEach((e, i) => ($(".ofuda", e).style.cssText = `left:${L.of[i].x}px;top:${L.of[i].y}px;width:${L.of[i].w}px;height:${32 * u}px`));
+  $(".now", side[1]).style.cssText = `right:${64 * u}px;bottom:${-9 * u}px`; $(".now", side[0]).style.cssText = `left:${62 * u}px;bottom:${4 * u}px`; $(".warn", side[1]).style.cssText = `left:${5 * u}px;bottom:${-12 * u}px`;
+  $("#near").style.cssText = `left:${5 * u}px;right:${5 * u}px;top:${L.ny}px;height:${38 * u}px`; $("#tip").style.cssText = `left:${5 * u}px;right:${5 * u}px;top:${L.ny}px;height:${38 * u}px`; $(".calls.foe").style.cssText = `left:0;right:0;top:${L.foe.h + 12 * u}px`; $(".calls.me").style.cssText = `left:0;right:0;bottom:${ih - L.ny + 5 * u}px`; $("#bList").style.cssText = `right:${4 * u}px;top:${L.g[0][8][1] - 42 * u}px`; $("#bMenu").style.cssText = `right:${50 * u}px;top:${L.g[0][8][1] - 42 * u}px`;
+  for (const k of K) if (k) dress(k); if (S.G) { labels(); place(S.G, true); }
+}
+function bg() {
+  const c = $("#bg"), g = c.getContext("2d"), z = c.width / innerWidth, W = innerWidth, H = innerHeight; g.setTransform(z, 0, 0, z, 0, 0); g.fillStyle = "#1a070d"; g.fillRect(0, 0, W, H); g.drawImage(waves("rgba(255,255,255,.035)"), 0, 0, 480, 480); for (let x = 0; x < W; x += 480) for (let y = 0; y < H; y += 480) g.drawImage(waves("rgba(255,255,255,.035)"), x, y, 480, 480);
+  const cut = (y, tilt, col, up) => { g.fillStyle = col; g.beginPath(); g.moveTo(-10, y + tilt); g.lineTo(W + 10, y - tilt); g.lineTo(W + 10, up ? -10 : H + 10); g.lineTo(-10, up ? -10 : H + 10); g.fill(); };
+  cut(L.foe.h - 6 * L.u, 9 * L.u, INK, true); cut(L.foe.h - 14 * L.u, 9 * L.u, S.fc || "#a80f26", true); g.save(); g.beginPath(); g.moveTo(-10, L.foe.h - 6 * L.u); g.lineTo(W + 10, L.foe.h - 24 * L.u); g.lineTo(W + 10, -10); g.lineTo(-10, -10); g.clip(); g.globalAlpha = 0.5; g.drawImage(halftone("#000", 12), 0, -60, Math.max(W, 480), L.foe.h + 60); g.globalAlpha = 0.55; g.fillStyle = INK; g.fillRect(L.ox, 0, L.W * 0.55, L.foe.h * 2); g.restore();
+  g.save(); g.translate(0, L.me.y + 10 * L.u); g.rotate(-0.035); g.globalAlpha = 0.9; brush(g, -20, 18 * L.u, W + 60, 46 * L.u, S.mc || "#3a1520", 4, 0.3); g.restore(); g.globalAlpha = 0.35; g.drawImage(blot("#000", 6), L.ox + L.W * 0.35, L.me.y - 40 * L.u, 300 * L.u, 300 * L.u); g.globalAlpha = 1;
+}
+// 札。裏と表の2枚を持つ
+function dress(k) { k.e.style.width = L.bw + "px"; k.e.style.height = L.bh + "px"; const w = Math.round(L.bw * Math.min(dpr, 2.5)); if (k.w === w) return; k.w = w; for (const [n, c] of [[k.f, k.c], [k.b, -1]]) { const v = face(c, w); n.width = v.width; n.height = v.height; n.getContext("2d").drawImage(v, 0, 0); } }
+export const bare = () => { Q.textContent = ""; K = []; }; // 前の勝負の札を片づける
+export function make(mk, mk2 = {}) { Q.textContent = ""; K = Array.from({ length: 48 }, (_, c) => { const e = el("div", "k dn"), i = el("div", "in"), f = el("canvas", "f"), b = el("canvas", "b"); i.append(f, b); e.append(i); const k = { c, e, i, f, b }; if (mk[c]) { e.classList.add("mk"); e.style.setProperty("--mc", MG[mk[c]][1]); i.append(el("span", "st", MG[mk[c]][0])); } if (mk2[c]) { const q = el("span", "st o", MG[mk2[c]][0]); i.append(q); } dress(k); Q.append(e); e.dataset.c = c; return k; }); }
+export const node = (c) => K[c].e;
+export function put(c, x, y, s, r = 0, z = 1, up = true, ms) { const k = K[c]; if (!k) return; Object.assign(k, { x, y, s, r, z, up }); k.e.style.zIndex = z; k.e.classList.toggle("dn", !up); k.e.style.transitionDuration = ms === undefined ? "" : ms / S.fast + "ms"; k.e.style.transform = `translate(${x - L.bw / 2}px,${y - L.bh / 2}px) rotate(${r}deg) scale(${s})`; }
+// 裏向きの2枚の場所を、見えないところで入れ替える。相手の札は番号が分からないので、めくれた時に中身を合わせる
+export function swap(a, b) { if (a === b || !K[a] || !K[b]) return; const [p, q] = [a, b].map((c) => { const { x, y, s, r, z, up } = K[c]; return [x, y, s, r, z, up, 0]; }); if (p[0] === undefined || q[0] === undefined) return; put(a, ...q); put(b, ...p); void K[a].e.offsetWidth; void K[b].e.offsetWidth; }
+export const spot = (c) => [K[c].x + L.ox, K[c].y];
+export const slots = []; // 場のどの升に、どの札があるか
+export function seat(c) { let i = slots.indexOf(c); if (i < 0) { i = [2, 7, 1, 6, 3, 8, 0, 5, 4, 9].find((n) => slots[n] === undefined); if (i === undefined) { i = 10; while (slots[i] !== undefined) i++; } slots[i] = c; } return i; }
+export function cell(i, n) { const u = L.u, col = Math.max(5, Math.ceil(n / 2)), x0 = 6 * u + L.fw + 9 * u, w = L.W - x0 - 6 * u - L.fw, k = i < 10 ? i % 5 : 5 + ((i - 10) >> 1), row = i < 10 ? Math.floor(i / 5) : (i - 10) & 1; return [x0 + L.fw / 2 + (w * k) / (col - 1), (L.fy0 + L.fy1) / 2 + (row ? 1 : -1) * (L.fh / 2 + 3 * u)]; }
+export const deckAt = () => [6 * L.u + L.fw / 2, (L.fy0 + L.fy1) / 2];
+export const shows = (G, i, c) => { const p = G.p[i]; const b = bits(c, p); return b & 8 ? 8 : b & 4 ? 4 : b & 2 ? 2 : 1; };
+export function place(G, now) {
+  const u = L.u, ms = now ? 0 : undefined, me = G.p[0], foe = G.p[1]; for (let i = 0; i < slots.length; i++) if (slots[i] !== undefined && !G.field.includes(slots[i])) slots[i] = undefined; while (slots.length > 10 && slots[slots.length - 1] === undefined) slots.pop();
+  for (const c of G.field) seat(c); const n = Math.max(10, slots.length); G.field.forEach((c) => { const [x, y] = cell(slots.indexOf(c), n); put(c, x, y, L.fs, ((c * 37) % 7) - 3, 5, true, ms); });
+  const [dx, dy] = deckAt(); G.deck.forEach((c, i) => { const q = Math.min(5, G.deck.length - i - 1); put(c, dx - q * 0.7 * u, dy - q * 0.9 * u, L.fs, 0, 20 - i, i === 0 && me.ch.has("senri"), ms); });
+  hand(G, now); const see = me.ch.has("nozoki"); foe.hand.forEach((c, i) => put(c, L.hh.x + i * (see ? 13.6 : 11.5) * u, L.hh.y, see ? 0.38 : 0.34, (i - (foe.hand.length - 1) / 2) * 1.5, 3 + i, see, ms));
+  for (const i of [0, 1]) for (const b of [8, 4, 2, 1]) { const A = G.p[i].cap.filter((c) => shows(G, i, c) === b), [x, y, w, h] = L.g[i][b], s = 0.385, mw = L.bw * s, x0 = x + 17 * u + mw / 2, st = Math.min(b === 1 ? 7 * u : 15 * u, (w - 19 * u - mw) / Math.max(1, A.length - 1)); A.forEach((c, k) => put(c, x0 + k * st, y + h / 2, s, 0, 3 + k, true, ms)); }
+}
+export function hand(G, now, sel = null) { const H = G.p[0].hand, n = H.length, u = L.u, st = Math.min(L.bw * 0.92, (L.W - 8 * u - L.bw) / Math.max(1, n - 1)), x0 = L.W / 2 - (st * (n - 1)) / 2; H.forEach((c, i) => { const up = c === sel ? 22 * u : K[c].can ? 7 * u : -3 * u; put(c, x0 + i * st, L.hy - up, c === sel ? 1.12 : 1, 0, c === sel ? 28 : 8 + i, true, now ? 0 : undefined); }); }
+export const can = (c, v) => { K[c].can = v; K[c].e.classList.toggle("can", !!v); };
+export function clear() { for (const k of K) { k.can = false; k.e.className = k.e.className.replace(/ ?(can|hand|aim|dim)\b/g, ""); $(".tg", k.e)?.remove(); } }
+export function labels() { const G = S.G; for (const i of [0, 1]) { const e = $(".lab", side[i]); e.textContent = ""; const p = G.p[i], q = i ? L.foe : L.me, ct = { 8: 0, 4: 0, 2: 0, 1: 0 }; for (const c of p.cap) for (const b of [8, 4, 2, 1]) if (bits(c, p) & b) ct[b] += b === 8 ? 1 : wt(c, p); for (const [b, n] of [[8, "光"], [4, "タネ"], [2, "短冊"], [1, "カス"]]) { const [x, y, , h] = L.g[i][b], s = el("span", ct[b] ? "go" : "", [...n].join("<br>") + `<b>${ct[b]}</b>`); s.style.cssText = `left:${x}px;top:${y - q.y + (b === 8 ? 5 : 0) * L.u}px;width:${16 * L.u}px`; e.append(s); } } }
+
+// リーダー
+export const men = [null, null]; const lifeEl = side.map((e) => $(".life", e)), shown = [0, 0];
+export function seatMen(a, b) { men[0] = new Fighter(a); men[1] = new Fighter(b); [a, b].forEach((id, i) => (men[i].who = id.split(":")[0])); const hue = (id) => skin(id)?.col || CAST[id.split(":")[0]].col; S.fc = mix(hue(b), 0.62); S.mc = mix(hue(a), 0.42); [a, b].forEach((id, i) => { $(".nm", side[i]).textContent = CAST[id.split(":")[0]].name; lifeEl[i].style.setProperty("--c", mix(hue(id), 0.72)); }); bg(); }
+export const mix = (h, k) => `rgb(${[1, 3, 5].map((i, n) => Math.round(parseInt(h.slice(i, i + 2), 16) * k + [11, 5, 7][n] * (1 - k))).join()})`;
+export function life(i, v, max, now) { const e = lifeEl[i], b = $("b", e); e.classList.toggle("low", v <= max * 0.3); if (men[i]) men[i].low = v <= max * 0.3 ? 1 : 0; const from = shown[i]; shown[i] = v; if (now || from === v) { b.textContent = v; return; } const t0 = performance.now(); const f = (t) => { if (shown[i] !== v) return; const k = Math.min(1, (t - t0) / 380); b.textContent = Math.round(from + (v - from) * k); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); e.animate([{ transform: "scale(1.5) rotate(-8deg)" }, { transform: "none" }], { duration: 380, easing: "ease-out" }); }
+export const heart = (i) => { const r = lifeEl[i].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+export const whose = (i) => side.forEach((e, k) => e.classList.toggle("on", k === i));
+export function say(i, s, hold) { $(".bub", side[i])?.remove(); if (!s) return; const b = el("div", "bub" + (hold ? " hold" : ""), s); b.style.cssText = i ? `right:${84 * L.u}px;top:${46 * L.u}px` : `left:${62 * L.u}px;top:${-8 * L.u}px`; side[i].append(b); if (!hold) setTimeout(() => b.remove(), 1700); }
+// お守りの並び。相手の分は、効くまで裏向き
+export function ofudas(G) { side.forEach((e, i) => { const o = $(".ofuda", e), A = [...G.p[i].ch], n = A.length + (i ? G.hid || 0 : 0), w = 22 * L.u, st = Math.min(25 * L.u, (L.of[i].w - w) / Math.max(1, n - 1)); o.textContent = ""; for (let k = 0; k < n; k++) { const q = A[k] ? ofu(A[k], "span") : el("span", "of back", "?"); q.style.left = k * st + "px"; o.append(q); } }); }
+// 発動の札。名前と効果と、起きたことの数字をその場で読めるように出す
+export function plate(k, v, up, foe) { const D = CHARM[k] || MARK[k], e = el("div", "call" + (up ? " up" : "")); e.style.setProperty("--k", CHARM[k] ? FC[D.f] : MG[k][1]); e.append(CHARM[k] ? ofu(k, "span") : seal(k), el("div", "", `<b>${D.n}</b><p>${facing(D.t, foe)}</p>`), el("em", "", facing(v, foe))); return e; }
+export function call(i, k, v, { up, ms = 1900 } = {}) { const box = $(i ? ".calls.foe" : ".calls.me"); while (box.children.length > 2) box.firstChild.remove(); const e = plate(k, v, up, i), d = i ? 1 : -1; box.append(e); e.animate([{ transform: `translateX(${d * 105}%)` }, { transform: `translateX(${d * -2}%)`, offset: 0.09 }, { transform: "none", offset: 0.13 }, { transform: "none", opacity: 1, offset: 0.9 }, { transform: `translateX(${d * 18}%)`, opacity: 0 }], { duration: ms / Math.sqrt(S.fast), easing: "ease-out" }).onfinish = () => e.remove(); }
+export function fire(i, c) { const o = $(`.of[data-c="${c}"]`, side[i]); if (!o) return; o.classList.remove("fire"); void o.offsetWidth; o.classList.add("fire"); }
+let last = 0, lt = 0; const lg = side.map((e) => $(".hero", e));
+let raf = 0; export function awake(on) { S.on = on; host.hidden = !on; cancelAnimationFrame(raf); if (on) { last = performance.now(); size(); raf = requestAnimationFrame(loop); } }
+// リーダーの絵に時間がかかるスマホでは、描く回数と細かさを減らして札の動きをなめらかに保つ
+let cost = 0;
+function loop(t) { raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t; if (document.hidden) return; if (!game.hidden && men[0] && t - lt > (cost > 24 ? 95 : cost > 11 ? 55 : 30)) { const t0 = performance.now(); const d = Math.min(0.1, (t - lt) / 1000); lt = t; tempo(dt); lg.forEach((c, i) => { const g = c.getContext("2d"), z = c.z, w = c.width / z, h = c.height / z, s = h / 246; g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, w, h); const n = men[i].who === "kubi" ? 0.72 : 1; men[i].draw(g, w * (i ? 0.55 : 0.43), h + (n < 1 ? 87 : 100) * s, s * n, !!i, calm ? 0.0001 : d, { rimw: 9 }); }); cost += (performance.now() - t0 - cost) * 0.08; if (cost > 20 && !rough) { rough = true; cost = 12; for (const c of lg) if (c.z > 1.2) { const k = 1.2 / c.z; c.width *= k; c.height *= k; c.z = 1.2; } } } spark(dt); }
+
+// 火花
+const fx = $("#fx"), fg = fx.getContext("2d"); let bits_ = [], dirty = false;
+export function burst(x, y, col, n = 14, v = 260, kind = "ink") { if (calm) n = Math.min(5, n); for (let i = 0; i < n && bits_.length < 260; i++) { const a = Math.random() * 6.283, q = v * (0.35 + Math.random()); bits_.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q - 60, r: (kind === "ink" ? 2 + Math.random() * 6 : 3 + Math.random() * 5) * L.u, t: 0, d: 0.3 + Math.random() * 0.45, col: Array.isArray(col) ? col[i % col.length] : col, kind, a: Math.random() * 6, w: (Math.random() - 0.5) * 16 }); } }
+export const ring = (x, y, col, r = 70, w = 10) => bits_.push({ x, y, t: 0, d: 0.36, col, kind: "ring", R: r * L.u, w: w * L.u });
+export const slash = (x, y, a, len, col, w = 12) => bits_.push({ x, y, t: 0, d: 0.26, a, len: len * L.u, col, kind: "slash", w: w * L.u });
+export const bolt = (x0, y0, x1, y1, col, d = 0.24) => new Promise((ok) => bits_.push({ x: x0, y: y0, x1, y1, t: 0, d: d / S.fast, col, kind: "bolt", ok }));
+export const flash = (col = "#fff", a = 0.5) => { if (!calm) bits_.push({ t: 0, d: 0.2, col, kind: "flash", al: a, x: 0, y: 0 }); };
+let shk = 0; export const shake = (v = 1) => { if (!calm) shk = Math.max(shk, v); };
+function spark(dt) {
+  if (shk > 0) { shk = Math.max(0, shk - dt * 3.4); const q = shk * shk * 11 * L.u; game.style.marginLeft = (Math.random() - 0.5) * q + "px"; game.style.marginTop = (Math.random() - 0.5) * q + "px"; if (!shk) game.style.marginLeft = game.style.marginTop = ""; }
+  if (!bits_.length) { if (dirty) { fg.setTransform(1, 0, 0, 1, 0, 0); fg.clearRect(0, 0, fx.width, fx.height); dirty = false; } return; } dirty = true; const z = fx.width / innerWidth, g = fg; g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, innerWidth, innerHeight);
+  bits_ = bits_.filter((b) => { b.t += dt; const k = b.t / b.d; if (k >= 1) { b.ok?.(); return false; } g.fillStyle = g.strokeStyle = b.col; g.globalAlpha = 1;
+    if (b.kind === "ring") { g.lineWidth = b.w * (1 - k); g.beginPath(); g.arc(b.x, b.y, b.R * (0.2 + 0.8 * (1 - (1 - k) ** 3)), 0, 7); g.stroke(); }
+    else if (b.kind === "slash") { const e = 1 - (1 - k) ** 3, w = b.w * (1 - k); g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.beginPath(); g.moveTo(-b.len * e, 0); g.quadraticCurveTo(0, -w, b.len * e, 0); g.quadraticCurveTo(0, w, -b.len * e, 0); g.fill(); g.restore(); }
+    else if (b.kind === "bolt") { const e = k * k * (3 - 2 * k), x = b.x + (b.x1 - b.x) * e, y = b.y + (b.y1 - b.y) * e - Math.sin(k * 3.14) * 40 * L.u; g.beginPath(); g.arc(x, y, 9 * L.u, 0, 7); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(x, y, 4.5 * L.u, 0, 7); g.fill(); if (bits_.length < 240) bits_.push({ x, y, vx: 0, vy: 0, r: 7 * L.u, t: 0, d: 0.25, col: b.col, kind: "ink", a: 0, w: 0 }); }
+    else if (b.kind === "flash") { g.globalAlpha = b.al * (1 - k); g.fillRect(0, 0, innerWidth, innerHeight); }
+    else { b.vy += 520 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt; const r = b.r * (1 - k * k); if (b.kind === "ink") { g.beginPath(); g.arc(b.x, b.y, r, 0, 7); g.fill(); } else { g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillRect(-r, -r * 0.45, r * 2, r * 0.9); g.restore(); } } return true; }); g.globalAlpha = 1;
+}
+// 飛び出す字
+const pops = $("#pops");
+export function pop(x, y, s, { col = "#fff", size = 40, ms = 900, up = 40 } = {}) { const e = el("div", "pop", s); e.style.cssText = `left:${x}px;top:${y}px;color:${col};font-size:${size * L.u}px`; pops.append(e); e.animate([{ transform: "translate(-50%,-50%) scale(.3)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1.35) rotate(-4deg)", opacity: 1, offset: 0.16 }, { transform: "translate(-50%,-50%) scale(1)", offset: 0.3 }, { transform: `translate(-50%,calc(-50% - ${up * 0.4}px)) scale(1)`, opacity: 1, offset: 0.75 }, { transform: `translate(-50%,calc(-50% - ${up}px)) scale(.9)`, opacity: 0 }], { duration: ms, easing: "ease-out" }).onfinish = () => e.remove(); }
+export function banner(s, sub = "", cls = "", ms = 780) { const e = el("div", "ban " + cls, `<span>${s}</span>${sub ? `<small>${sub}</small>` : ""}`); e.style.fontSize = Math.min(50, 330 / Math.max(4, [...s].length)) * L.u + "px"; pops.append(e); e.animate([{ transform: "translateX(-110%) rotate(-7deg)" }, { transform: "translateX(0) rotate(-7deg)", offset: 0.18 }, { transform: "translateX(1.5%) rotate(-7deg)", offset: 0.78 }, { transform: "translateX(112%) rotate(-7deg)" }], { duration: ms / S.fast, easing: "cubic-bezier(.3,.7,.3,1)" }).onfinish = () => e.remove(); return wait(ms * 0.8); }
+addEventListener("resize", () => S.on && size());

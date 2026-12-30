@@ -1,5 +1,5 @@
 @font-face{font-family:Fude;src:url(fonts/fude.woff2) format("woff2");font-display:swap;unicode-range:U+A0-FFFF}
-@font-face{font-family:Fude;src:url(fonts/fude-latin.woff2) format("woff2");font-display:swap;unicode-range:U+20-7E}
+@font-face{font-family:Fude;src:url(fonts/fude-latin.woff2) format("woff2");font-display:swap;unicode-range:U+20-2A,U+2C-7E}
 @font-face{font-family:Goth;src:url(fonts/goth.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+A0-FFFF}
 @font-face{font-family:Goth;src:url(fonts/goth-latin.woff2) format("woff2");font-weight:700;font-display:swap;unicode-range:U+20-7E}
 :root{--ink:#0b0507;--red:#ee1230;--white:#fff;--gold:#ffd21f;--dim:#c9b9bd;--coal:#1d1014;--c:var(--red);
@@ -114,3 +114,4 @@ h2{font:400 34px/1.2 var(--fude)}
 /* 4人そろうと設定が1段ふえるので、その分つめる */
 #lobby:has(#seats li.on:nth-child(4)) #games .big{height:clamp(88px,14.4vh,150px)}@media (max-height:700px){#lobby:has(#seats li.on:nth-child(4)) #seats{margin:9px 0 7px}#lobby:has(#seats li.on:nth-child(4)) #games{gap:6px 7px}#lobby:has(#seats li.on:nth-child(4)) #games button:not(.big){min-height:38px}#lobby:has(#seats li.on:nth-child(4)) #goal button{height:40px}#lobby:has(#seats li.on:nth-child(4)) #opts{margin-top:6px}#lobby:has(#seats li.on:nth-child(4)) footer{padding-top:8px;gap:3px}#lobby:has(#seats li.on:nth-child(4)) #start{min-height:54px}}
 @media (max-height:620px){#lobby .code strong{font-size:44px}#seats li{min-height:58px}}
+#oni{position:absolute;inset:0}#lobby #solo{--bg:#fff;--sh:var(--red);color:var(--ink);text-shadow:none;min-height:50px;font-size:22px;padding:8px 18px}#len button{flex:1 1 0}

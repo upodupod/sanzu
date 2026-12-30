@@ -11,7 +11,7 @@ export function rush(g, W, H, t, col, n = 14, a = -0.5) { g.save(); g.fillStyle 
 // リーダーの色の地。うしろに大きな名前が流れる
 export function den(g, q, x, y, w, h, t, big = 150) {
   g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = dark(q.col, 0.62); g.fillRect(x, y, w, h); g.save(); g.translate(x, y + h); g.scale(1, -1); g.drawImage(halftone(dark(q.col, 0.28), 13), 0, 0, Math.max(w, 480), h); g.restore();
-  g.translate(x + w / 2, y + h * 0.42); g.rotate(TILT); g.font = `${big}px Fude,sans-serif`; g.textAlign = "left"; const s = q.en + "  ", W = g.measureText(s).width; for (const [n, yy, v, col] of [[0, -big * 0.42, 22, dark(q.col, 0.8)], [1, big * 0.52, -16, dark(q.col, 0.44)]]) { g.fillStyle = col; const o = (((t * v) % W) + W) % W; for (let u = -o - w; u < w; u += W) if (u + W > -w) g.fillText(s, u, yy + big * 0.36); } g.restore();
+  g.translate(x + w / 2, y + h * 0.42); g.rotate(TILT); g.font = `${big}px Fude,Goth,sans-serif`; g.textAlign = "left"; const s = q.en + "  ", W = g.measureText(s).width; for (const [n, yy, v, col] of [[0, -big * 0.42, 22, dark(q.col, 0.8)], [1, big * 0.52, -16, dark(q.col, 0.44)]]) { g.fillStyle = col; const o = (((t * v) % W) + W) % W; for (let u = -o - w; u < w; u += W) if (u + W > -w) g.fillText(s, u, yy + big * 0.36); } g.restore();
 }
 const seats = (n) => Array.from({ length: n }, (_, i) => i);
 

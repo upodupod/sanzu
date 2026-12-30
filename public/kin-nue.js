@@ -3,15 +3,15 @@
 import { D, R, TAU, every, fan, far, foe, lead, strike, to, turn } from "./kin-lib.js";
 const SPAN = [1.5, 4.6, 8];
 export const nue = {
-  cls: { name: "鵺", role: "三つの姿", bars: [3, 4, 4], text: "猿の連打、虎の突進、蛇の毒", act: "変化", note: "猿、虎、蛇の順に化ける", hp: 122, spd: 4.7, rest: 1.7, want: 3, ult: ["百鬼の遠吠え", "三匹の獣が同時に暴れる"] },
+  cls: { name: "鵺", role: "三つの姿", bars: [3, 4, 4], text: "猿の連打・虎の突進・蛇の毒", act: "変化", note: "猿・虎・蛇の順に化ける", hp: 122, spd: 4.7, rest: 1.7, want: 3, ult: ["百鬼の遠吠え", "三匹の獣が同時に暴れる"] },
   cards: { saru: ["猿の連打が速い", 2], tora: ["虎が続けて飛ぶ", 2], hebid: ["蛇の毒が濃い", 2], kumo2: ["変化で雷が落ちる", 2], hoe: ["変化の声で敵がすくむ", 1], takab: ["変化のあと強くなる", 2], kageb: ["前の姿が影で残る", 1] },
   combo: {
     hihi: { need: ["saru", "dai"], name: "大猿", text: "猿の拳が遠くまで届く" }, moko: { need: ["tora", "tame"], name: "人食い虎", text: "虎が噛むたび回復" }, orochi: { need: ["hebid", "doku"], name: "毒蛇", text: "蛇の毒液が2つ増える" },
     raiju: { need: ["kumo2", "hoe"], name: "黒雲", text: "変化の雷が増える" }, sanmi: { need: ["takab", "kageb"], name: "影の獣", text: "影が2倍長く残る" },
   },
   evo: {
-    hihi: ["狒々", "巨大な拳が降り注ぐ", "拳が2倍", "猿のまま、巨大な拳を連打"], moko: ["猛虎", "虎の影が何度も飛びかかる", "虎が2匹", "虎のまま飛びかかり続ける"], orochi: ["蛇の海", "地を這う蛇が敵を追う", "蛇が2倍", "攻撃が、敵を追う毒蛇の群れに"],
-    raiju: ["雷獣", "敵から敵へ雷が走る", "雷が2倍よく跳ねる", "攻撃が、敵へ跳ね回る雷に"], sanmi: ["三位一体", "影の獣が時々現れて暴れる", "影が2匹", "三つの姿が同時に戦う"],
+    hihi: ["狒々", "巨大な拳が降り注ぐ", "拳が2倍", "猿のまま巨大な拳を連打"], moko: ["猛虎", "虎の影が何度も飛びかかる", "虎が2匹", "虎のまま飛びかかり続ける"], orochi: ["蛇の海", "地を這う蛇が敵を追う", "蛇が2倍", "敵を追う毒蛇の群れを放つ"],
+    raiju: ["雷獣", "敵から敵へ雷が走る", "雷が2倍よく跳ねる", "敵から敵へ跳ね回る雷"], sanmi: ["三位一体", "影の獣が時々現れて暴れる", "影が2匹", "三つの姿が同時に戦う"],
   },
   set: (n, fast, dai) => ({ cd: 1, dmg: 18 * 1.18 ** dai, size: 0.22 * 1.28 ** dai, reach: 1.45 * 1.15 ** dai, saru: n("saru"), tora: n("tora"), hebid: n("hebid"), kumo2: n("kumo2"), hoe: n("hoe"), takab: n("takab"), kageb: n("kageb"), v: 8.4 }),
   init: () => ({ m: 0, u: 0, j: 0, re: 0 }),
