@@ -1,14 +1,15 @@
 // 相手の頭。見えている札だけで考える
-import { KIND, KASU, month, road, bits, grabs, worth, deal, CUP, RAIN, ISC, RED, BLUE, shuffle } from "./oni-core.js";
+import { KIND, KASU, month, road, bits, grabs, reach, worth, deal, CUP, RAIN, ISC, RED, BLUE, shuffle } from "./oni-core.js";
 // v から見て、j がそれぞれの札を取れそうな割合
 const A = new Float64Array(48);
 export const K = { hb: 0.86, hu: 0.5, fb: 0.8, un: 0.3, um: 0.42, end: 3.2, foe: 0.85, over: 1.2 };
 function odds(G, j, v) {
   const me = G.p[v], T = G.p[j].hand.length, tk = Math.min(1, T / 8), onF = Array(12).fill(0), inH = Array(12).fill(0), unk = Array(12).fill(4), where = new Int8Array(48); let U = 48;
   for (const p of G.p) for (const c of p.cap) { where[c] = 3; unk[c >> 2]--; U--; } for (const c of G.field) { where[c] = 1; onF[c >> 2]++; unk[c >> 2]--; U--; } for (const c of me.hand) { where[c] = 2; inH[c >> 2]++; unk[c >> 2]--; U--; } U = Math.max(1, U);
+  const see = j !== v && me.ch.has("nozoki") ? new Set(G.p[j].hand.map(month)) : null; // 覗き見
   for (let c = 0; c < 48; c++) { const m = c >> 2, w = where[c]; if (w === 3) { A[c] = 0; continue; }
     if (j === v) A[c] = w === 2 ? (onF[m] ? K.hb : unk[m] ? K.hu * tk + 0.12 : inH[m] > 1 ? 0.5 : 0) : w === 1 ? (inH[m] ? K.fb - (onF[m] === 2 ? 0.12 : 0) : 1 - (1 - unk[m] / U) ** T) * (T ? 1 : 0) : (inH[m] ? K.um : onF[m] ? K.un + 0.06 : K.un * 0.8) * tk;
-    else A[c] = w === 2 ? 0.1 * tk : w === 1 ? (1 - (1 - unk[m] / U) ** (T * 1.6)) * 0.82 : (onF[m] ? K.un + 0.06 : inH[m] ? K.un * 0.6 : K.un) * tk; }
+    else A[c] = w === 2 ? 0.1 * tk : w === 1 ? (see ? (see.has(m) ? 0.88 : 0.12) : (1 - (1 - unk[m] / U) ** (T * 1.6)) * 0.82) : (onF[m] ? K.un + 0.06 : inH[m] ? K.un * 0.6 : K.un) * tk; }
   return A;
 }
 const tail = (need, mu, va) => { if (need <= 0) return 1; const z = (need - 0.5 - mu) / Math.sqrt(va + 0.05); return 1 / (1 + Math.exp(1.7 * z)); };
@@ -19,7 +20,7 @@ export function pot(G, j, v) {
   for (const c of p.cap) { const m = p.mk[c]; if (m === "haku") s += 1.6; else if (m === "bai") s += 3; if (m === "rai" || m === "yakuso" || m === "yobi") s += 2; const b = bits(c, p); if (ch.has("kareki") && b & 1) s += 0.9; if (ch.has("kiba") && ISC.includes(c)) s += 2.6; if (ch.has("shuzumi") && b & 2) s += 1.1; if (ch.has("tsukai") && b & 4) s += 1.1; if (ch.has("goko") && b & 8) s += 1.6; }
   return s + K.end * (1 - none) + (sum > done ? K.over * sum : 0);
 }
-const look = (G, i, w, f) => { const p = G.p[i], h = p.hand, c = p.cap, F = G.field; f(); const v = pot(G, i, i) - w * pot(G, 1 - i, i); p.hand = h; p.cap = c; G.field = F; return v; };
+const look = (G, i, w, f) => { const p = G.p[i], h = p.hand, c = p.cap, F = G.field; f(); if (h !== p.hand && p.ch.has("senri") && G.deck.length) { const d = G.deck[0], A = grabs(G, d, i, false); if (A.length) { p.cap = [...p.cap, d, ...A[0]]; G.field = G.field.filter((q) => !A[0].includes(q)); } else G.field = [...G.field, d]; } const v = pot(G, i, i) - w * pot(G, 1 - i, i); p.hand = h; p.cap = c; G.field = F; return v; };
 export function plays(G, i, w = K.foe) {
   const p = G.p[i], out = [];
   for (const c of p.hand) { const A = grabs(G, c, i, true), rest = p.hand.filter((q) => q !== c); if (!A.length) out.push({ c, f: null, v: look(G, i, w, () => { p.hand = rest; G.field = [...G.field, c]; }) }); else for (const L of A) out.push({ c, f: L[0], v: look(G, i, w, () => { p.hand = rest; p.cap = [...p.cap, c, ...L]; G.field = G.field.filter((q) => !L.includes(q)); }) }); }
@@ -46,6 +47,6 @@ function quick(H, r) {
 export function brain(skill = 1, N = 40, bold = 1) {
   return (G, q, r) => { if (q.ask === "play") { const L = plays(G, q.i, K.foe * skill); if (r() > skill) { const m = L.filter((x) => x.f !== null); return (m.length ? m : L)[Math.floor(r() * (m.length || L.length))].c; } G.want = L[0].f; return L[0].c; }
     if (q.ask === "pick") return q.hand && q.h.includes(G.want) ? G.want : pickBest(G, q.i, q.h, q.c);
-    const o = G.p[1 - q.i], me = G.p[q.i]; if (q.w.dmg >= o.life) return false; const a = ahead(G, q.i, r, N); const fear = a.pay >= me.life ? 1.6 : 1; return a.win * a.get * bold - a.lose * a.pay * fear > q.w.dmg + 1.5; };
+    const o = G.p[1 - q.i], me = G.p[q.i]; if (q.w.dmg >= o.life) return false; const a = ahead(G, q.i, r, N), pay = me.ch.has("tsuna") ? 0 : reach({ p: [{ ...me, koi: 0 }, o] }, 1, a.pay).d, fear = pay >= me.life ? 1.6 : 1, now = me.ch.has("mie") ? q.w.dmg : 0; return now + a.win * a.get * bold - a.lose * pay * fear > q.w.dmg + 1.5; };
 }
 export function run(G, r, minds) { const g = deal(G, r); let a = g.next(); while (!a.done) { const q = a.value; a = q.ask ? g.next(minds[q.i](G, q, r)) : g.next(); } return G.over; }

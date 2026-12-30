@@ -53,14 +53,14 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .k.dim canvas{filter:brightness(.55)}
 .k.aim{pointer-events:auto;cursor:pointer}.k.aim .in::after{box-shadow:0 0 0 calc(3.5*var(--u)) #fff,0 0 calc(16*var(--u)) calc(3*var(--u)) var(--red);animation:aim .6s infinite alternate}@keyframes aim{to{box-shadow:0 0 0 calc(3.5*var(--u)) var(--gold),0 0 calc(20*var(--u)) calc(5*var(--u)) var(--gold)}}
 .k.wild::before{content:"鬼";position:absolute;left:-8%;bottom:-4%;width:52%;aspect-ratio:1;border-radius:50%;z-index:3;display:grid;place-items:center;font:400 calc(18*var(--u))/1 Fude,Goth;color:var(--gold);background:#140a0e;box-shadow:0 0 0 2px var(--gold)}
-.k .st{position:absolute;right:-6%;bottom:-3%;width:46%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:400 calc(16*var(--u))/1 Fude,Goth;color:#fff;background:var(--mc,#111);box-shadow:0 0 0 2px #fff;backface-visibility:hidden}
+.k .st{position:absolute;z-index:2;left:0;right:0;bottom:0;height:calc(18*var(--u));display:grid;place-items:center;font:400 calc(13*var(--u))/1 Fude,Goth;white-space:nowrap;color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.75),0 0 2px rgba(0,0,0,.6);background:var(--mc,#111);border-radius:0 0 calc(4*var(--u)) calc(4*var(--u));box-shadow:0 calc(-1.5*var(--u)) 0 #fff;backface-visibility:hidden;-webkit-backface-visibility:hidden}.k.hd .st{justify-items:start;padding-left:calc(4*var(--u));font-size:calc(11.5*var(--u))}.k .st b{display:none;font-weight:400}.k .st i{font-style:normal}.k.sm .st{left:auto;right:0;width:62%;height:auto;aspect-ratio:1;font-size:calc(28*var(--u));border-radius:50%}.k.sm .st b{display:block}.k.sm .st i{display:none}
 .k.mk .in::before{content:"";position:absolute;inset:0;z-index:1;border-radius:calc(4*var(--u));box-shadow:inset 0 0 0 calc(3*var(--u)) var(--mc),inset 0 0 calc(12*var(--u)) var(--mc);backface-visibility:hidden}
 .tg{position:absolute;left:50%;bottom:101%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:1px}
 .tg span{font:700 calc(12*var(--u))/1 Goth;padding:calc(3*var(--u)) calc(4*var(--u));background:#140a0e;color:#ffe6c0;white-space:nowrap;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
 .tg span.w{background:var(--gold);color:#140a0e}.tg span.d{background:var(--red);color:#fff;font:400 calc(14*var(--u))/1 Fude,Goth}
 /* 選んだ札で何が起きるか。近い役の帯の上にかぶせて出す */
 #tip{position:absolute;z-index:29;display:flex;gap:calc(6*var(--u));align-items:center;justify-content:center;background:#0b0507;border-left:calc(4*var(--u)) solid #fff;font:400 calc(15*var(--u))/1 Fude,Goth;pointer-events:none;white-space:nowrap}#tip:empty{display:none}
-#tip>span{padding:calc(6*var(--u)) calc(9*var(--u))}#tip .w{background:var(--gold);color:#140a0e}#tip .d{background:var(--red);color:#fff}
+#tip>span{padding:calc(6*var(--u)) calc(9*var(--u))}#tip .w{background:var(--gold);color:#140a0e}#tip .d{background:var(--red);color:#fff}#tip .m{background:var(--c);color:#fff;text-shadow:0 1px 2px #000}
 /* お守りの発動 */
 .calls{position:absolute;z-index:33;display:flex;flex-direction:column;gap:calc(4*var(--u));pointer-events:none;overflow:visible}.calls.me{align-items:flex-start}.calls.foe{align-items:flex-end}
 .call{position:relative;isolation:isolate;display:flex;align-items:center;gap:calc(9*var(--u));min-width:calc(270*var(--u));max-width:96%;padding:calc(7*var(--u)) calc(18*var(--u)) calc(7*var(--u)) calc(12*var(--u))}
@@ -91,7 +91,7 @@ h2{font-size:30px;text-shadow:3px 3px 0 var(--red)}h3{font-size:19px}
 .btn{position:relative;min-height:54px;padding:8px 20px;font:400 22px/1.1 Fude,Goth;color:#fff;isolation:isolate;transition:transform .08s}
 .btn::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--red);clip-path:polygon(2% 6%,100% 0,97.5% 96%,0 100%)}
 .btn.w{color:#140a0e}.btn.w::before{background:var(--pap)}.btn.g{color:#140a0e}.btn.g::before{background:var(--gold)}.btn.k::before{background:#2a171d}
-.btn:active{transform:scale(.96)}.btn.s{font-size:18px;padding:8px 6px}.btn.t{min-height:84px;font-size:28px}.btn.re{flex:0 0 116px;font-size:19px;padding:8px 4px;white-space:nowrap}.btn small{display:block;font:700 13px/1.35 Goth}.btn:disabled{opacity:.35}
+.btn:active{transform:scale(.96)}.btn.s{font-size:18px;padding:8px 6px}.btn.t{min-height:84px;font-size:min(28px,8vw);padding-inline:6px;white-space:nowrap}.btn.re{flex:0 0 116px;font-size:19px;padding:8px 4px;white-space:nowrap}.btn small{display:block;font:700 13px/1.35 Goth}.btn:disabled{opacity:.35}
 .row{display:flex;gap:8px}.row>*{flex:1}
 .tx{font-size:14.5px;line-height:1.6}.dim{color:#d9b9a4}
 .scr{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
@@ -101,11 +101,11 @@ h2{font-size:30px;text-shadow:3px 3px 0 var(--red)}h3{font-size:19px}
 .pick.r3::before{background:linear-gradient(100deg,#5a2a00,#2a0f12 60%,#4a1040)}.pick.r2::before{background:linear-gradient(100deg,#10264f,#140d1c 70%)}
 .pick.on{transform:translateX(5px) scale(1.015)}.pick.on::before{background:var(--red)}
 .pick .of{--u:1.9px}.pick b{display:block;font:400 22px/1.15 Fude,Goth}.pick p{font-size:15.5px;line-height:1.4;color:#ffe9cf}.pick .fam{display:block;white-space:nowrap;font-size:min(13px,3.35vw);color:#ffcf9e}.pick.on p,.pick.on .fam{color:#fff}
-.pick .cs{display:flex;flex:none}.pick .cs .k+.k{margin-left:-14px}
+.pick .cs{display:flex;flex:none;gap:3px}@media (max-height:620px){.ov.rew .pan{gap:7px}.ov.rew .pick{min-height:78px;padding-block:5px}.ov.rew h2{font-size:25px}.ov.rew .btn{min-height:46px}}
 .steal{position:absolute;right:10px;top:-7px;background:var(--gold);color:#140a0e;font:400 14px/1 Fude,Goth;padding:5px 9px;transform:rotate(3deg)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px}.nt{font-size:14px;margin-top:-6px}
 .mine{display:flex;flex-wrap:wrap;gap:5px;min-height:38px;align-items:center;font-size:14px}.mine .of{--u:1.2px}
-.ln{display:flex;gap:14px;align-items:center;padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.14)}.ln .of{--u:1.5px}.ln b{font:400 20px/1.2 Fude,Goth}.ln p{font-size:15px;line-height:1.4}
+.sec{margin-top:8px;color:var(--gold)}.sec small{font:700 14px/1 Goth;color:#e8c9a8}.ln{display:flex;gap:14px;align-items:center;padding:9px 6px;border-bottom:1px solid rgba(255,255,255,.14)}.ln .of{--u:1.5px}.ln b{font:400 20px/1.2 Fude,Goth}.ln p{font-size:15px;line-height:1.4}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}.chips .y{background:var(--gold);color:#140a0e;padding:8px 13px;transform:rotate(-2deg);font-size:15px}.chips .y b{font:400 21px/1 Fude,Goth}.chips .z{display:flex;align-items:center;gap:6px;background:#0b0507;padding:4px 10px 4px 5px;font-size:14px}.chips .z .of{--u:.9px}.chips .z b{font:400 17px/1 Fude,Goth;color:var(--gold)}
 .sum{font:400 28px/1 Fude,Goth;text-align:center;text-shadow:0 3px 0 #000}.sum b{font-weight:400;font-size:44px;color:var(--gold)}
 .bill{display:grid;grid-template-columns:auto 1fr auto;gap:6px 11px;align-items:center;background:rgba(11,5,7,.88);padding:12px 14px;max-height:52vh;overflow-y:auto;touch-action:pan-y}.bill .of{--u:.95px;justify-self:center}.bill b{font:400 18px/1.15 Fude,Goth}.bill p{font-size:13.5px;line-height:1.3;color:#e8c9a8}.bill em{font:400 20px/1 Fude,Goth}.bill .g{color:var(--gold)}.bill .b{color:#8fc4ff}
@@ -126,6 +126,11 @@ h2{font-size:30px;text-shadow:3px 3px 0 var(--red)}h3{font-size:19px}
 .logo.n{font-size:min(20vw,12vh,96px)}.logo{writing-mode:vertical-rl;font:400 min(31vw,17vh,150px)/1 Fude,Goth;text-shadow:.05em .05em 0 var(--ink),-.02em 0 0 var(--ink),0 -.02em 0 var(--ink);color:#fff}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}}
 @keyframes gdr{from{transform:translateX(60px);opacity:0}}
-.k .st.o{right:auto;left:-6%;background:#0b0507;color:#ff8a9a;box-shadow:0 0 0 2px var(--red)}
+.k .st.o{background:#0b0507;color:#ff8a9a;box-shadow:0 calc(-1.5*var(--u)) 0 var(--red)}.k .st+.st.o{bottom:calc(19.5*var(--u));border-radius:0}.k.sm .st.o{display:none}
+.of.cnt{background:#4a2a6b;font-size:calc(13*var(--u));display:flex;align-items:center;justify-content:center}.of.cnt i{font:700 calc(9*var(--u))/1 Goth;font-style:normal}
+/* 重ねた画面から、台・強化・役を見る */
+.tools{display:flex;gap:6px}.tools .btn{flex:1;min-height:44px;padding:4px;font-size:16px;white-space:nowrap}.ov.peek{background:none!important;pointer-events:none;overflow:hidden}.ov.peek>*{visibility:hidden}.ov.peek>.back{visibility:visible;pointer-events:auto;position:absolute;bottom:max(12px,env(safe-area-inset-bottom));min-width:210px}
+.tagw{display:inline-block;font:700 12px/1 Goth;padding:4px 6px;margin-left:7px;vertical-align:3px;background:#0b0507;color:var(--gold)}
+.where{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.where>div{display:grid;justify-items:center;gap:3px;font-size:12.5px;line-height:1.1;color:#e8c9a8}.where .mini{--u:1.25px}.where .in1{color:var(--gold)}
 #clock{position:absolute;z-index:34;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;font:400 calc(17*var(--u))/1 Fude,Goth;padding:calc(6*var(--u)) calc(12*var(--u));white-space:nowrap}
 h1{font-size:44px}
