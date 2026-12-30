@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><title>3Dモデル置き場</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>@font-face{font-family:Fude;src:url(../public/fonts/fude.woff2)}html,body{margin:0;height:100%;background:#0b0507;color:#fff;font:16px Fude,serif;overflow:hidden}#view{position:fixed;inset:0;width:100%;height:100%}nav{position:fixed;inset:auto 0 0;display:flex;flex-wrap:wrap;gap:8px;padding:14px;justify-content:center}button{font:inherit;font-size:18px;min-height:44px;padding:4px 16px;border:0;background:#e0122f;color:#fff}</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/examples/jsm/utils/BufferGeometryUtils.js":"./lib/BufferGeometryUtils.js"}}</script></head>
+<body><canvas id="view"></canvas><nav></nav>
+<script type="module">
+// 一覧。部屋の切りかえ、顔ぶれの入れかえ、身ぶりの確認
+await document.fonts.load("20px Fude", "死残狐百"); const St = await import("./stage.js"), { LOOK } = await import("./look.js"); const all = Object.keys(LOOK), rooms = { death: "死札の間", cave: "ろうそくの洞", kokkuri: "鳥居の間", blue: "青い灯の座敷" }; let at = 0; const nav = document.querySelector("nav"), add = (t, f) => { const b = document.createElement("button"); b.textContent = t; b.onclick = f; nav.append(b); }, five = () => { St.seat([0, 1, 2, 3, 4].map((i) => all[(at + i) % all.length])); };
+for (const [k, t] of Object.entries(rooms)) add(t, () => { St.enter(k); five(); }); add("顔ぶれ", () => { at += 1; five(); }); add("しゃべる", () => [1, 2, 3, 4, 5].forEach((i) => St.act.talk(i, 1500))); add("汗", () => [1, 2, 3, 4, 5].forEach((i) => St.act.sweat(i))); add("指さす", () => [1, 2, 3, 4, 5].forEach((i) => St.act.point(i, (i % 5) + 1))); add("戻す", () => St.act.calm());
+St.enter("death"); five(); St.focus(0); St.size(); let last = 0; const loop = (n) => { requestAnimationFrame(loop); St.tick(Math.min(0.05, (n - last) / 1000), n - last); last = n; }; requestAnimationFrame(loop); window.ready = true;
+</script></body></html>

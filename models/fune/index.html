@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>舟幽霊 試作</title>
+<meta name="claude:search" content="舟幽霊の試作。同じ舟に8人が乗り、柄杓で水をかき出しながら小判をすくう1人用の3Dゲーム。1人だけ舟を沈めたい舟幽霊がまざっている。正体隠匿、人狼系、和風。">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+@font-face{font-family:Fude;src:url(../../public/fonts/fude.woff2) format("woff2");unicode-range:U+A0-FFFF}@font-face{font-family:Fude;src:url(../../public/fonts/fude-latin.woff2) format("woff2");unicode-range:U+20-7E}
+:root{color-scheme:dark;--ink:#0b0507;--red:#ee1230;--gold:#ffd21f;--blue:#28c8ff;--cut1:polygon(0 6%,99% 0,100% 92%,1.5% 100%);--cut2:polygon(2% 0,100% 7%,98% 100%,0 94%)}
+*{box-sizing:border-box;margin:0;min-width:0;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+html,body{height:100%;overflow:hidden;background:var(--ink);color:#fff;font:16px/1.5 Fude,"Hiragino Mincho ProN",serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;color:#fff;border:0;background:none;padding:0;touch-action:none;cursor:pointer}
+.cutb{position:relative;isolation:isolate}.cutb::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--b,var(--red));clip-path:var(--cut1)}.cutb::after{content:"";position:absolute;inset:5px -5px -5px 5px;z-index:-2;background:var(--s,var(--ink));clip-path:var(--cut1)}
+.cutb:active{transform:translate(3px,3px)}.cutb:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#title,#end{position:fixed;inset:0;max-width:480px;margin:auto;display:flex;flex-direction:column;padding:max(22px,env(safe-area-inset-top)) 22px max(22px,env(safe-area-inset-bottom));pointer-events:none}
+#title>*,#end>*{pointer-events:auto}
+h1{font-size:min(104px,27vw);line-height:.95;letter-spacing:-.05em;transform:rotate(-6deg);transform-origin:0 100%;-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;text-shadow:6px 7px 0 var(--red);margin-top:12px;font-weight:400}
+.say{width:fit-content;background:var(--ink);padding:3px 16px 4px 12px;font-size:18px;transform:rotate(-2deg);clip-path:var(--cut2);margin-top:12px}.say+.say{background:#fff;color:var(--ink);transform:rotate(-1deg) translate(18px,-2px);margin-top:0}
+.how{margin-top:auto;background:var(--ink);clip-path:polygon(0 3%,100% 0,100% 98%,0 100%);margin-inline:-22px;padding:18px 24px 10px;list-style:none;display:grid;gap:6px;font-size:17px}.how li{display:flex;gap:10px;align-items:baseline}.how b{font-weight:400;flex:none;min-width:5.2em;padding:0 9px;text-align:center;clip-path:var(--cut2);background:var(--c);color:var(--ink)}
+.go{background:var(--ink);margin-inline:-22px;margin-bottom:calc(-1*max(22px,env(safe-area-inset-bottom)));padding:10px 24px max(22px,env(safe-area-inset-bottom));display:grid;gap:13px}.go button{height:60px;font-size:27px}.go button+button{--b:#fff;color:var(--ink);height:52px;font-size:22px;--s:var(--red)}
+#ui{position:fixed;inset:0;pointer-events:none;max-width:560px;margin:auto}#ui button{pointer-events:auto}
+#top{position:absolute;left:14px;right:14px;top:max(12px,env(safe-area-inset-top));display:flex;gap:12px;align-items:center}
+#way{flex:1;height:20px;background:var(--ink);clip-path:var(--cut2);position:relative}#way::before{content:"";position:absolute;inset:4px;background:#fff;transform-origin:0 0;transform:scaleX(var(--v,0))}#way::after{content:"向こう岸";position:absolute;right:8px;top:-1px;font-size:13px;line-height:21px;color:#fff;mix-blend-mode:difference}
+.purse{background:var(--gold);color:var(--ink);padding:0 14px 0 12px;font-size:24px;line-height:34px;clip-path:var(--cut2)}.purse small{font-size:14px;margin-right:5px}
+#mute{font-size:14px;line-height:34px;background:var(--ink);padding:0 10px;clip-path:var(--cut2)}
+#lv{position:absolute;left:14px;top:110px;width:26px;height:34%;background:var(--ink);clip-path:polygon(0 0,100% 2%,92% 100%,8% 98%)}#lv::before{content:"";position:absolute;inset:4px;background:var(--blue);transform-origin:0 100%;transform:scaleY(var(--v,0))}#lv.hot::before{background:var(--red)}#lvT{position:absolute;left:12px;top:78px;font-size:17px;background:var(--ink);padding:0 6px}
+#acts{position:absolute;inset:auto 18px max(22px,env(safe-area-inset-bottom));display:flex;gap:14px}#acts button{flex:1;height:84px;font-size:min(29px,7.4vw);color:var(--ink);--b:var(--blue);--s:#fff}#coin{--b:var(--gold)!important}#sink{--b:var(--red)!important;color:#fff!important}.ghost #acts button{font-size:min(23px,5.9vw)}#acts button{white-space:nowrap}#acts .on{transform:translate(4px,4px);filter:brightness(1.5)}
+#call{position:absolute;inset:27% 8px auto;display:grid;justify-items:center;gap:6px;text-align:center;animation:slam .2s cubic-bezier(.2,1.6,.4,1)}#call b{font-weight:400;font-size:min(37px,8.8vw);line-height:1.15;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;transform:rotate(-3deg);text-wrap:balance}#call span{background:var(--ink);padding:2px 14px;clip-path:var(--cut2);font-size:17px}#call span:empty{display:none}#call.small b{font-size:26px}#call.bad b{color:var(--gold)}
+#sec{position:absolute;right:16px;top:86px;font-size:64px;line-height:1;-webkit-text-stroke:11px var(--ink);paint-order:stroke fill;color:var(--gold)}
+@keyframes slam{from{transform:scale(1.9);opacity:0}}
+#end{justify-content:flex-end;gap:14px}#end h2{font-weight:400;font-size:min(58px,14vw);line-height:1.05;transform:rotate(-4deg);-webkit-text-stroke:12px var(--ink);paint-order:stroke fill;text-shadow:5px 6px 0 var(--red)}#endS{background:#fff;color:var(--ink);width:fit-content;padding:4px 18px;clip-path:var(--cut2);font-size:20px}#endL{list-style:none;padding:0;display:grid;gap:6px}#endL li{display:flex;justify-content:space-between;background:var(--ink);padding:6px 18px;clip-path:var(--cut1);font-size:19px}#endL .me{background:var(--gold);color:var(--ink)}#endL b{font-weight:400}#again{height:62px;font-size:26px;margin-top:4px}
+@media (prefers-reduced-motion:reduce){#call{animation:none}}@media (max-height:620px){h1{font-size:74px}.how{font-size:15px;gap:3px;padding-top:12px}.go button{height:50px}.go button+button{height:44px}}
+</style>
+<script type="importmap">{"imports":{"three":"../lib/three.module.min.js","three/examples/jsm/utils/BufferGeometryUtils.js":"../lib/BufferGeometryUtils.js"}}</script>
+</head>
+<body>
+<canvas id="view" aria-label="舟の上。指で見回す"></canvas>
+<main id="title">
+  <h1>舟幽霊</h1><p class="say">同じ舟に8人</p><p class="say">1人だけ、沈めたい</p>
+  <ul class="how"><li><b style="--c:var(--blue)">かき出す</b>舟の水をへらす</li><li><b style="--c:var(--gold)">すくう</b>川の小判を自分の袋へ</li><li><b style="--c:#fff">なぞる</b>みんなの手もとを見張る</li></ul>
+  <div class="go"><button class="cutb" id="guest" type="button">客で乗る</button><button class="cutb" id="ghost" type="button">舟幽霊で乗る</button></div>
+</main>
+<div id="ui" hidden>
+  <div id="top"><div id="way"></div><div class="purse"><small>小判</small><b id="purse" style="font-weight:400">0</b></div><button id="mute" type="button">音 入</button></div>
+  <div id="lvT">水</div><div id="lv"></div><div id="sec" aria-live="off"></div><div id="call" aria-live="polite" hidden></div>
+  <div id="acts"><button class="cutb" id="out" type="button">かき出す</button><button class="cutb" id="coin" type="button">すくう</button><button class="cutb" id="sink" type="button" hidden>沈める</button></div>
+</div>
+<section id="end" hidden><h2 id="endT"></h2><p id="endS"></p><ol id="endL"></ol><button class="cutb" id="again" type="button">もう一度</button></section>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
