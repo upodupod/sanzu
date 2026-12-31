@@ -4,12 +4,12 @@ import { Figure, load } from "./figure.js";
 import { cl, mix } from "./acts.js";
 import { dye, kin } from "../skin.js";
 
-let gl = null, dead = false; const sets = new Map(), cam = new T.PerspectiveCamera(36, 1, 0.05, 30), TAN = Math.tan(Math.PI / 10);
+let gl = null, dead = false, lost = false; const sets = new Map(), cam = new T.PerspectiveCamera(36, 1, 0.05, 30), TAN = Math.tan(Math.PI / 10);
 const letters = (s) => [...s].map((c, k) => `<span style="--k:${k}">${c}</span>`).join("");
 const el = (t, c, h = "") => { const e = document.createElement(t); e.className = c; e.innerHTML = h; return e; };
 function boot() {
   if (gl || dead) return !!gl; try { gl = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch { dead = true; return false; }
-  gl.outputColorSpace = T.LinearSRGBColorSpace; gl.setClearColor(0, 0); gl.domElement.addEventListener("webglcontextlost", () => { dead = true; }); return true;
+  gl.outputColorSpace = T.LinearSRGBColorSpace; gl.setClearColor(0, 0); const me = gl; gl.domElement.addEventListener("webglcontextlost", () => { if (gl === me) dead = lost = true; }); /* 自分で捨てた後の知らせは遅れて届く。次の舞台を巻きこまない */ return true;
 }
 const size = (w, h, most = 1.5) => { const r = Math.min(most, devicePixelRatio || 1, Math.sqrt(9e5 / (w * h))), W = Math.round(w * r), H = Math.round(h * r), c = gl.domElement; if (c.width !== W || c.height !== H) gl.setSize(W, H, false); U.dot.value = Math.max(3.2, H / 105); cam.clearViewOffset(); cam.aspect = w / h; cam.fov = (Math.atan(TAN * Math.max(1, 0.92 / cam.aspect)) * 360) / Math.PI; cam.updateProjectionMatrix(); };
 
@@ -68,7 +68,8 @@ export async function warm(ids) {
 // 途中でやめる時に、流れているものを片づける
 export function cancel() { for (const e of document.querySelectorAll(".c3,.c3s")) e.remove(); }
 export const able = (id) => !dead && !!gl && sets.has(id);
-export function drop() { cancel(); for (const S of sets.values()) S.free(); sets.clear(); if (gl) { const g = gl; gl = null; g.domElement.remove(); g.dispose(); if (!dead) g.forceContextLoss(); } dead = false; }
+export function drop() { cancel(); for (const S of sets.values()) S.free(); sets.clear(); if (gl) { const g = gl; gl = null; g.domElement.remove(); g.dispose(); if (!dead) g.forceContextLoss(); } dead = lost = false; }
+export const gone = () => lost; // 裏に回した間に、端末が絵の置き場を取り上げた
 
 /* ---- 奥義のカットイン。2.5秒。押すと飛ばせる ---- */
 export const LEN = 2.5; // 秒。ここを変えれば全員の長さがそろって変わる
