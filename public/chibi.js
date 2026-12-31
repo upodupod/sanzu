@@ -1,57 +1,37 @@
-// 戦場を走り回る、小さなリーダー。頭は大きな絵と同じもの。体は動きに合わせてその場で描く
-import { mug } from "./leaders.js";
-import { dye, kin, read } from "./skin.js";
+// 戦場を走り回る、小さなリーダー。頭は大きな絵の切り抜き、体は chibi/ の部品を組んで動かす
+import { Rig } from "./chibi/rig.js";
 import { KIT } from "./chibi2.js";
-export const LEAD = { gun: "kitsune", kama: "mukuro", bomb: "oni", rei: "kumo", ten: "tengu", ...Object.fromEntries(Object.keys(KIT).map((k) => [k, k])) };
+import { kin } from "./skin.js";
+export const LEAD = { gun: "kitsune", kama: "mukuro", bomb: "oni", rei: "kumo", ten: "tengu", ...Object.fromEntries(Object.keys(KIT).slice(5).map((k) => [k, k])) };
 const K = 0.0124, INK = "#0b0507", TAU = 6.2832, P = (d) => new Path2D(d);
-const SUIT = {
-  kitsune: { body: "#e8122f", trim: "#fff", belt: "#ffcf2e", foot: "#fff" }, mukuro: { body: "#173450", trim: "#5fc9ff", belt: "#e8122f", foot: "#0b141d" },
-  oni: { body: "#1c0c11", trim: "#e3122b", belt: "#f3e6c8", foot: "#e3122b" }, kumo: { body: "#4a2170", trim: "#b7ff3c", belt: "#160a20", foot: "#160a20" },
-  tengu: { body: "#f4fffb", trim: "#12a07c", belt: "#0b2230", foot: "#a55a22" },
-  ...Object.fromEntries(Object.entries(KIT).map(([k, q]) => [k, q.suit])),
-};
-const cold = {}, chill = (c) => (cold[c] ||= `rgb(${read(c).slice(0, 3).map((v, n) => Math.round(v * 0.45 + [140, 222, 255][n] * 0.55)).join()})`), plain = (c) => c;
-const ROBE = P("M-20 -50 Q-30 -22 -33 -4 L33 -4 Q30 -22 20 -50Z"), HEM = P("M-32 -13 L-33 -4 L33 -4 L32 -13Z"), LAPEL = P("M-8 -52 L4 -28 L14 -52Z"), BELT = P("M-26 -31 L26 -31 L27 -22 L-27 -22Z");
-const CLUB = P("M-5 26 L5 26 L7 -18 L-7 -18Z M-9 -16 L9 -16 L17 -78 Q0 -92 -17 -78Z"), BLADE = P("M0 -5 Q62 -13 104 3 Q60 7 0 5Z"), HILT = P("M-26 -4 L-3 -4 L-3 -11 L4 -11 L4 11 L-3 11 L-3 4 L-26 4Z"), SHIELD = P("M-20 -26 L0 -33 L20 -26 L22 10 L0 28 L-22 10Z");
-const FAN = (() => { const p = new Path2D(); p.moveTo(0, 0); p.arc(0, 0, 46, -0.95, 0.95); p.closePath(); return p; })(), FANR = (() => { const p = new Path2D(); p.arc(0, 0, 46, -0.95, 0.95); p.arc(0, 0, 31, 0.95, -0.95, true); p.closePath(); return p; })();
-const WINGS = P("M4 -2 Q-10 -30 -40 -42 Q-64 -48 -82 -36 L-66 -29 L-80 -14 L-61 -14 L-69 5 L-50 0 L-52 21 L-33 11 L-31 28 L-14 15 L4 11Z"), WINGIN = P("M-3 -6 Q-16 -28 -40 -34 Q-52 -37 -64 -33 L-49 -25 L-55 -12 L-37 -14 L-39 2 L-21 -6 L-15 5Z");
-const LEAF = (() => { const p = new Path2D(); for (const [a, l] of [[-1.05, 40], [1.05, 40], [-0.55, 49], [0.55, 49], [0, 54]]) { const c = Math.cos(a), s = Math.sin(a), q = (x, y) => [x * c - y * s, x * s + y * c]; p.moveTo(...q(-2, -4)); p.quadraticCurveTo(...q(l * 0.5, -13), ...q(l, 0)); p.quadraticCurveTo(...q(l * 0.5, 13), ...q(-2, 4)); p.closePath(); } return p; })();
 const tear = (g, x, y, r, a, col) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = col; g.beginPath(); g.moveTo(-r * 2.3, 0); g.quadraticCurveTo(-r * 0.7, -r * 1.05, 0, -r); g.arc(0, 0, r, -Math.PI / 2, Math.PI / 2); g.quadraticCurveTo(-r * 0.7, r * 1.05, -r * 2.3, 0); g.fill(); g.restore(); };
 // 火の玉。同じ色は1回だけ描いて使い回す
 const FR = 40, FX = FR * 3.2, FY = FR * 1.4, flames = new Map(), flame = (col) => { let c = flames.get(col); if (!c) { c = Object.assign(document.createElement("canvas"), { width: FR * 4.7, height: FY * 2 }); const g = c.getContext("2d"); tear(g, FX, FY, FR * 1.32, 0, INK); tear(g, FX, FY, FR, 0, col); tear(g, FX, FY, FR * 0.52, 0, "#fff"); flames.set(col, c); } return c; };
 export const wisp = (g, x, y, r, col, time, a = -Math.PI / 2) => { const c = flame(col), k = r / FR; g.save(); g.translate(x, y); g.rotate(a + Math.sin(time * 14 + x) * 0.12); g.drawImage(c, -FX * k, -FY * k, c.width * k, c.height * k); g.restore(); };
 
-// q: x,y(当たりの中心) f(向き) run dash swing kick(撃った反動) flash ghost slow col。an は前のコマの動きを覚えておく箱
+// q: x,y(当たりの中心) f(向き) run dash swing flash ghost slow col bare(1: 足もとの輪も武器もなし、2: 輪だけなし) far(首だけ離れている)
+// an は前のコマの動きを覚えておく箱。an.kick を1にすると、撃った動き
+const rig = new Rig(), lim = (v) => Math.max(-1, Math.min(1, v));
 export function chibi(g, wear, q, an, time, dt) {
-  const id = kin(wear), kit = KIT[id], face = id === "nue" && (q.fm ?? q.z?.m) ? `${wear}#${q.fm ?? q.z.m}` : wear, tone = dye(wear) || plain, u = SUIT[id], a = q.f, dx = Math.cos(a), dy = Math.sin(a), mx = q.x - (an.x ?? q.x), my = q.y - (an.y ?? q.y), f = 1 - Math.exp(-(dt || 0.016) * 12), jump = Math.hypot(mx, my) > 1.5; an.x = q.x; an.y = q.y; an.vx = (an.vx || 0) + ((jump || !dt ? 0 : mx / dt) - (an.vx || 0)) * f; an.vy = (an.vy || 0) + ((jump || !dt ? 0 : my / dt) - (an.vy || 0)) * f; an.s = an.s || 1; if (Math.abs(dx) > 0.25) an.s = dx < 0 ? -1 : 1; an.kick = Math.max(0, (an.kick || 0) - (dt || 0) * 7); an.w = (an.w || 0) + (dt || 0) * (q.run ? 15 : 3.4); if (an.kick > 0.9 && !an.hot) an.alt = !an.alt; an.hot = an.kick > 0.9;
-  const S = an.s, vx = Math.max(-1, Math.min(1, an.vx / 5)), vy = Math.max(-1, Math.min(1, an.vy / 5)), step = Math.sin(an.w), hop = q.run ? Math.abs(step) * 7 : 0, lean = vx * 0.16 * S + (q.swing > 0 ? 0.2 : 0) - an.kick * 0.16, back = dy < -0.35, up = (an.up = (an.up || 0) + ((q.dash && id === "tengu" ? 1 : 0) - (an.up || 0)) * f * 1.6) * 60; // up: 飛んでいる高さ
-  // 足もとの印: 席の色と、向いている方
-  if (q.bare) { if (!q.air) { g.fillStyle = "rgba(11,5,7,.5)"; g.beginPath(); g.ellipse(q.x + 0.05, q.y + 0.45, 0.5, 0.2, 0, 0, TAU); g.fill(); } } else { g.save(); g.translate(q.x, q.y + 0.4); g.fillStyle = "rgba(11,5,7,.5)"; g.beginPath(); g.ellipse(0.05, 0.05, 0.56, 0.24, 0, 0, TAU); g.fill(); g.lineWidth = 0.085; g.strokeStyle = q.col; g.beginPath(); g.ellipse(0, 0, 0.55, 0.25, 0, 0, TAU); g.stroke(); g.fillStyle = q.col; const ex = dx * 0.74, ey = dy * 0.36; g.beginPath(); g.moveTo(ex + dx * 0.2, ey + dy * 0.12); g.lineTo(ex - dy * 0.13, ey + dx * 0.09); g.lineTo(ex + dy * 0.13, ey - dx * 0.09); g.fill(); g.restore(); }
-  g.save(); if (q.ghost) g.globalAlpha *= 0.55 + Math.sin(time * 22) * 0.25; if (q.dash) { const c = mug(face, q.col, q.col); for (const k of [0.95, 0.62, 0.3]) { g.save(); g.globalAlpha = 0.6 - k * 0.5; g.translate(q.x - dx * k * 1.6, q.y + 0.4 - dy * k * 1.6 - up * K * (1 - k * 0.5)); g.scale(K * S, K); g.fillStyle = q.col; g.fill(ROBE); g.drawImage(c, -120, -180 - 42, 240, 230); g.restore(); } }
-  g.translate(q.x, q.y + 0.42); const flash = q.flash > 0, hold = () => { if (q.bare && q.bare !== 2) return; g.save(); g.translate(0, -0.34 - (hop + up) * K); gear(g, id, q, an, a, flash, time, tone, dt || 0); g.restore(); }; if (back) hold();
-  g.save(); g.scale(K * S, K); g.translate(0, -hop - up); g.rotate(lean); g.lineJoin = g.lineCap = "round"; const col = (c, main) => (flash ? "#fff" : q.slow ? chill(tone(c, main)) : tone(c, main)), wx = -vx * S, all = [];
-  const add = (p, c, w = 4) => all.push([p, c, w]);
-  // うしろになびくもの
-  if (id === "kitsune") for (const [n, c] of [[0, "#ff8a00"], [2, "#ff8a00"], [1, "#ffa51f"]]) { const r = -2.35 + (n - 1) * 0.42 + Math.sin(time * 3 + n) * 0.1 + wx * 0.5 - vy * 0.3, l = 62, X = Math.cos(r), Y = Math.sin(r); add(P(`M-6 -20 Q${-6 + X * l * 0.4 - Y * 17} ${-20 + Y * l * 0.4 + X * 17} ${-6 + X * l} ${-20 + Y * l} Q${-6 + X * l * 0.4 + Y * 17} ${-20 + Y * l * 0.4 - X * 17} -6 -20Z`), c); add(P(`M${-6 + X * l * 0.62 - Y * 8} ${-20 + Y * l * 0.62 + X * 8} L${-6 + X * l} ${-20 + Y * l} L${-6 + X * l * 0.62 + Y * 8} ${-20 + Y * l * 0.62 - X * 8}Z`), "#fff", 0); }
-  if (id === "mukuro") { const e = 34 + Math.sin(time * 7) * 5, X = -20 + wx * 46, Y = -4 - Math.abs(vx) * 16; add(P(`M-16 -50 Q${-34 + wx * 12} -30 ${X - 22} ${Y + 5} Q${X - 4} ${Y - 4} ${X + 6} ${Y + 7} Q${X + 18} ${Y - 3} ${e - 8} -2 L16 -50Z`), "#0e3a5c"); }
-  if (id === "oni") { g.save(); g.restore(); add(null, () => { g.save(); g.translate(-15, -34); g.rotate(-0.75 + wx * 0.2); shape(CLUB, "#3a2028", 4); g.restore(); }); }
-  if (id === "tengu") for (const s of [1, -1]) add(null, () => { const r = (up > 8 ? 0.45 + Math.sin(time * 34) * 0.6 : 0.62 + Math.sin(an.w * 0.5) * 0.13 - Math.abs(vx) * 0.25) - s * wx * 0.12; g.save(); const z = up > 8 ? 1.3 : 1.12; g.translate(-s * 14, -46); g.scale(s * z, z); g.rotate(r); shape(WINGS, "#0e2c3d", 4); if (!pass) { g.fillStyle = col("#19c79a"); g.fill(WINGIN); } g.restore(); });
-  if (id === "kumo") for (let n = 0; n < 6; n++) { const s = n % 2 ? 1 : -1, m = n >> 1, w = Math.sin(an.w * 0.9 + n * 1.7) * (q.run ? 7 : 2.5), x = s * (44 + m * 5), y = -62 + m * 24 + w; add(P(`M${s * 8} ${-42 + m * 6} L${x * 0.8} ${y - 14} L${x + s * 5} ${y + 22}`), null, m); }
-  const C = { add, wx, vx, vy, step, time, q, g, col }; kit?.back?.(C); if (u.foot) add(P(`M-19 ${-3 + Math.max(0, -step) * -9} l14 0 l1 9 l-17 0Z`), u.foot); if (u.foot) add(P(`M5 ${-3 + Math.max(0, step) * -9} l14 0 l2 9 l-17 0Z`), u.foot);
-  add(ROBE, u.body); add(HEM, u.trim, 0); if (kit?.lapel !== null) add(LAPEL, kit?.lapel || (id === "oni" ? "#f0182f" : id === "tengu" ? "#19c79a" : "#fff"), 2.4); add(BELT, u.belt, 2.4); kit?.front?.(C);
-  function shape(p, c, w) { if (pass) { g.lineWidth = 15; g.strokeStyle = q.col; g.stroke(p); } else { if (w) { g.lineWidth = w * 1.9; g.strokeStyle = INK; g.stroke(p); } g.fillStyle = col(c, w > 3); g.fill(p); } }
-  let pass = 1; for (pass = 1; pass >= 0; pass--) for (const [p, c, w] of all) { if (!p) c(pass); else if (typeof c === "string" && c.startsWith("line:")) { if (!pass) { g.lineWidth = w; g.strokeStyle = col(c.slice(5)); g.stroke(p); } } else if (c === null) { for (const [lw, cc] of pass ? [[16, q.col]] : [[9, INK], [5, col("#5b2f80")]]) { g.lineWidth = lw; g.strokeStyle = cc; g.stroke(p); } } else shape(p, c, w); }
-  if (q.far) { g.restore(); if (!back) hold(); return void g.restore(); } g.translate(2, (kit ? kit.head[0] : id === "tengu" ? -54 : -43) + Math.sin(an.w * 2) * (q.run ? 1.5 : 0.8)); g.rotate((back ? -0.1 : 0.06) + Math.sin(time * 2.4) * 0.03 - lean * 0.4 + dy * 0.1); { const z = kit ? kit.head[1] : id === "tengu" ? 0.86 : 1.06; g.scale(z, z); } g.drawImage(mug(face, q.col, flash ? "#fff" : q.slow ? "氷" : null), -120, -180, 240, 230); g.restore();
-  if (!back) hold(); g.restore();
+  const id = kin(wear), kit = KIT[id], fm = id === "nue" ? (q.fm ?? q.z?.m) || 0 : 0, dx = Math.cos(q.f), dy = Math.sin(q.f), mx = q.x - (an.x ?? q.x), my = q.y - (an.y ?? q.y), e = dt || 0, f = 1 - Math.exp(-(dt || 0.016) * 12), jump = Math.hypot(mx, my) > 1.5;
+  an.x = q.x; an.y = q.y; an.vx = (an.vx || 0) + ((jump || !dt ? 0 : mx / dt) - (an.vx || 0)) * f; an.vy = (an.vy || 0) + ((jump || !dt ? 0 : my / dt) - (an.vy || 0)) * f; an.s = an.s || 1; if (Math.abs(dx) > 0.25) an.s = dx < 0 ? -1 : 1; an.kick = Math.max(0, (an.kick || 0) - e * 7); an.w = (an.w || 0) + e * (q.run ? 15 : 3.4); if (an.kick > 0.9 && !an.hot) an.alt = !an.alt; an.hot = an.kick > 0.9;
+  const S = an.s, vx = lim(an.vx / 5), vy = lim(an.vy / 5), wx = -vx * S, up = (an.up = (an.up || 0) + ((q.dash && id === "tengu" ? 1 : 0) - (an.up || 0)) * f * 1.6) * 60;
+  // 布や尾。体より少し遅れて、行きすぎて戻る
+  an.nx ??= wx; an.nv = (an.nv || 0) + ((wx - an.nx) * 190 - (an.nv || 0) * 13) * Math.min(e, 0.034); an.nx = lim(an.nx + an.nv * Math.min(e, 0.034)); an.go = (an.go ?? (q.run ? 1 : 0)) + ((q.run ? 1 : 0) - (an.go ?? 0)) * f;
+  foot(g, q, dx, dy); const step = Math.sin(an.w), beat = Math.abs(step), go = an.go, k = an.kick, dash = q.dash ? 1 : 0;
+  // 走りは、踏むたびに縮んで、伸びて跳ねる
+  const hop = go * beat ** 0.8 * 11 * (kit.hop ?? 1), sy = 1 + (go ? (beat - 0.42) * 0.17 * go : step * 0.018) - (q.flash > 0 ? 0.05 : 0), lean = vx * S * 0.2 + dash * vx * S * 0.16 + (q.swing > 0 ? 0.16 : 0) - k * 0.12 - (q.flash > 0 ? 0.14 : 0);
+  const C = { q, an, time, dt: e, wx: an.nx, vx, vy, go, k, dash, up, hop, lean, step, S, fm, bare: q.bare === 1, back: dy < -0.35, a: Math.atan2(dy, dx * S) - lean, w: an.w, col: q.col, fire: wisp };
+  rig.start(wear, kit, q.col, q.flash > 0 ? "白" : q.slow ? "氷" : ""); rig.at(0, -hop - up, lean, () => kit.draw(rig, C), 2 - sy, sy);
+  g.save(); g.translate(q.x, q.y + 0.42); g.scale(K * S, K); const gx = -dx * S / K, gy = -dy / K; if (q.dash) { g.save(); rig.trail(g, fm, [0.95, 0.62, 0.3].map((n) => [gx * n * 1.6, gy * n * 1.6 + up * n * 0.5, 0.6 - n * 0.5])); g.restore(); }
+  if (q.ghost) rig.veil(g, 0.55 + Math.sin(time * 22) * 0.25); else { rig.paint(g, 1); rig.paint(g, 0); } g.restore();
 }
-// 手に持つもの。狙っている方へ向く
-function gear(g, id, q, an, a, flash, time, tone, dt) {
-  const rim = (p, c) => { g.lineWidth = 15; g.strokeStyle = q.col; g.stroke(p); g.lineWidth = 6; g.strokeStyle = INK; g.stroke(p); g.fillStyle = flash ? "#fff" : tone(c, true); g.fill(p); }, up = Math.cos(a) < 0 ? -1 : 1; g.lineJoin = g.lineCap = "round"; if (KIT[id]) { an.turn = -a; g.rotate(a); return KIT[id].gear(g, q, an, up, (c, m) => (flash ? "#fff" : tone(c, m)), time, wisp, dt); }
-  if (id === "mukuro") { const w = q.swing > 0 ? 1.7 - q.swing * 17 : 0.85; g.rotate(a); g.scale(K, K * up); g.rotate(w * (up > 0 ? 1 : 1)); g.translate(34, 0); rim(BLADE, "#e8f4ff"); g.fillStyle = tone("#7fd6ff"); g.fillRect(8, -1, 70, 3); rim(HILT, "#e8122f"); return; }
-  g.rotate(a); if (id === "kitsune") { const k = an.kick; g.translate(0.36 + k * 0.22, 0); g.scale(K, K); g.rotate(k * 0.9 * up); rim(FAN, "#fff"); g.fillStyle = flash ? "#fff" : tone("#e8122f"); g.fill(FANR); g.lineWidth = 2.4; g.strokeStyle = INK; for (const n of [-0.6, -0.2, 0.2, 0.6]) { g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(n) * 46, Math.sin(n) * 46); g.stroke(); } if (k > 0.45) { g.fillStyle = "#fff"; g.beginPath(); for (let n = 0; n < 12; n++) { const r = n % 2 ? 12 : 30, b = (n / 12) * TAU; g.lineTo(62 + Math.cos(b) * r, Math.sin(b) * r); } g.fill(); } return; }
-  if (id === "tengu") { const k = an.kick; g.translate(0.34 + k * 0.2, 0); g.scale(K, K); g.rotate((k * 1.5 - 0.15) * up); g.lineWidth = 9; g.strokeStyle = INK; g.beginPath(); g.moveTo(-16, 0); g.lineTo(4, 0); g.stroke(); rim(LEAF, "#19c79a"); g.lineWidth = 2.4; g.strokeStyle = flash ? "#fff" : "#eafff7"; g.beginPath(); for (const n of [-1.05, -0.55, 0, 0.55, 1.05]) { g.moveTo(Math.cos(n) * 10, Math.sin(n) * 10); g.lineTo(Math.cos(n) * 36, Math.sin(n) * 36); } g.stroke(); return; }
-  if (id === "oni") { const k = an.kick; g.translate(0.5 - k * 0.3, 0); g.rotate(-a); g.scale(K * (1 - k * 0.8), K * (1 - k * 0.8)); drum(g, q.col, time); return; }
-  if (id === "kumo") { g.translate(0.5, 0); g.rotate(-a); g.scale(K, K); g.fillStyle = INK; g.beginPath(); g.arc(0, 0, 19, 0, TAU); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(0, 0, 14.5, 0, TAU); g.fill(); g.strokeStyle = q.col; g.lineWidth = 4; for (const n of [0.4, 1.4, 2.4]) { g.beginPath(); g.ellipse(0, 0, 14, 5, n + time, 0, TAU); g.stroke(); } }
+// ろくろ首の、体から離れた頭だけ。(x,y) はあごの下
+export function crown(g, wear, col, x, y) { rig.start(wear, KIT.kubi, col, ""); rig.put("kao", x, y); rig.paint(g, 0); }
+// 足もとの印。席の色の輪と、向いている方の矢じり
+function foot(g, q, dx, dy) {
+  g.fillStyle = "rgba(11,5,7,.5)"; if (q.bare) { if (!q.air) { g.beginPath(); g.ellipse(q.x + 0.05, q.y + 0.45, 0.5, 0.2, 0, 0, TAU); g.fill(); } return; }
+  g.save(); g.translate(q.x, q.y + 0.4); g.beginPath(); g.ellipse(0.05, 0.05, 0.56, 0.24, 0, 0, TAU); g.fill(); g.lineWidth = 0.085; g.strokeStyle = q.col; g.beginPath(); g.ellipse(0, 0, 0.55, 0.25, 0, 0, TAU); g.stroke(); g.fillStyle = q.col; const ex = dx * 0.74, ey = dy * 0.36; g.beginPath(); g.moveTo(ex + dx * 0.2, ey + dy * 0.12); g.lineTo(ex - dy * 0.13, ey + dx * 0.09); g.lineTo(ex + dy * 0.13, ey - dx * 0.09); g.fill(); g.restore();
 }
 // 爆弾。中心 (0,0)、半径およそ20
 export function drum(g, col, time) { g.fillStyle = INK; g.beginPath(); for (let i = 0; i < 16; i++) { const r = i % 2 ? 20 : 30, a = (i / 16) * TAU + time * 1.5; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.fill(); g.fillStyle = col; g.beginPath(); g.arc(0, 0, 18, 0, TAU); g.fill(); g.fillStyle = INK; g.beginPath(); g.ellipse(-6, -2, 4, 5.5, 0, 0, TAU); g.ellipse(6, -2, 4, 5.5, 0, 0, TAU); g.fill(); g.fillRect(-7, 6, 14, 5); g.fillStyle = Math.sin(time * 34) > 0 ? "#fff" : "#ffd21f"; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 5 : 13, a = (i / 10) * TAU + time * 9; g.lineTo(14 + Math.cos(a) * r, -24 + Math.sin(a) * r); } g.fill(); }

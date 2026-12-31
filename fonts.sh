@@ -4,7 +4,7 @@
 set -e
 T=$(mktemp); python3 - > "$T" <<'P'
 import glob
-s=set(''.join(open(f,encoding='utf8').read() for f in glob.glob('public/*.html')+[f for d in ('','who/','foe/','scene/','3d/','3d/act/','3d/m/') for f in glob.glob(f'public/{d}*.js') if not f.endswith('three.js')]+glob.glob('public/*.css')+glob.glob('src/*.js')))
+s=set(''.join(open(f,encoding='utf8').read() for f in glob.glob('public/*.html')+[f for d in ('','who/','chibi/','foe/','scene/','3d/','3d/act/','3d/m/') for f in glob.glob(f'public/{d}*.js') if not f.endswith('three.js')]+glob.glob('public/*.css')+glob.glob('src/*.js')))
 s|={chr(c) for c in [*range(0x3041,0x3097),*range(0x30a1,0x30fd),*range(0x20,0x7f)]}|set('、。！？「」（）ー・…')
 print(''.join(sorted(c for c in s if c>=' ')))
 P

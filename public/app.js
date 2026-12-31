@@ -10,6 +10,7 @@ import { oni } from "./oni-play.js";
 import { michi } from "./michi.js";
 import { GROUND, thumb } from "./oni-stage.js";
 import * as how from "./howto.js";
+import { plate } from "./qr.js";
 import { hit, onfeat, total } from "./feat.js";
 import { face as fuda } from "./oni-cards.js";
 import { BACK } from "./oni-back.js";
@@ -34,7 +35,7 @@ let now = null, solo = 0; // 遊んでいるゲーム。solo: 1人用で遊ん�
 const inGame = () => screen && screen !== "home" && screen !== "lobby";
 
 function show(s) {
-  if (screen === s) return; const from = screen; screen = s; mods.oni.unbook();
+  if (screen === s) return; const from = screen; screen = s; $("call").hidden = true; mods.oni.unbook();
   for (const k of ["home", "lobby", "play", "oni"]) $(k).hidden = k !== s;
   const g = inGame(); if (!g) snd.music("menu"); if (s === "lobby") snd.pack(kit(pick)); $("bg").hidden = g; if (!g) $("result").hidden = true; if (!g) { mods[now]?.stop(); now = null; requestAnimationFrame(draw); }
   $("exit").hidden = !g; $("bye").hidden = true;
@@ -49,9 +50,11 @@ function draw(now) {
   if (inGame()) return; nextDraw(screen !== "home" ? 300 : eco.on || now - touched > 15000 ? 83 : 42);
   const d = Math.min(2, devicePixelRatio || 1), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d), flat = innerHeight <= 520 && innerWidth >= 640, W = screen !== "home" ? innerWidth : flat ? innerWidth / 2 : Math.min(innerWidth, 460); // flat: 横向きのスマホ。左に絵、右に入力欄
   if (bg.width !== w || bg.height !== h) { bg.width = w; bg.height = h; } const k = [screen, w, h].join(); if (screen !== "home" && laid === k) return; laid = k;
-  g.setTransform(d, 0, 0, d, 0, 0); g.save(); if (innerWidth > W) { g.fillStyle = INK; g.fillRect(0, 0, innerWidth, innerHeight); g.translate(flat ? 0 : (innerWidth - W) / 2, 0); g.beginPath(); g.rect(0, 0, W, innerHeight); g.clip(); } scene(g, W, innerHeight, now / 1000, screen === "home"); g.restore();
+  g.setTransform(d, 0, 0, d, 0, 0); g.save(); if (innerWidth > W) { g.fillStyle = INK; g.fillRect(0, 0, innerWidth, innerHeight); g.translate(flat ? 0 : (innerWidth - W) / 2, 0); g.beginPath(); g.rect(0, 0, W, innerHeight); g.clip(); } scene(g, W, innerHeight, now / 1000, screen === "home"); g.restore(); bg.classList.add("on");
 }
 
+// 向きを変えたら看板の大きさも変わる
+let turn = 0; addEventListener("resize", () => { clearTimeout(turn); turn = setTimeout(() => screen === "lobby" && render(), 180); });
 // 音の切り替え
 const mute = (n) => { for (const b of document.querySelectorAll(".mute")) b.textContent = snd.MODES[snd.mode(n)]; }; mute();
 for (const b of document.querySelectorAll(".mute")) b.onclick = () => { mute((snd.mode() + 1) % 3); snd.wake(); snd.item(); };
@@ -100,7 +103,9 @@ function on(m) {
   else if (m.t === "s") mods[now]?.snap(m);
   else if (m.t === "over" && now) { $("exit").hidden = $("bye").hidden = true; const g = now, p = mods[g].over(m), fin = () => now === g && room.phase === "over" && result(m); p?.then ? p.then(fin) : fin(); } // 最後の一撃を見せ終わるまで待つゲームもある
 }
+let crowd = 0;
 function render() {
+  { const n = room.players.filter((p) => !p.cpu).length; if (n > crowd) $("call").hidden = true; crowd = n; } // 誰か来たら、呼ぶ札を閉じる
   const gone = room.cast.filter((p) => !p.on).map((p) => p.name);
   $("quit").textContent = now === "michi" ? "待たずに1人で続ける" : "待たずに部屋へ戻る"; veil(room.paused && gone.length ? `${gone.join("と")}の接続が切れました\n戻るのを待っています` : "");
   if (solo) { const n = room.players.filter((p) => !p.cpu).length; if (n > solo) mods.oni.note(`${room.players.filter((p) => !p.cpu).at(-1).name}が部屋に来た`); solo = Math.max(1, n); return; }
@@ -195,11 +200,14 @@ async function share(blob, name) {
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 $("leave").onclick = () => home();
-$("invite").onclick = async () => {
-  const url = `${location.origin}/?r=${code}`, b = $("invite");
-  if (navigator.share) { try { await navigator.share({ title: "三途", text: `あいことば ${code}`, url }); return; } catch (e) { if (e.name === "AbortError") return; } }
+// 友達を呼ぶ。隣にいる人にはQRコード、離れている人にはリンク
+const here = () => `${location.origin}/?r=${code}`, uncall = () => ($("call").hidden = true);
+$("invite").onclick = () => { const c = $("qr"), q = plate(here(), 8); c.hidden = !q; if (q) { c.width = q.width; c.height = q.height; c.getContext("2d").drawImage(q, 0, 0); } $("qrCode").textContent = code; $("link").textContent = "リンクを送る"; $("call").hidden = false; snd.wake(); snd.item(); };
+$("shut").onclick = () => { uncall(); snd.tick(); }; $("call").onclick = (e) => { if (e.target === $("call")) uncall(); };
+$("link").onclick = async () => {
+  const url = here(), b = $("link"); snd.tick();
+  if (navigator.share) { try { await navigator.share({ title: "三途", text: `あいことば ${code}`, url }); return uncall(); } catch (e) { if (e.name === "AbortError") return; } }
   try { await navigator.clipboard.writeText(url); b.textContent = "リンクをコピーしました"; } catch { b.textContent = url; }
-  setTimeout(() => (b.textContent = "仲間を呼ぶ"), 2500);
 };
 // 両手の親指で遊ぶので、指2本で画面を拡大させない。iPhoneは viewport の拡大禁止を無視するため、触った時点で止める
 // もう拡大している時だけは止めない。つまんで元に戻せるように
@@ -211,5 +219,5 @@ eye?.addEventListener("resize", () => document.documentElement.classList.toggle(
 $("play").addEventListener("contextmenu", (e) => e.preventDefault()); // 長押しで端末のメニューを出さない
 document.addEventListener("visibilitychange", () => { if (!document.hidden && inGame()) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); });
 if (/^(localhost|127\.)/.test(location.hostname)) { window.__mods = mods; window.__room = () => { room = { ...room, seat: 0, cast: [{ name: "あかり" }, { name: "亡者・壱" }, { name: "さくらこ" }, { name: "ゆうと" }] }; screen = "play"; }; }
-mode(); show("home"); prime(GAMES.map(sign));
+mode(); show("home"); prime(GAMES.map(sign)); if ($("enter").dataset.wait) $("enter").requestSubmit(); // 読みこみが終わる前に押した人
 if (joining && store(sessionStorage, "sanzu-in") === link) connect(link); // 途中で読みこみ直した人は、そのまま元の部屋へ

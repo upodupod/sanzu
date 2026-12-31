@@ -7,17 +7,163 @@
 <meta name="description" content="撃ち合い、花札、奪い合い。スマホで戦う和風パンクな対戦ゲーム。1人でも遊べる。">
 <meta property="og:title" content="三途">
 <meta property="og:description" content="撃ち合い、花札、奪い合い。スマホで戦う和風パンクな対戦ゲーム。1人でも遊べる。">
+<meta property="og:type" content="website">
+<meta property="og:image" content="/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="三途">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="app.webmanifest">
 <title>三途</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230b0507'/%3E%3Cpath d='M9 8q6 8 0 12q-6-4 0-12' fill='%2328c8ff'/%3E%3Cpath d='M23 8q6 8 0 12q-6-4 0-12' fill='%23ff2e2e'/%3E%3Cpath d='M16 14q6 8 0 12q-6-4 0-12' fill='%23ffd21f'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/fude.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<!-- 先読み -->
+<link rel="modulepreload" href="app.js">
+<link rel="modulepreload" href="cover.js">
+<link rel="modulepreload" href="punk.js">
+<link rel="modulepreload" href="leaders.js">
+<link rel="modulepreload" href="skin.js">
+<link rel="modulepreload" href="paper.js">
+<link rel="modulepreload" href="who/oni.js">
+<link rel="modulepreload" href="who/body.js">
+<link rel="modulepreload" href="who/kitsune.js">
+<link rel="modulepreload" href="who/mukuro.js">
+<link rel="modulepreload" href="who/kumo.js">
+<link rel="modulepreload" href="who/tengu.js">
+<link rel="modulepreload" href="who/tanu.js">
+<link rel="modulepreload" href="who/hebi.js">
+<link rel="modulepreload" href="who/kaji.js">
+<link rel="modulepreload" href="who/moku.js">
+<link rel="modulepreload" href="who/kapa.js">
+<link rel="modulepreload" href="who/biwa.js">
+<link rel="modulepreload" href="who/kubi.js">
+<link rel="modulepreload" href="who/nue.js">
+<link rel="modulepreload" href="oni-cards.js">
+<link rel="modulepreload" href="oni-core.js">
+<link rel="modulepreload" href="oni-back.js">
+<link rel="modulepreload" href="feat.js">
+<link rel="modulepreload" href="fuda/a.js">
+<link rel="modulepreload" href="fuda/kit.js">
+<link rel="modulepreload" href="fuda/b.js">
+<link rel="modulepreload" href="fuda/c.js">
+<link rel="modulepreload" href="fuda/d.js">
+<link rel="modulepreload" href="scene/kit.js">
+<link rel="modulepreload" href="yokai.js">
+<link rel="modulepreload" href="foe/amano.js">
+<link rel="modulepreload" href="foe/kit.js">
+<link rel="modulepreload" href="foe/busuma.js">
+<link rel="modulepreload" href="foe/futa.js">
+<link rel="modulepreload" href="foe/garan.js">
+<link rel="modulepreload" href="foe/gama.js">
+<link rel="modulepreload" href="foe/hibi.js">
+<link rel="modulepreload" href="foe/kuruma.js">
+<link rel="modulepreload" href="foe/nama.js">
+<link rel="modulepreload" href="foe/nui.js">
+<link rel="modulepreload" href="foe/nurari.js">
+<link rel="modulepreload" href="foe/susu.js">
+<link rel="modulepreload" href="foe/take.js">
+<link rel="modulepreload" href="foe/umi.js">
+<link rel="modulepreload" href="foe/watashi.js">
+<link rel="modulepreload" href="foe/yama.js">
+<link rel="modulepreload" href="foe/yume.js">
+<link rel="modulepreload" href="art.js">
+<link rel="modulepreload" href="arena.js">
+<link rel="modulepreload" href="sound.js">
+<link rel="modulepreload" href="audio/table.js">
+<link rel="modulepreload" href="tama.js">
+<link rel="modulepreload" href="tama-core.js">
+<link rel="modulepreload" href="tama-evo.js">
+<link rel="modulepreload" href="kin-lib.js">
+<link rel="modulepreload" href="kin.js">
+<link rel="modulepreload" href="kin-tanu.js">
+<link rel="modulepreload" href="kin-hebi.js">
+<link rel="modulepreload" href="kin-kaji.js">
+<link rel="modulepreload" href="kin-moku.js">
+<link rel="modulepreload" href="kin-kapa.js">
+<link rel="modulepreload" href="kin-biwa.js">
+<link rel="modulepreload" href="kin-kubi.js">
+<link rel="modulepreload" href="kin-nue.js">
+<link rel="modulepreload" href="tama-style.js">
+<link rel="modulepreload" href="tama-art.js">
+<link rel="modulepreload" href="chibi.js">
+<link rel="modulepreload" href="chibi/rig.js">
+<link rel="modulepreload" href="chibi2.js">
+<link rel="modulepreload" href="chibi/kitsune.js">
+<link rel="modulepreload" href="chibi/mukuro.js">
+<link rel="modulepreload" href="chibi/oni.js">
+<link rel="modulepreload" href="chibi/kumo.js">
+<link rel="modulepreload" href="chibi/tengu.js">
+<link rel="modulepreload" href="chibi/tanu.js">
+<link rel="modulepreload" href="chibi/hebi.js">
+<link rel="modulepreload" href="chibi/kaji.js">
+<link rel="modulepreload" href="chibi/moku.js">
+<link rel="modulepreload" href="chibi/kapa.js">
+<link rel="modulepreload" href="chibi/biwa.js">
+<link rel="modulepreload" href="chibi/kubi.js">
+<link rel="modulepreload" href="chibi/nue.js">
+<link rel="modulepreload" href="tama-place.js">
+<link rel="modulepreload" href="scene/ba-kit.js">
+<link rel="modulepreload" href="scene/ba-floor.js">
+<link rel="modulepreload" href="scene/ba-soto.js">
+<link rel="modulepreload" href="scene/ba-wall.js">
+<link rel="modulepreload" href="scene/ba-fx.js">
+<link rel="modulepreload" href="tama-evo-art.js">
+<link rel="modulepreload" href="stamp.js">
+<link rel="modulepreload" href="tama-kin-art.js">
+<link rel="modulepreload" href="tama-hud.js">
+<link rel="modulepreload" href="cast.js">
+<link rel="modulepreload" href="kin-net.js">
+<link rel="modulepreload" href="tama-kin-snd.js">
+<link rel="modulepreload" href="camp.js">
+<link rel="modulepreload" href="tama-demo.js">
+<link rel="modulepreload" href="tama-grow.js">
+<link rel="modulepreload" href="ahead.js">
+<link rel="modulepreload" href="stage.js">
+<link rel="modulepreload" href="oni-play.js">
+<link rel="modulepreload" href="oni-cpu.js">
+<link rel="modulepreload" href="oni-trip.js">
+<link rel="modulepreload" href="oni-day.js">
+<link rel="modulepreload" href="oni-table.js">
+<link rel="modulepreload" href="mark/pic.js">
+<link rel="modulepreload" href="oni-stage.js">
+<link rel="modulepreload" href="scene/stage.js">
+<link rel="modulepreload" href="oni-assist.js">
+<link rel="modulepreload" href="oni-log.js">
+<link rel="modulepreload" href="oni-story.js">
+<link rel="modulepreload" href="oni-sheets.js">
+<link rel="modulepreload" href="michi-core.js">
+<link rel="modulepreload" href="michi-gear.js">
+<link rel="modulepreload" href="michi-day.js">
+<link rel="modulepreload" href="oni-fx.js">
+<link rel="modulepreload" href="michi.js">
+<link rel="modulepreload" href="michi-road.js">
+<link rel="modulepreload" href="michi-event.js">
+<link rel="modulepreload" href="michi-table.js">
+<link rel="modulepreload" href="michi-deep.js">
+<link rel="modulepreload" href="michi-ui.js">
+<link rel="modulepreload" href="michi-scene.js">
+<link rel="modulepreload" href="scene/a.js">
+<link rel="modulepreload" href="daitengu.js">
+<link rel="modulepreload" href="cut.js">
+<link rel="modulepreload" href="scene/b.js">
+<link rel="modulepreload" href="michi-map.js">
+<link rel="modulepreload" href="scene/map.js">
+<link rel="modulepreload" href="howto.js">
+<link rel="modulepreload" href="qr.js">
+<link rel="modulepreload" href="tama-fiend.js">
+<!-- ここまで -->
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
 
-<main id="home" class="screen" hidden>
+<main id="home" class="screen">
   <header><h1>三途</h1><p>撃って 育てて 喰らい合う</p><p>1人でも4人でも</p></header>
-  <form id="enter" autocomplete="off">
+  <form id="enter" autocomplete="off" onsubmit="this.dataset.wait=1;return false">
     <label>なまえ<input id="name" maxlength="8" placeholder="8文字まで" enterkeyhint="done"></label>
     <label id="codeRow" hidden>あいことば<input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="4桁の数字"></label>
     <button class="main" id="go" type="submit">部屋をつくる</button>
@@ -61,6 +207,7 @@
 <section id="how" hidden><h2 id="howName"></h2><ol></ol><button class="main" id="howOk" type="button"></button></section>
 <div id="wait" class="veil even" hidden><p id="waitText"></p><button class="sub" id="quit" type="button">待たずに部屋へ戻る</button></div>
 <button id="exit" type="button" aria-label="途中で退出する" hidden>退出</button>
+<section id="call" hidden><div><h2>仲間を呼ぶ</h2><canvas id="qr" width="1" height="1" role="img" aria-label="部屋に入るQRコード"></canvas><p>カメラで読めばすぐ入れる<br>あいことば <b id="qrCode"></b></p><button class="main" type="button" id="link">リンクを送る</button><div class="row"><button class="sub" type="button" id="shut">閉じる</button></div></div></section>
 <section id="bye" hidden><div><h2>途中でやめる?</h2><p></p><button class="main" type="button" id="stay">続ける</button><div class="row"><button class="sub" type="button" id="toRoom">部屋に戻る</button><button class="sub" type="button" id="toHome"></button></div></div></section>
 <div id="news" role="status" hidden></div>
 <script type="module" src="app.js"></script>
