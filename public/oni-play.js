@@ -126,7 +126,7 @@ const mark = []; // 相手がこの番に動かした札
 const AFTER = ["kagami", "@hebi"]; // 上がりのあとに返ってくるもの
 const best = (i, n, s) => { if (!i && n > info.big) { info.big = n; info.bn = s; } };
 async function show(G, q) {
-  const { i } = q, u = L.u, log = () => { tell(G, q, link ? G.n + 1 : G.n); feed(G); }; if (q.t !== "agari") log();
+  const { i } = q, u = L.u, log = () => { tell(G, q, link ? G.n + 1 : G.n); feed(G); if (G.no) save(G); }; if (q.t !== "agari") log();
   if (q.t === "play" && !i) fresh(); if (q.t === "turn" && i) fresh((mark.length = 0, mark));
   if (q.t === "deal") { make(G.p[0].mk, G.p[1].mk, G.p[0].id); slots.length = 0; G.log = []; fresh(); G.prev = [new Map(), new Map()]; const [dx, dy] = deckAt(); for (let c = 0; c < 48; c++) put(c, dx, dy, L.fs, 0, 1, false, 0); hud(G); ofudas(G); whose(-1); tip(""); await nap(60); const all = [...G.field, ...G.p[0].hand, ...G.p[1].hand]; all.forEach((c, n) => (node(c).style.transitionDelay = n * 18 / S.fast + "ms")); place(G); for (let n = 0; n < 6; n++) sfx("deal", { at: n * 0.075, rate: 0.95 + n * 0.03, gap: 1 }); await nap(720); for (const c of all) node(c).style.transitionDelay = ""; if (G.mult > 1) await banner("倍率 ×" + G.mult, "流れのつづき", "k", 700); stop(); await dawn(G, q.fx); G.p.forEach((p, i) => life(i, p.life, p.max)); return; }
   if (q.t === "turn") { turnTo(i); await nap(i ? 320 : 140); return; }
@@ -167,10 +167,12 @@ const rest = (q) => Math.max(0, q.left - (performance.now() - (q.at ??= performa
 export const next = () => (Q.length ? Q.shift() : race(new Promise((ok) => (bell = ok))).then(() => Q.shift())), arrive = () => (Q.length ? Promise.resolve(out) : new Promise((ok) => (bell = () => ok(out))));
 // きいている間に次の出来事が届いたら、時間切れ。画面を片づけて先へ進む
 async function until(p) { const a = await race(Promise.race([p, arrive()])); bell = null; if (a !== out) return a; ask?.off(); ask = null; clear(); tip(""); V.over.textContent = ""; guide(""); return out; }
+// 戦闘ログはこの端末だけの記録。読みこみ直しても、つなぎ直しても、同じ試合なら戻す
+const LOG = "sanzu-oni-log", save = (G) => { try { sessionStorage[LOG] = JSON.stringify([G.no, G.story]); } catch {} }, recall = (G) => { try { const [no, A] = JSON.parse(sessionStorage[LOG]); if (no === G.no && A.length) { G.story = A; G.gap = true; } } catch {} };
 async function duel(m) {
-  const G = { ground: m.ground, n: 0, turn: 0, mult: 1, carry: 0, field: [], deck: [], hid: 0, p: [player("oni", 60), player("oni", 60)] }, send = link.send; info = { big: 0, bn: "", koi: 0, zap: 0 }; tut = P.seen ? 0 : 1; wearing(G, m.kit); if (m.ph === "play") G.n--; // n は終わった局の数。配った後に入り直した時は1つ多く届く
+  const G = { no: m.no, ground: m.ground, n: 0, turn: 0, mult: 1, carry: 0, field: [], deck: [], hid: 0, p: [player("oni", 60), player("oni", 60)] }, send = link.send; info = { big: 0, bn: "", koi: 0, zap: 0 }; tut = P.seen ? 0 : 1; wearing(G, m.kit); if (m.ph === "play") G.n--; // n は終わった局の数。配った後に入り直した時は1つ多く届く
   if (m.ph === "lead" && !m.set[m.me]) { music("select"); const id = await until(V.lead(P, m.left || 60)); if (id !== out) { keep(); send({ t: "lead", id }); } ready(G.ground); } else if (m.ph === "lead") idle("相手が選んでいる", null, { left: m.left });
-  if (m.ph !== "lead") { sync(G, m.v); G.p.forEach((p) => (p.life = Math.max(0, p.life))); table(G, G.p[0].id, G.p[1].id); make(G.p[0].mk, G.p[1].mk, G.p[0].id); stain(G); place(G, true); G.prev = [0, 1].map((i) => new Map(yaku(G.p[i]).L.map((y) => [y.k, y.pts]))); music(G.ground); if (m.gift) Q.unshift(m.gift); if (m.ask) { if (m.ask.c !== undefined) { const [x, y] = deckAt(); G.fly = m.ask.c; sync(G, m.v, G.fly); put(G.fly, x + 6 * L.u, y - 14 * L.u, L.fs * 1.2, 0, 44, true, 0); } Q.unshift(m.ask); } }
+  if (m.ph !== "lead") { recall(G); sync(G, m.v); G.p.forEach((p) => (p.life = Math.max(0, p.life))); table(G, G.p[0].id, G.p[1].id); make(G.p[0].mk, G.p[1].mk, G.p[0].id); stain(G); place(G, true); G.prev = [0, 1].map((i) => new Map(yaku(G.p[i]).L.map((y) => [y.k, y.pts]))); music(G.ground); if (m.gift) Q.unshift(m.gift); if (m.ask) { if (m.ask.c !== undefined) { const [x, y] = deckAt(); G.fly = m.ask.c; sync(G, m.v, G.fly); put(G.fly, x + 6 * L.u, y - 14 * L.u, L.fs * 1.2, 0, 44, true, 0); } Q.unshift(m.ask); } }
   for (;;) {
     const q = await next(); pace(); stop();
     if (q.t === "who") { V.over.textContent = ""; wearing(G, q.kit); G.p.forEach((p) => (p.life = p.max)); await V.versus(G.p[0].id, G.p[1].id); stop(); table(G, G.p[0].id, G.p[1].id); music(G.ground, { soft: true }); continue; }

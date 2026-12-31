@@ -254,6 +254,13 @@ test("鬼札: 戦闘ログ。取った札は全部のり、命の増減がつな
     }
   }
 });
+test("鬼札: 戦闘ログ。入り直した後も同じ局の続きに書き、見ていない間に進んだ局や番と混ぜない", () => {
+  const start = () => { const G = { n: 1, p: [player("oni", 60, []), player("kapa", 60, [])] }; tell(G, { t: "deal" }, 1); tell(G, { t: "turn", i: 0 }, 1); tell(G, { t: "play", i: 0, c: 3 }, 1); return { ...G, story: JSON.parse(JSON.stringify(G.story)), hp: undefined, gap: true }; };
+  let G = start(); tell(G, { t: "take", i: 0, L: [3, 1] }, 1); assert.equal(G.story.length, 1); assert.deepEqual(G.story[0].rows, [{ i: 0, s: [{ c: 3, deck: false, T: [1] }], h: "", l: [] }]);
+  G = start(); tell(G, { t: "play", i: 1, c: 9 }, 1); assert.deepEqual(G.story[0].rows.map((r) => r.i), [0, 1]);
+  G = start(); tell(G, { t: "play", i: 1, c: 9 }, 3); assert.deepEqual(G.story.map((D) => [D.n, D.rows.length]), [[1, 1], [3, 1]]);
+  G = start(); tell(G, { t: "deal" }, 2); assert.deepEqual(G.story.map((D) => D.n), [1, 2]);
+});
 test("鬼札: 地獄。深いほど決まりが重なり、相手の強さと品ぞろえに効く", () => {
   assert.equal(DEPTH, 8); assert.equal(begin("oni", "futsu").deep, undefined); const at = (d) => begin("oni", "futsu", d), many = (T, f) => Array.from({ length: 60 }, (_, s) => f({ ...T, s: s % 6 }, rng(s + 1)));
   for (let d = 1; d <= DEPTH; d++) { const T = at(d); assert.equal(T.deep, d); HELL.forEach((h, i) => { for (const [k, v] of Object.entries(h.set)) if (i < d) assert.equal(T[k], v, h.n); else assert.equal(T[k], k === "life" || k === "max" ? (d > 3 ? 38 : 45) : undefined, h.n); }); }
