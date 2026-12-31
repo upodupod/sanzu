@@ -393,7 +393,7 @@ npm run deploy
 - `public/feat.js` `public/oni-back.js` … 実績の条件と記録、札の裏の絵
 - `public/mark/` … お守りと秘宝の絵。大きく見せる所だけで使う。小さい所は1字の印
 - `public/michi.js` … 道連れの画面の進行。戦いの台は `michi-table.js`、地図は `michi-map.js`、秘宝選びと寄り道と結果は `michi-ui.js`。札と演出は鬼札と共通
-- `public/michi-event.js` `public/scene/` … 道連れの出来事26種の中身と絵。地図の絵は `scene/map.js`
+- `public/michi-event.js` `public/scene/` … 道連れの出来事26種の中身と絵。闇市は `scene/yami.js`、焚き火は `scene/takibi.js`。地図の絵は `scene/map.js`
 - `public/michi-day.js` … 今日の道連れの日付と決まり、その日の最高記録、送る文
 - `public/michi-deep.js` … 地獄の丁目の記録、ロビーの選ぶ欄、妖怪帳
 - `public/yokai.js` `public/foe/` … 道連れの妖怪の絵。1体ずつ1ファイル
