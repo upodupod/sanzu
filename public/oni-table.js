@@ -1,5 +1,6 @@
 // 鬼札の台: 札の置き場、動き、火花、2人のリーダー、お守りの発動表示
 // 画面はロビーと混ざらないよう、#oni の中の別の囲い(shadow root)に作る。見た目は oni.css
+import { dress as dressed } from "./mark/pic.js";
 import { MARK, MORE, WILD, TOP, bits, classOf, def, facing, lvOf, mkOf, sees, wt, CHARM, CLASS } from "./oni-core.js";
 import { face } from "./oni-cards.js";
 import { Fighter, eco, faceNode, tempo } from "./leaders.js";
@@ -28,10 +29,12 @@ export const GL = { chiri: "塵", fuki: "溜", kareki: "針", gomi: "山", tanza
 export const MG = { haku: ["箔", "#e0a000"], nijo: ["重", "#ff6a1a"], rai: ["雷", "#7a3df0"], yakuso: ["薬", "#18a05a"], musubi: ["結", "#ff5a3c"], kage: ["獣", "#8a4b2a"], yobi: ["呼", "#1c8fd6"], bai: ["倍", "#e3142e"], hikari: ["光", "#ff4fd0"] };
 // レベルの丸印。レベルのないお守りには付かない
 export const pips = (c, lv) => (CHARM[c].v && lv ? `<i class="pp">${Array.from({ length: TOP }, (_, k) => (k < lv ? "<u></u>" : "<s></s>")).join("")}</i>` : "");
-export const ofu = (c, tag = "button", lv = 0) => { const e = el(tag, "of" + (CHARM[c].v && lv ? " lv" : ""), GL[c] + pips(c, lv)); e.style.setProperty("--f", tint(c)); e.style.setProperty("--r", RC[CHARM[c].r]); e.dataset.c = c; if (tag === "button") e.setAttribute("aria-label", CHARM[c].n + (CHARM[c].v && lv ? " レベル" + lv : "")); return e; };
+// 大きく見せる所では字の代わりに絵。置かれた場所で決まる
+const BIG = [[".zoom", 132], [".pz2", 96], [".pick", 58], [".ln", 48], [".call", 44]], pict = (e, k) => (queueMicrotask(() => { const q = BIG.find(([s]) => e.closest(s)); if (q) dressed(e, k, q[1]); }), e);
+export const ofu = (c, tag = "button", lv = 0) => { const e = el(tag, "of" + (CHARM[c].v && lv ? " lv" : ""), GL[c] + pips(c, lv)); e.style.setProperty("--f", tint(c)); e.style.setProperty("--r", RC[CHARM[c].r]); e.dataset.c = c; if (tag === "button") e.setAttribute("aria-label", CHARM[c].n + (CHARM[c].v && lv ? " レベル" + lv : "")); return pict(e, c); };
 // レア度。並・上・極の字と、極だけの虹の枠
 export const rank = (r, cls = "") => `<span class="rk r${r} ${cls}">${["", "並", "上", "極"][r]}</span>`, frame = () => el("span", "fr" + (eco.on ? " still" : ""));
-export const relic = (k, tag = "span") => { const e = el(tag, "of rel", MORE[k].g); e.style.setProperty("--f", ["", "#d8c7b4", "#8fc4ff", "#ffd21f"][MORE[k].r]); e.dataset.c = k; if (tag === "button") e.setAttribute("aria-label", MORE[k].n); return e; }; // 秘宝の印
+export const relic = (k, tag = "span") => { const e = el(tag, "of rel", MORE[k].g); e.style.setProperty("--f", ["", "#d8c7b4", "#8fc4ff", "#ffd21f"][MORE[k].r]); e.dataset.c = k; if (tag === "button") e.setAttribute("aria-label", MORE[k].n); return pict(e, k); }; // 秘宝の印
 export const seal = (k) => { const e = el("span", "of mark", MG[k][0]); e.style.setProperty("--f", MG[k][1]); return e; }; // 札効果の印
 // お守り・札効果・リーダーの持ち味の印
 export const emblem = (k, lv) => { if (k[0] !== "@") return CHARM[k] ? ofu(k, "span", lv) : MORE[k] ? relic(k) : seal(k); const e = el("span", "of led"), id = k.slice(1); e.append(faceNode(id, 40, 44, 1, CAST[id].col)); return e; };

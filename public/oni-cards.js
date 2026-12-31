@@ -1,5 +1,7 @@
 // 48枚の札の絵。1枚は 100×160 の紙に描く
 import { KIND, month, RED, BLUE, WILD } from "./oni-core.js";
+import { BACK } from "./oni-back.js";
+import { worn } from "./feat.js";
 const I = "#160a10", TAU = Math.PI * 2, R0 = "#e3142e", W = "#fff6e4", G0 = "#ffc21a";
 export const BG = ["#a9d9b4", "#fbeedd", "#ff9fbb", "#cdb8ff", "#8fdcd6", "#ffd95e", "#c9e27c", "#ea2f1c", "#ffac1c", "#ffdcae", "#8b9fb6", "#efe2bd"];
 let g; const rnd = (n) => { n = (n * 7919 + 13) % 2147483647; return () => (n = (n * 16807) % 2147483647) / 2147483647; };
@@ -87,5 +89,6 @@ export function paint(ctx, c) {
   f("M0 0L31 0L26 31L0 34Z", c === WILD ? R0 : I, 0); g.fillStyle = lit ? G0 : W; g.font = "26px Fude,serif"; g.textAlign = "center"; g.textBaseline = "alphabetic"; if (m > 8) { g.save(); g.translate(13.4, 25); g.scale(0.74, 1); g.fillText(m + 1, 0, 0); g.restore(); } else g.fillText(m + 1, 13, 25);
   g.restore();
 }
-export function back(ctx) { g = ctx; g.save(); g.lineJoin = "round"; g.fillStyle = "#b30d24"; g.fillRect(0, 0, 100, 160); rays(50, 80, 16, "#8d0a20"); f(el(50, 80, 33), I, 0); at(50, 80, 0, 1, () => { f("M-18 -8L-26 -32L-6 -18Z M18 -8L26 -32L6 -18Z", G0, 0); f("M-21 -8C-20 -24 20 -24 21 -8C22 12 10 24 0 25C-10 24 -22 12 -21 -8Z", R0, 0); f("M-15 -5L-4 0L-14 5Z M15 -5L4 0L14 5Z", W, 0); f("M-11 12L11 12L8 17L5 13L-5 13L-8 17Z", W, 0); }); g.lineWidth = 7; g.strokeStyle = I; g.strokeRect(0, 0, 100, 160); g.lineWidth = 2; g.strokeStyle = G0; g.strokeRect(6, 6, 88, 148); g.restore(); }
-const bank = new Map(); export function face(c, w) { const k = c + "/" + w; let v = bank.get(k); if (!v) { v = Object.assign(document.createElement("canvas"), { width: w, height: Math.round(w * 1.6) }); const x = v.getContext("2d"); x.scale(w / 100, w / 100); c < 0 ? back(x) : paint(x, c); bank.set(k, v); } return v; }
+// 札の裏。着せ替えは oni-back.js、どれを使うかは feat.js
+export const back = (g, ura = worn()) => (BACK[ura] || BACK.oni).d(g);
+const bank = new Map(); export function face(c, w, ura = worn()) { const k = (c < 0 ? ura : c) + "/" + w; let v = bank.get(k); if (!v) { v = Object.assign(document.createElement("canvas"), { width: w, height: Math.round(w * 1.6) }); const x = v.getContext("2d"); x.scale(w / 100, w / 100); c < 0 ? back(x, ura) : paint(x, c); bank.set(k, v); } return v; }

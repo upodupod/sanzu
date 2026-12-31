@@ -11,7 +11,7 @@ function boot() {
   if (gl || dead) return !!gl; try { gl = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch { dead = true; return false; }
   gl.outputColorSpace = T.LinearSRGBColorSpace; gl.setClearColor(0, 0); gl.domElement.addEventListener("webglcontextlost", () => { dead = true; }); return true;
 }
-const size = (w, h, most = 1.5) => { const r = Math.min(most, devicePixelRatio || 1, Math.sqrt(9e5 / (w * h))), W = Math.round(w * r), H = Math.round(h * r), c = gl.domElement; if (c.width !== W || c.height !== H) gl.setSize(W, H, false); U.dot.value = Math.max(3.2, H / 105); cam.aspect = w / h; cam.fov = (Math.atan(TAN * Math.max(1, 0.92 / cam.aspect)) * 360) / Math.PI; cam.updateProjectionMatrix(); };
+const size = (w, h, most = 1.5) => { const r = Math.min(most, devicePixelRatio || 1, Math.sqrt(9e5 / (w * h))), W = Math.round(w * r), H = Math.round(h * r), c = gl.domElement; if (c.width !== W || c.height !== H) gl.setSize(W, H, false); U.dot.value = Math.max(3.2, H / 105); cam.clearViewOffset(); cam.aspect = w / h; cam.fov = (Math.atan(TAN * Math.max(1, 0.92 / cam.aspect)) * 360) / Math.PI; cam.updateProjectionMatrix(); };
 
 /* ---- 背景。網点の地、後光、走る線、月 ---- */
 const SKY = `varying vec2 u;uniform vec3 a,b,c,sc,sun;uniform float t,asp,ray,k,dot_,flash;float h(float n){return fract(sin(n*127.1+3.7)*43758.5453);}
@@ -73,7 +73,7 @@ export function drop() { cancel(); for (const S of sets.values()) S.free(); sets
 /* ---- 奥義のカットイン。2.5秒。押すと飛ばせる ---- */
 export const LEN = 2.5; // 秒。ここを変えれば全員の長さがそろって変わる
 export function play(id, { host, name, text, tag = "奥義", sfx = () => {}, len = LEN }) {
-  const S = able(id) && sets.get(id); if (!S) return null; S.reset(); const wide = innerWidth > innerHeight * 1.15, e = el("div", "c3" + (wide ? " wide" : ""), `<i class="b1"></i><div class="v"></div><i class="b2"></i><div class="nm"><small>${tag}</small><b>${letters(name)}</b><p>${text}</p></div><em>押すと飛ばす</em>`), box = e.children[1]; e.style.cssText = `--a:${S.F(S.A.c[0])};--b:${S.F(S.A.c[1])};--g:${S.F(S.A.c[2])};--n:${[...name].length};--s:${len / 3}s`; box.append(gl.domElement); host.append(e); const w = box.clientWidth, h = box.clientHeight; size(w, h);
+  const S = able(id) && sets.get(id); if (!S) return null; S.reset(); const wide = innerWidth > innerHeight * 1.15, e = el("div", "c3" + (wide ? " wide" : ""), `<i class="b1"></i><div class="v"></div><i class="b2"></i><div class="nm"><small>${tag}</small><b>${letters(name)}</b><p>${text}</p></div><em>押すと飛ばす</em>`), box = e.children[1]; e.style.cssText = `--a:${S.F(S.A.c[0])};--b:${S.F(S.A.c[1])};--g:${S.F(S.A.c[2])};--n:${[...name].length};--s:${len / 3}s`; box.append(gl.domElement); host.append(e); const w = box.clientWidth, h = box.clientHeight; size(w, h); if (wide) cam.setViewOffset(w, h, -w * 0.15, 0, w, h); // 横向きでは技名のぶん右へ寄せる
   let t = 0, last = 0, out = 0, end; const H = [[0, "cut_in"], [1.04, "u_" + kin(id)], [1.24, "cut_name"]], T0 = performance.now(), fin = new Promise((r) => (end = r)); let n = 0; e.addEventListener("pointerdown", (v) => { v.stopPropagation(); if (t > 0.2) out ||= t; }); for (const k of ["pointerup", "click"]) e.addEventListener(k, (v) => v.stopPropagation());
   const loop = (now) => {
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0) * (3 / len); last = now; t += dt; if (dead || !e.isConnected) { e.remove(); return end(); } while (n < H.length && t >= H[n][0]) { if (!out) sfx(H[n][1]); n++; }

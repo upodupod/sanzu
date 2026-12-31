@@ -204,6 +204,13 @@
 - 「結果を送る」で勝ち抜いた数を●で見せる短い文を共有
 - ふつうの6人抜きとは別に途中の記録が残る
 
+## 実績と札の裏
+
+- 鬼札・道連れ・魂撃ちで合わせて39個。ロビー下の「実績」から一覧
+- 達成した瞬間に画面の上で知らせる。遊びは止まらない
+- 一部の実績のごほうびは花札の裏の柄。全10種。同じ画面で着せ替え
+- 記録はそのスマホの中だけに残る
+
 ## 手元で動かす
 
 ```sh
@@ -334,6 +341,8 @@ npm run deploy
 - `public/oni-story.js` `public/oni-log.js` … 戦闘ログの記録と見せ方
 - `src/michi.js` … 道連れの進行。2人の手札は両方に送る
 - `public/michi-core.js` `public/michi-road.js` `public/michi-gear.js` … 道連れの戦いの決まり、地図とごほうびと続きの記録、敵と技と秘宝と奥義の表
+- `public/feat.js` `public/oni-back.js` … 実績の条件と記録、札の裏の絵
+- `public/mark/` … お守りと秘宝の絵。大きく見せる所だけで使う。小さい所は1字の印
 - `public/michi.js` … 道連れの画面の進行。戦いの台は `michi-table.js`、地図は `michi-map.js`、秘宝選びと寄り道と結果は `michi-ui.js`。札と演出は鬼札と共通
 - `public/michi-event.js` `public/scene/` … 道連れの出来事26種の中身と絵。地図の絵は `scene/map.js`
 - `public/michi-deep.js` … 地獄の丁目の記録、ロビーの選ぶ欄、妖怪帳

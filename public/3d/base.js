@@ -5,7 +5,8 @@ T.ColorManagement.enabled = false;
 export const INK = "#0b0507", V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Y = V(0, 1, 0), TAU = Math.PI * 2, seq = (n) => Array.from({ length: n }, (_, i) => i);
 export const U = { L: { value: V(0.5, 0.62, 0.6).normalize() }, rim: { value: new T.Color("#ff3a4a") }, flash: { value: 0 }, dot: { value: 5 }, thick: { value: 1 } };
 // 色違い。いま作っている人の染め粉
-let D = null; export const dyed = (id, f) => { D = dye(id); try { return f(); } finally { D = null; } }; export const hue = (c, main) => (D ? D(c, main) || c : c);
+let D = null; export const dyed = (id, f) => { D = dye(id); try { return f(); } finally { D = null; } };
+export const hue = (c, main) => (D ? D(c, main) || c : c);
 export const color = (c) => { const q = hue(c), m = /rgba?\(([^)]+)\)/.exec(q); return m ? new T.Color(...m[1].split(",").slice(0, 3).map((v) => +v / 255)) : new T.Color(q); };
 const VERT = "varying vec3 vN,vE,vC;varying vec2 vU;attribute vec3 tint;void main(){vU=uv;vC=tint;vec4 q=vec4(position,1.);vec3 n=normal;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;n=mat3(instanceMatrix)*n;\n#endif\nvec4 m=modelViewMatrix*q;vN=normalMatrix*n;vE=-m.xyz;gl_Position=projectionMatrix*m;}";
 const LIGHT = `uniform vec3 L,rim;uniform float flash,dot_;varying vec3 vN,vE,vC;varying vec2 vU;
