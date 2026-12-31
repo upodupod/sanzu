@@ -3,13 +3,16 @@ import { C, KIN, SOUL } from "./art.js";
 import { scene, dress, blot, stroke, halftone, INK, RED } from "./punk.js";
 import { eco, faceNode } from "./leaders.js";
 import { poster } from "./arena.js";
-import { GRADE, NEED, SKIN, again, log, look, mark, rec, wins, won } from "./skin.js";
+import { GRADE, NEED, SKIN, again, book as tally, log, look, mark, rec, wins, won } from "./skin.js";
 import * as snd from "./sound.js";
 import { tama, SIZES, STAGES } from "./tama.js";
 import { oni } from "./oni-play.js";
 import { michi } from "./michi.js";
 import { GROUND, thumb } from "./oni-stage.js";
 import * as how from "./howto.js";
+import { hit, onfeat, total } from "./feat.js";
+import { face as fuda } from "./oni-cards.js";
+import { BACK } from "./oni-back.js";
 
 const $ = (id) => document.getElementById(id);
 const alone = (on) => { if (solo && !on) { solo = 0; mods.oni.stop(); } else solo = on; };
@@ -126,7 +129,7 @@ for (const [k, d] of [["less", -1], ["more", 1]]) $(k).onclick = () => { snd.wak
 $("start").onclick = () => { snd.wake(); snd.sfx("lock"); send({ t: "start", game: pick }); };
 // 1人用。友達が部屋に来たら画面の上で知らせる
 $("solo").onclick = () => { snd.wake(); snd.sfx("lock"); if (pick === "michi") return void send({ t: "start", game: pick, load: mods.michi.saved(room.players.filter((p) => !p.cpu).length)?.load(room.you) }); snd.pack("oni"); alone(1); show("oni"); mods.oni.solo(() => { alone(0); render(); }); };
-$("books").querySelector("small").textContent = `全${mods.oni.kinds}種`; for (const b of $("books").children) b.onclick = () => { snd.wake(); mods.oni.book(b.dataset.k); };
+$("books").querySelector("small").textContent = `全${mods.oni.kinds}種`; $("feat").onclick = () => { snd.wake(); mods.oni.book("feats"); }; for (const b of $("books").children) b.onclick = () => { snd.wake(); mods.oni.book(b.dataset.k); };
 // 途中退出。どの画面でも左上の「退出」から。続きがどうなるかを1行で見せて、押し間違いは「続ける」で戻る
 $("exit").onclick = () => {
   const foe = room.cast.filter((p, i) => i !== room.seat && !p.cpu), n = room.cast.length;
@@ -147,6 +150,10 @@ let end = null;
 // 勝って新しい色が使えるようになったら、結果の上で見せる
 function gain(k) { const d = $("gain"); d.hidden = !k; if (!k) return; d.replaceChildren(...Object.keys(SKIN).map((id) => faceNode(look(id, k), 52, 48, 0.72, SKIN[id][k].col)), Object.assign(document.createElement("b"), { textContent: "色違い 解放!" }), Object.assign(document.createElement("small"), { textContent: NEED[k + 1] ? `つぎまで あと${NEED[k + 1] - wins()}勝` : "全部そろった" })); snd.sfx("gold", { at: 1.1 }); }
 // 使ったリーダーの段位。棒がのび、上がったら昇格の印
+// 実績の知らせ。どの画面でも上から出る。遊びは止めない
+const crier = []; let telling = 0;
+const herald = () => { const q = crier.shift(); if (!q) return void (telling = 0); telling = 1; const d = Object.assign(document.createElement("div"), { className: "feat" }), t = Object.assign(document.createElement("div"), { innerHTML: `<small>実績</small><b>${q.n}</b>${q.b ? `<em>札の裏「${BACK[q.b].n}」</em>` : ""}` }); if (q.b) d.append(fuda(-1, 96, q.b)); d.append(t); document.body.append(d); snd.sfx("gold", { vol: 0.6 }); setTimeout(() => { d.classList.add("off"); setTimeout(() => { d.remove(); herald(); }, 220); }, q.b ? 2600 : 1900); };
+onfeat((q) => { crier.push(q); if (!telling) { telling = 1; setTimeout(herald, 500); } });
 function deed(L) {
   const d = $("deed"); d.hidden = !L; if (!L) return; const [a, b] = L, up = b.g > a.g, lo = GRADE[b.g][1], hi = GRADE[b.g + 1]?.[1], k = hi ? (b.x - lo) / (hi - lo) : 1, el = (t, s, c = "") => Object.assign(document.createElement(t), { textContent: s, className: c }); d.className = up ? "up" : "";
   const u = el("u", ""); u.style.setProperty("--a", up || !hi ? 0 : (a.x - lo) / (hi - lo)); u.style.setProperty("--w", k); d.replaceChildren(el("b", GRADE[b.g][0]), u, el("small", hi ? `${GRADE[b.g + 1][0]}まで あと${Math.ceil((hi - b.x) / 3)}勝` : `${b.n}戦${b.w}勝`), ...(up ? [el("em", "昇格!")] : b.s > 1 ? [el("em", `${b.s}連勝`)] : [])); if (up) snd.sfx("gold", { at: 1.2 });
@@ -156,6 +163,7 @@ function result(m) {
   $("won").textContent = m.team ? `${mine ? "勝利" : "敗北"} ${m.sum[you]}対${m.sum[m.team.findIndex((t) => t !== m.team[you])]}` : mine ? "勝利" : `${names[m.win]}の勝ち`; setTimeout(() => snd.sfx(mine ? "v_win" : "v_lose"), 500);
   const st = m.stats || [], top = st.map(([, L]) => Math.max(...L)); $("places").replaceChildren(...m.rank.map(({ i, v, sub, title }) => { const li = document.createElement("li"); li.style.setProperty("--c", hue(i)); if (i === you) li.className = "me"; { const id = who(i); li.classList.add("led"); const f = faceNode(id, 58, 54, 0.62); f.className = "face"; li.append(f); } for (const [t, s] of [["span", names[i]], ["b", v], ["small", ""]]) li.append(Object.assign(document.createElement(t), { textContent: s })); if (title) li.children[1].replaceChildren(Object.assign(document.createElement("s"), { textContent: names[i] }), Object.assign(document.createElement("em"), { textContent: title })); [sub, names.length < 3 && room.cast[i]?.wins ? `通算${room.cast[i].wins}勝` : "", ...(names.length > 2 ? st.map(([k, L], n) => [`${k.replace("与えた", "").replace("最大の", "")}${L[i]}`, L[i] && L[i] === top[n]]) : [])].filter(Boolean).forEach((s, n) => { const [w, best] = [s].flat(); li.lastChild.append(n ? "　" : "", Object.assign(document.createElement("i"), { textContent: w, className: best ? "best" : "" })); }); return li; }));
   const old = again(m.tag); deed(mod.who ? (old ? [rec(who(you)), rec(who(you))] : log(who(you), mine)) : null); gain(mine ? won(m.tag) : (mark(m.tag), 0));
+  if (!old) hit(total(tally()), mine && now === "tama" && m.team && "tag");
   // 2人の戦績は、左右の棒でくらべる。左が自分
   $("vs").hidden = names.length !== 2 || !st.length; if (!$("vs").hidden) $("vs").replaceChildren(...st.map(([k, L]) => { const o = [you, 1 - you], max = Math.max(1, ...L), row = document.createElement("div"); row.append(...o.map((i, n) => { const q = document.createElement("div"); q.className = L[i] >= L[1 - i] && L[i] ? "best" : ""; q.style.setProperty("--c", SOUL[i]); q.style.setProperty("--w", L[i] / max); q.append(Object.assign(document.createElement("b"), { textContent: L[i] }), document.createElement("u")); return q; })); row.insertBefore(Object.assign(document.createElement("p"), { textContent: k }), row.lastChild); return row; }));
 }

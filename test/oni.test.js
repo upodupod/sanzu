@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { COMMON, CHARM, CLASS, CUP, GROUND, HOME, MARK, KIND, LIGHT, RED, TOP, TRAIT, WILD, bits, classOf, deal, def, facing, gain, player, reach, road, say, sees, worth, yaku } from "../public/oni-core.js";
 import { brain, plays, run } from "../public/oni-cpu.js";
+import * as F from "../public/feat.js";
 import { RULE, brag, daily, dice, open } from "../public/oni-day.js";
 import { LEVEL, STAGE, begin, charms, choose, early, foe, gates, marks, pocket, redo, take } from "../public/oni-trip.js";
 import { CAST } from "../public/cast.js";
@@ -77,6 +78,13 @@ test("鬼札: 今日の6人抜き。同じ日は同じ相手と同じお守り�
   const seen = new Set(), days = Array.from({ length: 104 }, (_, i) => { const d = new Date(Date.UTC(2027, 0, 1 + i)); return d.getUTCFullYear() * 1e4 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); });
   for (const d of days) { const q = daily(d); assert.ok(CAST[q.me] && RULE[q.k]); seen.add(q.me + q.k); const go = () => { const T = open(d); return JSON.stringify([T, gates(T, dice(d, 0, 53)), charms(T, dice(d, 0, 51))]); }; assert.equal(go(), go()); const T = open(d), L = charms(T, dice(d, 0, 51)); assert.equal(new Set(L).size, L.length); assert.ok(L.length >= take(T) && T.life > 0 && T.life <= T.max); for (const F of gates(T, dice(d, 0, 53))) assert.equal(F.ch.length, STAGE[0].n + (RULE[q.k].set.foe || 0)); }
   assert.equal(seen.size, 104); assert.match(brag(open(days[0]), 4, 9, "https://x"), /1\/1\n.+\n●●●●○○ 4人抜き\nhttps/);
+});
+test("実績: 条件を見わける。同じ物は1回だけ。札の裏は対応する実績でもらえる", () => {
+  const box = {}; globalThis.localStorage = { getItem: (k) => box[k] ?? null, setItem: (k, v) => (box[k] = String(v)) }; const heard = []; F.onfeat((q) => heard.push(q.n));
+  const w = (ks, dmg = 5) => ({ L: ks.map((k) => ({ k, n: k, pts: 1, ids: [] })), dmg }); assert.deepEqual(F.agari({ w: w(["kasu"]) }), ["hatsu"]); assert.deepEqual(F.agari({ w: w(["goko", "aka", "ao", "isc"], 130), koi: 3, left: 5 }), ["hatsu", "isc", "nitan", "goko", "yon", "koi3", "haya", "d50", "d120"]);
+  assert.deepEqual(F.win({ life: 3, max: 60, ch: new Set(["a"]), lv: { a: TOP } }, TOP), ["kiri", "lv"]); assert.deepEqual(F.trip(2, { oni: 1 }), ["n1", "n2", "n3"]);
+  assert.deepEqual(F.total({ oni: { w: 6, b: 3, x: 21 }, nue: { w: 4, b: 1, x: 9 } }), ["t1", "t10", "t3", "top"]); assert.equal(F.has("nami"), false); assert.equal(F.worn(), "oni"); F.wear("nami"); assert.equal(F.worn(), "oni");
+  assert.deepEqual(F.hit("hi", "hatsu", false, ["hi"]), ["hi", "hatsu"]); assert.deepEqual(F.hit("hi"), []); assert.equal(F.has("nami"), true); F.wear("nami"); assert.equal(F.worn(), "nami"); F.hit(Object.keys(F.FEAT)); assert.equal(F.has("kiwami"), true); assert.ok(heard.includes("実績20個")); assert.equal(heard.length, Object.keys(F.FEAT).length + 1); delete globalThis.localStorage;
 });
 test("鬼札: 画面が指で拡大されない。文に無駄な読点が無い", () => {
   const read = (f) => readFileSync(new URL("../public/" + f, import.meta.url), "utf8"), css = read("oni.css"); assert.ok(!/touch-action:(manipulation|auto)/.test(css)); assert.ok(read("app.js").includes('"#play,#oni"'));

@@ -45,7 +45,7 @@ export const wins = () => Math.max(0, Math.floor(+keep("sanzu-wins")) || 0);
 export function won(tag) { if (again(tag)) return 0; mark(tag); const n = wins() + 1; keep("sanzu-wins", n); return Math.max(0, NEED.indexOf(n)); }
 // リーダーごとの戦績と段位。勝つと3、負けても1たまる
 export const GRADE = [["亡者", 0], ["餓鬼", 3], ["獄卒", 9], ["修羅", 20], ["夜叉", 36], ["鬼神", 58], ["閻魔", 90]];
-const book = () => { try { const o = JSON.parse(keep("sanzu-rec")); return o && typeof o === "object" ? o : {}; } catch { return {}; } };
+export const book = () => { try { const o = JSON.parse(keep("sanzu-rec")); return o && typeof o === "object" ? o : {}; } catch { return {}; } };
 // n: 試合、w: 勝ち、s: いまの連勝、b: いちばん長い連勝、x: たまった分、g: 段位
 export function rec(id) { const q = book()[kin(id)] || {}, v = (k) => Math.max(0, Math.floor(+q[k]) || 0), x = v("x"); return { n: v("n"), w: v("w"), s: v("s"), b: v("b"), x, g: GRADE.findLastIndex(([, m]) => x >= m) }; }
 // 1試合を足す。戻り値は [前, 後]
