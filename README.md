@@ -334,7 +334,7 @@ npm run deploy
 - `src/michi.js` … 道連れの進行。2人の手札は両方に送る
 - `public/michi-core.js` `public/michi-road.js` `public/michi-gear.js` … 道連れの戦いの決まり、地図とごほうびと続きの記録、敵と技と秘宝と奥義の表
 - `public/michi.js` … 道連れの画面の進行。戦いの台は `michi-table.js`、地図は `michi-map.js`、秘宝選びと寄り道と結果は `michi-ui.js`。札と演出は鬼札と共通
-- `public/michi-event.js` `public/scene/` … 道連れの出来事26種の中身と絵
+- `public/michi-event.js` `public/scene/` … 道連れの出来事26種の中身と絵。地図の絵は `scene/map.js`
 - `public/michi-deep.js` … 地獄の丁目の記録、ロビーの選ぶ欄、妖怪帳
 - `public/yokai.js` `public/foe/` … 道連れの妖怪の絵。1体ずつ1ファイル。`yokai2.js` にまだ移していない7体
 - `public/cut.js` `public/3d/` … 奥義の立体カットイン。形は `m/`、動きは `act/`。道連れを遊ぶ時だけ読みこむ。用意が間に合わない時と「長もち」の時は2Dの帯

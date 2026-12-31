@@ -139,3 +139,10 @@ test("道連れ: 頼みごと、行き先の相談、くじ引き", () => {
   got(0, ""); got(1, ""); const W = R.ways(g.T); assert.ok(W.length > 1); g.input(0, { t: "look", s: 3, v: 0 }); assert.deepEqual(got(1, "look"), [{ t: "look", s: 3, v: 0 }]); g.input(0, { t: "vote", v: W[0] }); g.input(0, { t: "lot" }); assert.equal(g.ph, "road"); g.input(1, { t: "vote", v: W[1] }); assert.equal(g.ph, "road"); g.input(1, { t: "lot" }); assert.equal(g.ph, "fight"); const v = got(0, "lot")[0].v; assert.ok(W.slice(0, 2).includes(v)); assert.equal(g.T.trail[0], v);
   got(1, ""); const c = g.G.p[1].hand[0]; g.input(0, { t: "wish", k: "out", c }); assert.deepEqual(got(1, "wish")[0].w, [null, { k: "out", c }]); g.input(0, { t: "wish", k: "out", c: g.G.p[0].hand[0] }); assert.equal(got(1, "wish").length, 0); g.input(0, { t: "wish", k: "out", c }); assert.deepEqual(got(1, "wish")[0].w, [null, null]);
 });
+test("道連れ: 会った妖怪とたおした数の記録、実績の条件、次の丁目が開く順", async () => {
+  const box = {}; globalThis.localStorage = { getItem: (k) => box[k] ?? null, setItem: (k, v) => void (box[k] = String(v)) };
+  const D = await import("../public/michi-deep.js"), { BOSS, FOE } = await import("../public/michi-gear.js"), { FEAT } = await import("../public/feat.js"), ok = (d, two) => D.won(d, two).filter(Boolean);
+  const all = Object.keys(FOE); for (const id of all.slice(1)) assert.ok(D.meet(id)); assert.equal(D.cho(), false); assert.equal(D.meet(all[1]), false); D.meet(all[0]); assert.equal(D.cho(), "cho");
+  assert.deepEqual(ok(0, false), ["ka1", "hitori"]); assert.deepEqual(ok(5, true), ["ka1", "futari", "c5"]); BOSS.forEach(D.slay); assert.deepEqual(ok(10, true), ["ka1", "futari", "nushi", "c5", "c10"]); for (const k of [...ok(10, true), ...ok(0), D.cho(), "hana", "mamo"]) assert.ok(FEAT[k], k);
+  assert.equal(D.record().top, 0); assert.equal(D.clear(0, "oni").open, 1); assert.ok(!D.clear(0, "oni").open); assert.equal(D.record().top, 1); box["sanzu-michi-deep"] = "{こわれた"; assert.equal(D.record().top, 0);
+});

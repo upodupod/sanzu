@@ -19,6 +19,9 @@ export function clear(deep, who) {
 // 妖怪に会った。はじめてなら true
 export function meet(id) { const r = record(); if (!FOE[id] || r.foes[id] !== undefined) return false; r.foes[id] = 0; save(r); return true; }
 export function slay(id) { const r = record(); if (!FOE[id]) return; r.foes[id] = (r.foes[id] || 0) + 1; save(r); }
+// 実績の条件。cho: 妖怪帳がぜんぶ埋まった、won: 主を討った時に満たした物(two: 2人の旅)
+export const cho = () => Object.keys(FOE).every((id) => record().foes[id] !== undefined) && "cho";
+export const won = (deep, two) => ["ka1", two ? "futari" : "hitori", BOSS.every((id) => record().foes[id] > 0) && "nushi", deep >= 5 && "c5", deep >= 10 && "c10"];
 export const badge = (n) => `<span class="dpn" style="--k:${n / DEEPS}">${nth(n)}</span>`; // いまの深さの札
 export const lines = (n) => DEEP.slice(0, n).map((D) => `<li><i>${D.m}</i><span><b>${D.n}</b>${D.t}</span></li>`).join("");
 

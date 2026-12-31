@@ -12,6 +12,9 @@ import { sfx } from "./sound.js";
 import { EVENT, apart, opts, words } from "./michi-event.js";
 import { scene } from "./michi-scene.js";
 import { badge, choose, plain } from "./michi-deep.js";
+import { DAI } from "./daitengu.js";
+import { Kit } from "./scene/kit.js";
+import { portrait } from "./cut.js";
 
 const blaze = (g, x, y, w, h, t, k) => { for (const [s, c] of [[1, "#c30d26"], [0.72, "#ff7a1a"], [0.42, "#ffd21f"]]) { const a = Math.sin(t * 5 + k) * w * 0.12, b = Math.sin(t * 7.3 + k * 2) * w * 0.1; g.fillStyle = c; g.beginPath(); g.moveTo(x - w * s, y); g.quadraticCurveTo(x - w * s * 1.1, y - h * s * 0.55, x + a * s, y - h * s * (1 + Math.sin(t * 6 + k) * 0.06)); g.quadraticCurveTo(x + w * s * 1.1 + b, y - h * s * 0.5, x + w * s, y); g.fill(); } };
 // 寄り道の絵
@@ -28,10 +31,19 @@ const seal2 = (e, pick, two, send, free) => { // free: 別々に選べる
 const lot = async (e, v, p) => { const A = p.map((x) => e.querySelector(`[data-v="${x}"]`)); for (let n = 0; n < 7; n++) { const w = n === 6 ? p.indexOf(v) : n % 2; A.forEach((b, k) => b?.classList.toggle("sel", k === w)); sfx("tick", { rate: 1 + n * 0.07, gap: 1 }); await wait(70 + n * 18); } sfx("lock"); await wait(200); };
 const hpOf = (K) => { const h = el("span", "hp2"); h.put = (K) => (h.innerHTML = `命 <b>${K.life}</b>/${K.max}`); h.put(K); return h; };
 
+// 餞別をくれる大天狗。(x,y) は足もと、h は背の高さ。立体の用意ができるまでは2Dの絵。入れかわりは光で隠す
+const giver = () => {
+  const bank = new Map(), R = DAI.ropes(), { sin } = Math; let was, lit = -1; for (let i = 0; i < 30; i++) for (const q of [...R.h, ...R.b]) q.step(-24, -240, 2.6, 0.03, 0);
+  return (g, x, y, h, t) => {
+    const w = h * 1.34, z = h * 0.00214, on = portrait(g, x - w / 2, y - h * 0.964, w, h, t, 2); if (was === false && on) lit = t; was = on;
+    if (!on) { const k = new Kit(g, bank, Math.min(2, z * 2)); k.time = t; k.at(x, y, 0, () => DAI.draw(k, { lean: sin(t * 0.6) * 0.05, arm: 0.1 + sin(t * 0.8) * 0.12, crouch: 0.12, head: sin(t * 0.7) * 0.12, br: sin(t * 1.6), rage: 0, mouth: t % 6 < 1.4 ? 1 : 0 }, R, t, 0.066), z); }
+    const a = lit < 0 ? 0 : 1 - (t - lit) / 0.5; if (a > 0) { const c = g.createRadialGradient(x, y - h * 0.5, 0, x, y - h * 0.5, h * 0.7); c.addColorStop(0, `rgba(255,236,190,${a})`); c.addColorStop(1, "rgba(255,150,60,0)"); g.fillStyle = c; g.fillRect(x - h, y - h * 1.2, h * 2, h * 1.6); }
+  };
+};
 // 秘宝を1つ選ぶ。2人で1つ
 export function trove(q, K, two, bag, send) {
-  const e = V.open("rew st tv"), c = el("canvas", "full"), p = el("div", "pan"), hp = hpOf(K), top = el("div", "top", `<h2>${q.L.length > 1 ? "秘宝を1つ" : "秘宝"}</h2>`); e.append(c, p); V.film(c, (g, W, H, t) => { g.fillStyle = "#0b0507"; g.fillRect(0, 0, W, H); g.save(); g.translate(W / 2, H * 0.2); g.rotate(t * 0.12); for (let i = 0; i < 14; i++) { g.rotate((Math.PI * 2) / 14); g.fillStyle = i % 2 ? "#4a0b18" : "#6b1020"; g.beginPath(); g.moveTo(0, 0); g.lineTo(-W * 0.16, -W * 1.2); g.lineTo(W * 0.16, -W * 1.2); g.fill(); } g.restore(); const k = g.createLinearGradient(0, H * 0.16, 0, H * 0.46); k.addColorStop(0, "rgba(11,5,7,0)"); k.addColorStop(1, "#0b0507"); g.fillStyle = k; g.fillRect(0, 0, W, H); });
-  top.append(hp); p.append(top, el("p", "tx", `${q.first ? "旅のはじまりの餞別。" : ""}秘宝は2人で1つ。旅の終わりまで効く`.replace("2人で1つ。", two ? "2人で1つ。" : "")));
+  const e = V.open("rew st tv"), c = el("canvas", "full"), p = el("div", "pan"), hp = hpOf(K), top = el("div", "top", `<h2>${q.first ? "大天狗の餞別" : q.L.length > 1 ? "秘宝を1つ" : "秘宝"}</h2>`), ten = q.first && giver(); e.append(c, p); V.film(c, (g, W, H, t) => { g.fillStyle = "#0b0507"; g.fillRect(0, 0, W, H); g.save(); g.translate(W / 2, H * 0.2); g.rotate(t * 0.12); for (let i = 0; i < 14; i++) { g.rotate((Math.PI * 2) / 14); g.fillStyle = i % 2 ? "#4a0b18" : "#6b1020"; g.beginPath(); g.moveTo(0, 0); g.lineTo(-W * 0.16, -W * 1.2); g.lineTo(W * 0.16, -W * 1.2); g.fill(); } g.restore(); const y1 = ten ? top.getBoundingClientRect().top - c.getBoundingClientRect().top : 0, wide = W > H * 1.2; if (ten) ten(g, W * (wide ? 0.56 : 0.5), wide ? y1 + 112 : y1 + 26, wide ? y1 + 128 : Math.min(Math.max(y1 + 30, 190), W * 0.95), t); const a = ten ? y1 - (wide ? 0 : 34) : H * 0.16, k = g.createLinearGradient(0, a, 0, ten ? a + 110 : H * 0.46); k.addColorStop(0, "rgba(11,5,7,0)"); k.addColorStop(1, "#0b0507"); g.fillStyle = k; g.fillRect(0, 0, W, H); });
+  top.append(hp); p.append(top, el("p", "tx", `${q.first ? "秘宝を1つ選ぶ。" : "秘宝は"}2人で1つ。旅の終わりまで効く`.replace("2人で1つ。", two ? "2人で1つ。" : "")));
   q.L.forEach((k, i) => { const D = def(k), b = el("button", "pick r" + D.r); b.dataset.v = i; b.style.animation = `gdr .3s ${i * 0.07}s both`; b.append(relic(k), el("div", "", `${rank(D.r)}<b>${D.n}</b><p>${D.t}</p>${fee(D)}`)); tap(b, () => { sfx("lift"); send({ t: "trove", v: i }); }); p.append(b); });
   p.append(el("div", "nt2"), V.tools(e, bag)); const mark = (k) => seal2(e, k, two, send); mark(q.pick || [-1, -1]); return { mark, lot: (v, k) => lot(e, v, k), life: hp.put };
 }
