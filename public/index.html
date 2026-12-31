@@ -153,6 +153,7 @@
 <link rel="modulepreload" href="michi-map.js">
 <link rel="modulepreload" href="scene/map.js">
 <link rel="modulepreload" href="howto.js">
+<link rel="modulepreload" href="qr.js">
 <link rel="modulepreload" href="tama-fiend.js">
 <!-- ここまで -->
 </head>
@@ -205,6 +206,7 @@
 <section id="how" hidden><h2 id="howName"></h2><ol></ol><button class="main" id="howOk" type="button"></button></section>
 <div id="wait" class="veil even" hidden><p id="waitText"></p><button class="sub" id="quit" type="button">待たずに部屋へ戻る</button></div>
 <button id="exit" type="button" aria-label="途中で退出する" hidden>退出</button>
+<section id="call" hidden><div><h2>仲間を呼ぶ</h2><canvas id="qr" width="1" height="1" role="img" aria-label="部屋に入るQRコード"></canvas><p>カメラで読めばすぐ入れる<br>あいことば <b id="qrCode"></b></p><button class="main" type="button" id="link">リンクを送る</button><div class="row"><button class="sub" type="button" id="shut">閉じる</button></div></div></section>
 <section id="bye" hidden><div><h2>途中でやめる?</h2><p></p><button class="main" type="button" id="stay">続ける</button><div class="row"><button class="sub" type="button" id="toRoom">部屋に戻る</button><button class="sub" type="button" id="toHome"></button></div></div></section>
 <div id="news" role="status" hidden></div>
 <script type="module" src="app.js"></script>
