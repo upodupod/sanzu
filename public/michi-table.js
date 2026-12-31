@@ -45,7 +45,7 @@ function spread() {
 }
 function layout() {
   spread(); const { u, W, H, lx, lw, wide } = L, sp = wide ? 0 : Math.max(0, H - 634 * u), two = !!pal(), ex = wide ? 0 : Math.max(0, 30 - L.ox); L.hy = H - 6 * u - L.bh / 2 - Math.min(16 * u, sp * 0.1);
-  const top = L.hy - L.bh / 2, pb = wide ? H - 7 * u : top - 15 * u - sp * 0.05, ph = 92 * u + sp * 0.2, py = pb - ph, ly = py - 23 * u - sp * 0.02, cy = wide ? top - 52 * u : ly - 38 * u - sp * 0.02; L.ny = cy - 32 * u; L.fy1 = L.ny - 5 * u; L.me = { y: py, h: ph };
+  const top = L.hy - L.bh / 2, pb = wide ? H - 7 * u : top - 15 * u - sp * 0.05, ph = 92 * u + sp * 0.2, py = pb - ph, ly = py - 23 * u - sp * 0.02, cy = wide ? top - 61 * u : ly - 38 * u - sp * 0.02; L.ny = cy - 32 * u; L.fy1 = L.ny - 5 * u; L.me = { y: py, h: ph };
   L.foe = { y: 0, h: wide ? ly - 5 * u : 166 * u + sp * 0.4 }; let fh = Math.min((L.fy1 - (wide ? 0 : L.foe.h) - 11 * u) / 2, 88 * u, ((W - 37 * u) / 6) * 1.6); L.fy0 = L.fy1 - fh * 2 - 7 * u; if (!wide) L.foe.h = L.fy0 - 4 * u; L.fw = fh / 1.6; L.fh = fh; L.fs = L.fw / L.bw; L.cs = 0.36;
   L.pal = { x: lx + 146 * u, y: py, w: lw - 150 * u, h: ph };
   const Z = Math.min(1.6, devicePixelRatio || 1), cv = (c, x, y, w, h, fit) => { at(c, x, y, w, h); c.width = w * Z; c.height = h * Z; c.z = Z; c.fit = fit; };
