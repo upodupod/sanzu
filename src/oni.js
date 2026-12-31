@@ -9,6 +9,7 @@ const WIT = [[0.45, 0.5], [0.8, 0.9], [1, 1], [1, 1]]; // CPUの強さ。うっ�
 
 export class Oni {
   static id = "oni"; static fps = 10; static seats = 2; static hold = 180; // hold: 接続が切れた人を待つ秒数
+  no = Math.random().toString(36).slice(2); // 試合の印。読みこみ直した人が同じ試合の戦闘ログを戻すのに使う
   wait = 0; over = null; ph = "lead"; t = 0; due = LEAD; n = 0; ask = null; gift = null; deals = 0;
   constructor({ seats, seed, len = 1, wit = 1, ground = "rand", was }) {
     const L = Object.keys(GROUND).filter((k) => k !== was); this.ground = Object.hasOwn(GROUND, ground) ? ground : L[seed % L.length]; // ランダムなら前の試合と別のステージ
@@ -28,7 +29,7 @@ export class Oni {
   asked(i) { const q = this.ask, mine = q.i === i, left = Math.max(1, Math.round(this.due - this.t)); return { t: "ask", a: q.ask, i: mine ? 0 : 1, n: this.n, left, v: this.view(i), ...(mine && { c: q.c, h: q.h, hand: q.hand, w: q.w }) }; }
   given(i) { const g = this.gift[i]; return { t: "gift", ch: g.ch, n: g.n, mk: g.mk, done: !!g.got, left: Math.max(1, Math.round(this.due - this.t)) }; }
   frame(i) { const q = this.q[i]; if (!q.length) return null; this.q[i] = []; return { q }; }
-  intro(i) { this.q[i] = []; return { me: i, ph: this.ph, ground: this.ground, set: this.who.map((w) => !!w), kit: this.kit(i), v: this.view(i), left: Math.max(1, Math.round(this.due - this.t)), ...(this.ph === "gift" && { gift: this.given(i) }), ...(this.ph === "play" && this.ask && { ask: this.asked(i) }) }; }
+  intro(i) { this.q[i] = []; return { me: i, no: this.no, ph: this.ph, ground: this.ground, set: this.who.map((w) => !!w), kit: this.kit(i), v: this.view(i), left: Math.max(1, Math.round(this.due - this.t)), ...(this.ph === "gift" && { gift: this.given(i) }), ...(this.ph === "play" && this.ask && { ask: this.asked(i) }) }; }
 
   input(i, m) {
     if (this.over) return;

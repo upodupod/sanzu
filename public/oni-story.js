@@ -5,6 +5,7 @@ import { CHARM, lvOf } from "./oni-core.js";
 const key = (f) => f.c || f.m || f.l, sign = (v) => (v > 0 ? "+" : "") + v;
 export function tell(G, q, n = G.n) {
   const A = (G.story ||= []), { i } = q; if (q.t === "deal" || !A.length) A.push({ n, rows: [], end: null });
+  if (G.gap) { G.gap = false; if (A.at(-1).n !== n) A.push({ n, rows: [], end: null }); else if (i !== undefined && q.t !== "turn" && q.t !== "deal" && A.at(-1).rows.at(-1)?.i !== i) A.at(-1).rows.push({ i, s: [], h: "", l: [] }); } // 入り直した直後。見ていない間に局や番が進んだかもしれない
   const D = A.at(-1), life = G.p.map((p) => p.life), was = G.hp || life; G.hp = life;
   const row = (i, s = "") => { D.rows.push({ i, s: [], h: s, l: [] }); return D.rows.at(-1); }, fx = (R, F = []) => { for (const f of F) R.s.push({ e: key(f), i: f.i, v: f.v, b: f.b, lv: CHARM[key(f)] ? lvOf(G.p[f.i], key(f)) : 0 }); };
   if (q.t === "deal") { for (const k of [0, 1]) { const F = (q.fx || []).filter((f) => f.i === k); if (F.length || was[k] !== life[k]) { const R = row(k, "局の始め"); fx(R, F); if (was[k] !== life[k]) R.l.push([k, was[k], life[k]]); } } return; }
