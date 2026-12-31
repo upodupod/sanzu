@@ -11,6 +11,7 @@ import * as V from "./oni-sheets.js";
 import { sfx } from "./sound.js";
 import { EVENT, apart, opts, words } from "./michi-event.js";
 import { scene } from "./michi-scene.js";
+import { badge, choose } from "./michi-deep.js";
 
 const blaze = (g, x, y, w, h, t, k) => { for (const [s, c] of [[1, "#c30d26"], [0.72, "#ff7a1a"], [0.42, "#ffd21f"]]) { const a = Math.sin(t * 5 + k) * w * 0.12, b = Math.sin(t * 7.3 + k * 2) * w * 0.1; g.fillStyle = c; g.beginPath(); g.moveTo(x - w * s, y); g.quadraticCurveTo(x - w * s * 1.1, y - h * s * 0.55, x + a * s, y - h * s * (1 + Math.sin(t * 6 + k) * 0.06)); g.quadraticCurveTo(x + w * s * 1.1 + b, y - h * s * 0.5, x + w * s, y); g.fill(); } };
 // 寄り道の絵
@@ -72,8 +73,10 @@ export function stop(q, K, me, two, bag, send) {
 // 相棒を待つ間
 export function idle(s, bag, sub = "") { const e = V.open("low"), p = el("div", "pan", `<h2>${s}</h2>${sub ? `<p class="tx">${sub}</p>` : ""}`); if (bag) p.append(V.tools(e, bag)); e.append(p); return { el: e }; }
 // 旅の終わり
-export function ending(m, me, names, send) {
-  V.champ(m.won ? me : m.foe, m.won); const e = $(".ov", V.over), p = el("div", "pan end"), two = m.who.length > 1; p.append(el("h1", "", m.won ? "道の主を討った" : `${nmOf(m.foe)}に敗れた`)); if (two) { const f = el("div", "duo"); m.who.forEach((id, i) => { const d = el("div"); d.append(faceNode(id, 64, 60, 1, CAST[id].col), el("b", "", names[i] || "")); f.append(d); }); p.append(f); }
+// got: 討った時の記録 {open 新しく開いた深さ, seal 印が付いたか}、host: 深さを選べる人か
+export function ending(m, me, names, send, got, host) {
+  V.champ(m.won ? me : m.foe, m.won); const e = $(".ov", V.over), p = el("div", "pan end"), two = m.who.length > 1; p.append(el("h1", "", m.won ? "道の主を討った" : `${nmOf(m.foe)}に敗れた`), el("div", "dpw", badge(m.deep))); if (two) { const f = el("div", "duo"); m.who.forEach((id, i) => { const d = el("div"); d.append(faceNode(id, 64, 60, 1, CAST[id].col), el("b", "", names[i] || "")); f.append(d); }); p.append(f); }
   p.append(el("p", "tx", `${m.won ? `残りの命 <b>${m.left}</b>` : `<b>${m.step + 1}</b>段目まで登った`}　たおした敵 <b>${m.down}</b><br>最大の一撃 <b>${m.big}</b>${m.bn ? `（${m.bn}）` : ""}`)); if (m.rel?.length) { const r = el("div", "rr"); for (const k of m.rel) r.append(relic(k)); p.append(r); }
-  const r = el("div", "row"), a = el("button", "btn", "もう一度"), b = el("button", "btn k", "部屋へ"); tap(a, () => { sfx("lock"); a.disabled = true; send({ t: "start", game: "michi" }); }); tap(b, () => { sfx("tick"); send({ t: "lobby" }); }); r.append(a, b); p.append(r); e.append(p);
+  if (got?.open) { const D = M.DEEP[got.open - 1], o = el("div", "dop", `<h3>${got.open}丁目が開いた</h3><p><i>${D.m}</i><b>${D.n}</b>${D.t}</p>`); p.append(o); setTimeout(() => o.isConnected && sfx("reveal"), 900); } else if (got?.seal) p.append(el("p", "tx", `${CAST[me.split(":")[0]].name}に踏破の印`));
+  const on = got && host && m.deep < M.DEEPS, r = el("div", "row"), a = el("button", "btn", on ? `${m.deep + 1}丁目へ` : "もう一度"), b = el("button", "btn k", "部屋へ"); tap(a, () => { sfx("lock"); a.disabled = true; if (on) { choose(m.deep + 1); send({ t: "set", deep: m.deep + 1 }); } send({ t: "start", game: "michi" }); }); tap(b, () => { sfx("tick"); send({ t: "lobby" }); }); r.append(a, b); p.append(r); e.append(p);
 }

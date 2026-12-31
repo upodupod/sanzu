@@ -1,8 +1,8 @@
 // 道連れ(試作): 2人か1人で道を進む。敵は花札を打たず、次の行動を予告する。画面は持たない
 // 札の取り方と役は oni-core.js と同じ。取った札と命は2人で1つ、手札とお守りは1人ずつ。放つ時は2人の力を足す
 import { CHARM, CUP, HIKARI, ISC, KASU, KIND, MARK, MODE, MORE, ODD, PLANT, TAN, TANE, TOP, TRAIT, WILD, bits, fresh, grabs, inked, lvOf, mkOf, month, shuffle, yaku } from "./oni-core.js";
-import { ALONE, BOSS, DO, FOE, KA, RELIC, ULT, addKa, kaOf } from "./michi-gear.js";
-export { BOSS, DO, FOE, KA, RELIC, ULT, kaOf };
+import { ALONE, BOSS, DEEP, DEEPS, DO, FOE, KA, RELIC, ULT, addKa, kaOf, nth } from "./michi-gear.js";
+export { BOSS, DEEP, DEEPS, DO, FOE, KA, RELIC, ULT, kaOf, nth };
 
 ODD.splice(0, 9, ...Object.values(KA)); // 変わり札の名前と効きめを、札の名前を出す所へ渡す
 export const LIFE = 60; // 最初の命
@@ -34,7 +34,9 @@ const tag = (i, k, v, b) => ({ i, [CHARM[k] ? "c" : RELIC[k] ? "r" : "m"]: k, v,
 // 敵の強さ。PACE: 地図の1段ごとの伸び(hp は up 倍ずつ、at は more ずつ)、CHIEF: 道の主、HARD: 強敵、SOLO: 1人の時
 export const PACE = { hp: 145, up: 1.32, at: 1.08, more: 0.12 }, CHIEF = { hp: 3400, at: 2.5 }, SOLO = { hp: 0.24, at: 0.76 };
 export const HARD = { hp: 1.35, at: 1.2 };
-export const RAGE = 0.25; // こいこい1回ごとの敵の攻撃の増え方
+export const RAGE = 0.25, RAGED = 0.4; // こいこい1回ごとの敵の攻撃の増え方。RAGED: 7丁目から
+const WILDER = 1.25, RISE = 0.35, COAT = 9; // 8丁目からの本気の攻撃、10丁目で立ち上がる主の命、6丁目からの鎧
+export const fury = (G) => (G.deep >= 7 ? RAGED : RAGE);
 export const POISON = 2; // 毒で減る命
 const CUT = { 1: 2, 2: 4, 4: 4, 8: 8 }; // 防ぐ札1枚で減る痛み
 
@@ -42,8 +44,8 @@ const CUT = { 1: 2, 2: 4, 4: 4, 8: 8 }; // 防ぐ札1枚で減る痛み
 // 2人とも同じ命と取り札を見る。自分のものは手札とお守りと奥義だけ
 export const mate = (G, q) => ({ id: q.id, ch: new Set(q.ch), lv: { ...q.lv }, g: { ...q.g }, u: q.u || 0, hand: [], x: 0, by: {}, st: fresh(), left: 0, out: false, get mk() { return G.mk; }, get tmp() { return G.tmp; }, get cap() { return G.cap; }, set cap(v) { G.cap = v; }, get life() { return G.life; }, get max() { return G.max; } });
 export function battle(T, foe, r) {
-  const G = { co: 1, r, life: T.life, max: T.max, mk: T.mk, rel: new Set(T.rel || []), tmp: {}, cap: [], gone: [], field: [], deck: [], web: [], keep: [], mult: 1, carry: 0, koi: 0, n: 0, round: 0, act: null, over: null, wall: 0, hush: 0, doku: 0, bead: 0, own: [...(T.mix || [])], mix: [], foe: { id: foe.id, hard: !!foe.hard, life: foe.life, max: foe.life, at: foe.at, k: 0, bone: 0, wind: 0 }, cut: T.cut || [] };
-  G.p = T.p.map((q) => Object.assign(mate(G, q), { out: !!q.out })); if (G.rel.has("juzu")) G.bead = 2; if (G.rel.has("magatama")) G.p.forEach((p, i) => (p.u = Math.max(p.u, Math.ceil(need(G, i) / 2)))); return G;
+  const G = { co: 1, r, life: T.life, max: T.max, mk: T.mk, rel: new Set(T.rel || []), tmp: {}, cap: [], gone: [], field: [], deck: [], web: [], keep: [], mult: 1, carry: 0, koi: 0, n: 0, round: 0, act: null, over: null, wall: 0, hush: 0, doku: 0, bead: 0, own: [...(T.mix || [])], mix: [], deep: T.deep || 0, foe: { id: foe.id, hard: !!foe.hard, ...(foe.also && { also: foe.also }), life: foe.life, max: foe.life, at: foe.at, k: 0, bone: 0, wind: 0 }, cut: T.cut || [] };
+  G.p = T.p.map((q) => Object.assign(mate(G, q), { out: !!q.out })); if (G.deep >= 6) G.foe.bone = Math.round(COAT * foe.at * (on(G).length < 2 ? 0.5 : 1)); if (G.rel.has("juzu")) G.bead = 2; if (G.rel.has("magatama")) G.p.forEach((p, i) => (p.u = Math.max(p.u, Math.ceil(need(G, i) / 2)))); return G;
 }
 export const on = (G) => G.p.map((p, i) => i).filter((i) => !G.p[i].out); const each = (G, k) => on(G).filter((i) => G.p[i].ch.has(k));
 export const best = (c) => (KIND[c] === HIKARI ? 9 : c === CUP ? 8 : KIND[c] === TANE ? (ISC.includes(c) ? 6 : 5) : KIND[c] === TAN ? ([1, 5, 9, 21, 33, 37].includes(c) ? 5.5 : 4) : 1);
@@ -71,13 +73,21 @@ export function* open(G) {
 }
 // 敵の番が何回目か。除夜の鐘と鉄傘で飛ばされる番もある
 const skip = (G) => (G.rel.has("tetsu") && G.round === 1 ? "tetsu" : G.rel.has("kane") && G.round % 5 === 0 ? "kane" : null);
+// 敵の攻撃の順番。本気の順番がある主と、8丁目からの手負い、4丁目からの強敵が借りる技もここで決まる
+export function plot(f) {
+  const F = FOE[f.id], L = f.mad && F.R ? F.R : F.L, k = f.also ? L.findIndex((m) => !m.x && m.n < 14) : -1, m = k < 0 ? null : FOE[f.also].L.find((q) => q.x);
+  return L.map((q, i) => ({ ...q, ...(f.mad && !F.R && { n: q.n * WILDER }), ...(i === k && { x: m.x, v: m.v }) }));
+}
+// 10丁目の主。たおれても一度だけ立ち上がる
+export const undying = (G) => G.deep >= 10 && BOSS.includes(G.foe.id) && !G.foe.risen;
+function* rise(G) { const f = G.foe; f.risen = 1; f.life = Math.round(f.max * RISE); yield { t: "rise" }; }
 // 次の行動を決めて予告する。防ぐ札は、誰かが取れる種類の中から毎番変わる。燃える札と縫われる札はここで決まる
 export function* plan(G) {
-  const f = G.foe, F = FOE[f.id], mad = F.R && f.life * 2 <= f.max, L = mad ? F.R : F.L, r = G.r, A = on(G); if (mad && !f.mad) { f.mad = 1; f.k = 0; yield { t: "rage" }; } G.round++; G.hits = 0;
+  const f = G.foe, F = FOE[f.id], mad = (F.R || G.deep >= 8) && f.life * 2 <= f.max, r = G.r, A = on(G); if (mad && !f.mad) { f.mad = 1; if (F.R) f.k = 0; yield { t: "rage" }; } const L = plot(f); G.round++; G.hits = 0;
   // 1人が出せる枚数。縛られた人は出せない
   const nap = G.nap; G.nap = null; for (const i of A) { const p = G.p[i], held = nap?.i === i; p.left = Math.min(A.length < 2 ? (held ? 1 : 2) : held ? 0 : 1, p.hand.length); p.held = held ? 1 : 0; }
-  const m = L[f.k++ % L.length], by = skip(G), can = [KASU, TAN, TANE, HIKARI].filter((b) => b !== G.act?.k && reachable(G, b)), k = can.length ? can[Math.floor(r() * can.length)] : TAN; let n = Math.round(m.n * f.at * (1 + RAGE * G.koi)) * (f.wind ? 2 : 1); f.wind = 0; if (G.rel.has("men")) n += 2; const was = n; if (G.wall) { G.wall--; n = Math.ceil(n / 2); } if (by) n = 0;
-  const a = (G.act = { n, was: by ? 0 : was, k, per: CUT[k] + (G.rel.has("kawara") ? 1 : 0), ...(by && { by }) }); if (G.hush) G.hush--; else if (m.x && !by) arm(G, a, m);
+  const m = L[f.k++ % L.length], by = skip(G), can = [KASU, TAN, TANE, HIKARI].filter((b) => b !== G.act?.k && reachable(G, b)), k = can.length ? can[Math.floor(r() * can.length)] : TAN; let n = Math.round(m.n * f.at * (1 + fury(G) * G.koi)) * (f.wind ? 2 : 1); f.wind = 0; if (G.rel.has("men")) n += 2; const was = n; if (G.wall) { G.wall--; n = Math.ceil(n / 2); } if (by) n = 0;
+  const a = (G.act = { n, was: by ? 0 : was, k, per: CUT[k] + (G.rel.has("kawara") ? 1 : 0) - (G.deep >= 9 ? 1 : 0), ...(by && { by }) }); if (G.hush) G.hush--; else if (m.x && !by) arm(G, a, m);
   yield { t: "plan", a: { ...a } };
 }
 // 技の中身を決める
@@ -142,7 +152,7 @@ function* mend(G, i, n, k, c) { const fx = [], v = fill(G, n, fx); if (v) yield 
 // 放つ以外の痛み
 function* zap(G, i, n, by, c) {
   if (G.over || n <= 0) return; const fx = ULT[by] || KA[by] ? [] : [tag(i, by, "敵に" + n)]; for (const j of on(G)) { const q = G.p[j]; if (!q.st.hurt && q.ch.has("sasoi")) fx.push(tag(j, "sasoi", "倍率+1")); q.st.hurt = 1; } if (G.p[i].ch.has("kodoku") && by !== "kodoku") G.p[i].g.brew = (G.p[i].g.brew || 0) + n;
-  G.foe.life = Math.max(0, G.foe.life - n); yield { t: "zap", i, n, by, c, fx }; if (!G.foe.life) { G.over = { win: 1 }; yield { t: "slay", i }; }
+  G.foe.life = Math.max(0, G.foe.life - n); yield { t: "zap", i, n, by, c, fx }; if (!G.foe.life && undying(G)) return yield* rise(G); if (!G.foe.life) { G.over = { win: 1 }; yield { t: "slay", i }; }
 }
 
 // i の放つ力。取った札は2人の分、お守りは i の分。役がなければ0
@@ -154,14 +164,14 @@ export function score(G, i) {
   const mul = xs.reduce((s, q) => s + q[1], 0); return { ...y, pts, mul, dmg: pts * mul, plus, xs };
 }
 // 2人の力を足した一撃。hit: 敵の命が減る数。だれにも役がなければ0
-export function power(G) { const W = G.p.map((p, i) => (p.out ? null : score(G, i))), raw = W.reduce((s, w) => s + (w?.dmg || 0), 0), sum = G.rel.has("men") ? Math.ceil(raw * 1.4) : raw; return { W, raw, sum, hit: sum ? Math.max(1, sum - G.foe.bone) : 0, kill: sum > 0 && Math.max(1, sum - G.foe.bone) >= G.foe.life }; }
+export function power(G) { const W = G.p.map((p, i) => (p.out ? null : score(G, i))), raw = W.reduce((s, w) => s + (w?.dmg || 0), 0), sum = G.rel.has("men") ? Math.ceil(raw * 1.4) : raw; return { W, raw, sum, hit: sum ? Math.max(1, sum - G.foe.bone) : 0, kill: sum > 0 && Math.max(1, sum - G.foe.bone) >= G.foe.life && !undying(G) }; }
 // 2人とも出し終えた。役があれば、放つかこいこいか
 export const ready = (G) => !G.over && on(G).every((i) => !playable(G, i)), able = (G) => on(G).some((i) => score(G, i).sum), spent = (G) => on(G).every((i) => !G.p[i].hand.length);
 // 放つ。2人の力を足した分だけ敵の命が減り、予告された行動は止まる。取った札は流れて次の局へ
 export function* loose(G) {
   const w = power(G), f = G.foe, d = Math.min(w.hit, f.life), fx = [], bone = f.bone; f.bone = 0; f.life -= d; G.carry = 0; G.keep = G.rel.has("tebako") ? top(G.cap, 1) : [];
   for (const i of on(G)) { const p = G.p[i], h = num(p, "kachi"), got = h ? fill(G, h, fx) : 0; if (got) fx.push(tag(i, "kachi", "命+" + got)); if (p.ch.has("kuse") && G.koi) { p.g.kuse = (p.g.kuse || 0) + 1; fx.push(tag(i, "kuse", `この先+${grown(p, "kuse")}文`)); } if (p.ch.has("kenbun")) { const S = (p.g.kenbun ||= []), N = [...new Set(w.W[i].L.map((q) => (q.k.startsWith("tsuki") ? "tsuki" : q.k)))].filter((k) => !S.includes(k)); if (N.length) { p.g.kenbun = [...S, ...N]; fx.push(tag(i, "kenbun", `この先+${grown(p, "kenbun")}文`)); } } if (p.ch.has("kodoku") && w.W[i].dmg) p.g.brew = 0; }
-  if (!f.life) G.over = { win: 1 }; yield { t: "loose", d: w.hit, bone, raw: w.raw, sum: w.sum, W: w.W, L: whole(G).L, fx }; if (G.over) return void (yield { t: "slay" }); yield* open(G);
+  const up = !f.life && undying(G); if (!f.life && !up) G.over = { win: 1 }; yield { t: "loose", d: w.hit, bone, raw: w.raw, sum: w.sum, W: w.W, L: whole(G).L, fx }; if (G.over) return void (yield { t: "slay" }); if (up) yield* rise(G); yield* open(G);
 }
 // こいこい。倍率を上げて続ける。敵が予告通りに動く
 export function* hold(G) {
@@ -205,7 +215,7 @@ export function states(G) {
   const S = [], f = G.foe, add = (side, x, m, v, t, good) => S.push({ side, x, m, v, t, ...(good && { good: 1 }) });
   if (G.web.some((c) => G.field.includes(c))) add(0, "nuu", "糸", G.web.filter((c) => G.field.includes(c)).length, "縫われた札 この番だけ取れない"); if (G.doku) add(0, "doku", "毒", G.doku, `敵の番のたび命-${POISON} あと${G.doku}番`); for (const i of on(G)) if (G.p[i].held) add(0, "shibari", "縛", "", on(G).length < 2 ? "この番 出せるのは1枚だけ" : "この番 札を出せない", 0), (S.at(-1).i = i);
   if (G.wall) add(0, "wall", "城", G.wall, `敵の攻撃が半分 この番のあと${G.wall}番`, 1); if (G.hush) add(0, "hush", "経", G.hush, `敵の技が起きない この番のあと${G.hush}番`, 1); if (G.bead) add(0, "bead", "珠", G.bead, `敵の技をあと${G.bead}回打ち消す`, 1);
-  if (f.bone) add(1, "yoroi", "鎧", f.bone, `次に放つ力-${f.bone}`); if (G.koi) add(1, "rage", "怒", "+" + Math.round(G.koi * RAGE * 100) + "%", `こいこい${G.koi}回で攻撃+${Math.round(G.koi * RAGE * 100)}%`); if (f.wind) add(1, "tameru", "溜", "×2", "次の攻撃が2倍"); return S;
+  if (f.bone) add(1, "yoroi", "鎧", f.bone, `次に放つ力-${f.bone}`); if (G.koi) add(1, "rage", "怒", "+" + Math.round(G.koi * fury(G) * 100) + "%", `こいこい${G.koi}回で攻撃+${Math.round(G.koi * fury(G) * 100)}%`); if (undying(G)) add(1, "rise", "甦", "", "たおしても一度だけ立ち上がる"); if (f.wind) add(1, "tameru", "溜", "×2", "次の攻撃が2倍"); return S;
 }
 /* ---- 奥義 ---- */
 export const need = (G, i) => Math.round(ULT[kinOf(G.p[i].id)].c * (on(G).length < 2 ? ALONE : 1)) - (G.rel.has("taiko") ? 3 : 0);

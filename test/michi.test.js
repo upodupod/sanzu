@@ -6,8 +6,8 @@ registerHooks({ resolve: (s, c, next) => (s === "cloudflare:workers" ? { url: "d
 const { Room } = await import("../src/index.js"), { Michi } = await import("../src/michi.js"), M = await import("../public/michi-core.js"), R = await import("../public/michi-road.js"), E = await import("../public/michi-event.js"), { CHARM, TRAIT, MARK } = await import("../public/oni-core.js"), { rng } = await import("../src/rng.js");
 
 // 届いた画面だけを見て1手ずつ動く。easy: 命を足して最後の主まで行かせる
-function trip(n, seed, { easy, part = -1, load = -1 } = {}) {
-  const r = rng(seed * 7 + n), st = [{}, {}]; let g = new Michi({ seats: Array(n).fill({}), seed }), saved = null, k = 0;
+function trip(n, seed, { easy, part = -1, load = -1, deep = 0 } = {}) {
+  const r = rng(seed * 7 + n), st = [{}, {}]; let g = new Michi({ seats: Array(n).fill({}), seed, deep }), saved = null, k = 0;
   for (; k < 9000 && !g.over; k++) {
     if (k === part) g.leave(1);
     if (saved && load > 0 && k >= load) { load = -1; const L = saved; g = new Michi({ seats: Array(L.p.length).fill({}), seed: seed + 1, load: JSON.parse(JSON.stringify(L)) }); assert.equal(g.ph, "road"); const keep = ({ l, x, ...o }) => o; assert.deepEqual(keep(R.pack(g.T)), keep(L)); for (let i = 0; i < 2; i++) st[i] = g.T.p[i] ? g.intro(i).now : {}; }
@@ -96,6 +96,16 @@ test("道連れ: 別々に選ぶ出来事。お守りは選んだ人にだけ。
   const h = go(); h.input(0, { t: "stop", v: 0 }); h.leave(1); assert.equal(h.ph, "stop"); h.input(0, { t: "stop", v: 0 }); assert.deepEqual([h.ph, h.T.mix.length], ["road", mix + 2]);
 });
 
+test("道連れ: 地獄の何丁目。1丁ごとに変化が1つ重なる", () => {
+  const T = (d, id = "susu", hard = false) => { const T = R.start(2, d); T.p.forEach((p, i) => (p.id = ["kitsune", "kapa"][i])); T.step = 3; return [T, R.beast(T, 3, { id, k: hard ? "hard" : "foe" })]; }, war = (...a) => { const [t, f] = T(...a), G = M.battle(t, f, rng(3)); run(M.open(G)); return G; }, bad = (d) => R.start(1, d).mix.filter((c) => M.kaOf(c) === "akumu").length;
+  const many = (d) => { let n = 0; for (let s = 0; s < 40; s++) n += R.chart(rng(s), d).flat().filter((q) => q.k === "hard").length; return n; }; assert.ok(many(1) > many(0) * 1.4); assert.deepEqual([bad(1), bad(2)], [0, 2]); assert.deepEqual([R.rest(R.start(1, 2)), R.rest(R.start(1, 3))], [6, 3]); assert.ok(R.nap(R.start(1, 5)) < R.nap(R.start(1, 4)));
+  assert.equal(T(3, "susu", true)[1].also, undefined); for (const id of Object.keys(M.FOE).filter((k) => !M.BOSS.includes(k))) { const f = T(4, id, true)[1], X = new Set(M.plot(f).map((m) => m.x).filter(Boolean)); assert.ok(X.has(M.FOE[f.also].x), id); assert.ok(X.size > new Set(M.FOE[id].L.map((m) => m.x).filter(Boolean)).size, id); }
+  assert.deepEqual([war(5).foe.bone, war(6).foe.bone > 0], [0, true]); assert.equal(M.fury(war(6)), M.RAGE); assert.ok(M.fury(war(7)) > M.RAGE);
+  for (const d of [7, 8]) { const G = war(d); G.foe.life = Math.floor(G.foe.max / 2); G.act.n = 0; const L = kinds(run(M.strike(G))); assert.equal(L.includes("rage"), d > 7); } { const a = war(8), b = war(9); assert.ok([1, 3, 7].includes(b.act.per) && [2, 4, 8].includes(a.act.per)); }
+  for (const d of [9, 10]) { const [t] = T(d, "watashi"), G = M.battle(t, R.beast(t, R.LAST, { id: "watashi", k: "boss" }), rng(3)); run(M.open(G)); G.foe.life = 1; G.foe.bone = 0; G.cap = [0, 8, 28]; assert.equal(M.power(G).kill, d < 10); const L = kinds(run(M.loose(G))); assert.equal(L.includes("rise"), d > 9); assert.equal(!!G.over, d < 10); if (d > 9) { assert.ok(G.foe.life > 1); G.foe.life = 1; G.foe.bone = 0; G.cap = [0, 8, 28]; run(M.loose(G)); assert.equal(G.over.win, 1); } }
+  for (const [n, s, o] of [[2, 1, { load: 90 }], [1, 2, { load: 90 }], [2, 3, { part: 200 }], [2, 5, {}]]) { const { g } = trip(n, s, { easy: 1, deep: 10, ...o }); assert.equal(g.over.deep, 10); } for (const e of [11, -1, "3", null, 1.5]) assert.ok([0, 10].includes(R.revive({ ...JSON.parse(JSON.stringify(R.pack(Object.assign(R.start(1), { map: R.chart(rng(4)), p: [{ id: "oni", ch: [], lv: {}, g: {}, u: 0 }] })))), e }, 1).deep));
+});
+
 /* ---- 部屋 ---- */
 const sit = (names, cpus = 0) => { const r = new Room({}, {}), W = names.map((name, i) => { const w = { out: [], send(s) { this.out.push(JSON.parse(s)); }, close() {} }; r.on(w, { t: "hello", id: `abcdefgh${i}`, name }); return w; }); for (let i = 0; i < cpus; i++) r.on(W[0], { t: "cpu", on: true }); return { r, W, last: (i, t) => W[i].out.findLast((m) => m.t === t) }; };
 const begin = (q, o = {}) => { q.r.on(q.W[0], { t: "start", game: "michi", ...o }); for (const w of q.W) q.r.on(w, { t: "ok" }); assert.equal(q.r.phase, "ready"); clearTimeout(q.r.timer); q.r.phase = "play"; };
@@ -107,6 +117,10 @@ test("道連れ: 相棒が抜けたら残った人がそのまま続ける。続
   const q = sit(["あき", "はる"]); begin(q); q.W.forEach((w, i) => q.r.on(w, { t: "lead", id: ["oni", "kapa"][i] })); assert.equal(q.r.game.ph, "gift"); q.r.on(q.W[1], { t: "exit" }); assert.equal(q.r.phase, "play"); assert.equal(q.last(0, "news").name, "はる"); assert.equal(q.last(1, "room").seat, -1); assert.ok(q.r.game.T.p[1].out); q.r.stop();
   const T = R.start(1); T.map = R.chart(rng(4)); T.p[0].id = "tanu"; T.trail = [0, T.map[0][0].to[0]]; T.step = 2; T.life = 31; const s = sit(["あき"]); begin(s, { load: R.pack(T) }); assert.equal(s.r.game.ph, "road"); assert.equal(s.r.game.T.life, 31); assert.equal(s.r.game.T.step, 2); s.r.stop();
   const d = sit(["あき", "はる"]); begin(d); d.r.players[1].ws = null; d.r.cast[1].gone = Date.now(); d.r.paused = true; d.r.on(d.W[0], { t: "alone" }); assert.equal(d.r.paused, false); assert.ok(d.r.game.T.p[1].out); d.r.stop();
+});
+test("道連れ: 深さを選べるのは部屋を作った人だけ。2人に同じ深さが見え、旅にも効く。続きからなら記録の深さ", () => {
+  const q = sit(["あき", "はる"]); q.r.on(q.W[1], { t: "set", deep: 4 }); assert.equal(q.last(0, "room").deep, 0); for (const deep of [11, -1, 2.5, "3"]) q.r.on(q.W[0], { t: "set", deep }); assert.equal(q.last(1, "room").deep, 0); q.r.on(q.W[0], { t: "set", deep: 4 }); for (const i of [0, 1]) assert.equal(q.last(i, "room").deep, 4); begin(q); assert.equal(q.r.game.T.deep, 4); assert.equal(q.r.game.kit(1).deep, 4); q.r.stop();
+  const T = R.start(1, 7); T.map = R.chart(rng(4), 7); T.p[0].id = "tanu"; const s = sit(["あき"]); begin(s, { load: R.pack(T) }); assert.equal(s.r.game.T.deep, 7); s.r.stop();
 });
 test("道連れ: 頼みごと、行き先の相談、くじ引き", () => {
   const g = new Michi({ seats: [{}, {}], seed: 5 }), got = (i, t) => (g.frame(i)?.q || []).filter((q) => q.t === t); g.input(0, { t: "lead", id: "oni" }); g.input(1, { t: "lead", id: "kapa" }); for (const i of [0, 1]) g.input(i, { t: "got", c: g.given(i).ch[0].slice(0, 3), m: 0 }); if (g.ph === "trove") for (const i of [0, 1]) g.input(i, { t: "trove", v: 0 }); assert.equal(g.ph, "road");
