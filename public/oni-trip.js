@@ -4,6 +4,7 @@ export const LIKE = { oni: "酒", kitsune: "光", mukuro: "カス", kumo: "短�
 export const LEVEL = { yasashii: { n: "やさしい", hp: 0.62, sk: -0.3, me: 65 }, futsu: { n: "ふつう", hp: 1.08, sk: 0, me: 45 }, oni: { n: "鬼", hp: 1.45, sk: 0.15, me: 36 } };
 export const STAGE = [{ hp: 10, sk: 0.5, bo: 0.4, n: 1, lv: 1 }, { hp: 18, sk: 0.65, bo: 0.6, n: 2, lv: 1 }, { hp: 28, sk: 0.8, bo: 0.8, n: 2, lv: 1 }, { hp: 40, sk: 0.9, bo: 0.9, n: 3, lv: 2 }, { hp: 58, sk: 1, bo: 1, n: 3, lv: 2 }, { hp: 85, sk: 1, bo: 1, n: 4, lv: 3 }]; // lv: 相手のお守りのレベル
 export const HEAL = 8;
+export const nth = (T) => T.s + (T.loot ? 2 : 1); // 次に戦うのは何人目か。loot: 勝って、ごほうびを選ぶところ
 // 地獄。強さは「ふつう」のまま、1丁目深くなるごとに決まりが1つ足される。m: 印の1字、set: 持ち物に足すもの
 export const HELL = [
   { m: "命", n: "しぶとい鬼", t: "相手の命+15%", set: { hard: 1.15 } },

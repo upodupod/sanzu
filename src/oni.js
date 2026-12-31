@@ -48,7 +48,7 @@ export class Oni {
   // お守りを5つから2つ(最初は3つ)。2局目からは札効果も3つから1つ。彫り師は1局目から。2組めからは引き直し用
   offer(win) {
     this.ph = "gift"; this.due = this.t + GIFT; const s = Math.min(5, this.deals), row = (p) => { const L = []; for (let n = 0; n <= redo(p.id); n++) L.push(charms({ ch: [...p.ch], lv: p.lv, mk: p.mk, s, me: p.id }, this.r, [], L.flat())); return L; };
-    this.gift = this.G.p.map((p, i) => ({ ch: row(p), n: take({ ch: [...p.ch], me: p.id }), mk: win >= 0 || early(p.id) ? Array.from({ length: 1 + redo(p.id) }, () => marks({ s, mk: p.mk, me: p.id }, this.r)) : null, got: null })); this.both((i) => this.given(i));
+    this.gift = this.G.p.map((p) => { const ch = row(p), mk = win >= 0 || early(p.id) ? Array.from({ length: 1 + redo(p.id) }, () => marks({ s, mk: p.mk, me: p.id }, this.r)).filter((L) => L.length) : []; return { ch, n: Math.min(take({ ch: [...p.ch], me: p.id }), ...ch.map((L) => L.length)), mk: mk.length ? mk : null, got: null }; }); this.both((i) => this.given(i)); // mk は48枚ぜんぶに札効果が付いたら無し
     this.seats.forEach((q, i) => q.cpu && this.pick(i)); this.settle();
   }
   // CPUと、時間切れの人の代わりに選ぶ
