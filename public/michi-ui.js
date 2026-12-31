@@ -12,7 +12,7 @@ import { sfx } from "./sound.js";
 import { EVENT, apart, opts, words } from "./michi-event.js";
 import { scene } from "./michi-scene.js";
 import { badge, choose, plain } from "./michi-deep.js";
-import { brag, rule } from "./michi-day.js";
+import { brag, rule, today } from "./michi-day.js";
 import { DAI } from "./daitengu.js";
 import { Kit } from "./scene/kit.js";
 import { portrait } from "./cut.js";
@@ -92,7 +92,7 @@ export function ending(m, me, names, send, got, host) {
   p.append(el("p", "tx", `${m.won ? `残りの命 <b>${m.left}</b>` : `<b>${m.step + 1}</b>段目まで登った`}　たおした敵 <b>${m.down}</b><br>最大の一撃 <b>${m.big}</b>${m.bn ? `（${m.bn}）` : ""}`)); if (m.rel?.length) { const r = el("div", "rr"); for (const k of m.rel) r.append(relic(k)); p.append(r); }
   if (got?.open) { const D = M.DEEP[got.open - 1], o = el("div", "dop", `<h3>${got.open}丁目が開いた</h3><p><i>${D.m}</i><b>${D.n}</b>${D.t}</p>`); p.append(o); setTimeout(() => o.isConnected && sfx("up"), 1900); } else if (got?.seal) p.append(el("p", "tx", `${CAST[me.split(":")[0]].name}に踏破の印`));
   if (m.day) p.append(el("ul", "dls dyl", rule(m.day)), ...(got?.top ? [el("p", "tx top1", "今日の最高記録")] : []));
-  const on = !m.day && got && host && m.deep < M.DEEPS, r = el("div", "row"), a = el("button", "btn", on ? `${m.deep + 1}丁目へ` : "もう一度"), b = el("button", "btn k", "部屋へ"); tap(a, () => { sfx("lock"); a.disabled = true; if (on) { choose(m.deep + 1); send({ t: "set", deep: m.deep + 1 }); } send({ t: "start", game: "michi" }); }); tap(b, () => { sfx("tick"); send({ t: "lobby" }); }); r.append(a, b); if (m.day) { const c = el("button", "btn g", "結果を送る"); tap(c, async () => { sfx("tick"); const text = brag(m, R.LAST, location.origin); try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); c.textContent = "コピーした"; } } catch {} }); p.append(c); } p.append(r); e.append(p);
+  const on = !m.day && got && host && m.deep < M.DEEPS, r = el("div", "row"), a = el("button", "btn", on ? `${m.deep + 1}丁目へ` : "もう一度"), b = el("button", "btn k", "部屋へ"); tap(a, () => { sfx("lock"); a.disabled = true; if (on) { choose(m.deep + 1); send({ t: "set", deep: m.deep + 1 }); } if (m.day && host) send({ t: "set", day: today() }); send({ t: "start", game: "michi" }); }); tap(b, () => { sfx("tick"); send({ t: "lobby" }); }); r.append(a, b); if (m.day) { const c = el("button", "btn g", "結果を送る"); tap(c, async () => { sfx("tick"); const text = brag(m, R.LAST, location.origin); try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); c.textContent = "コピーした"; } } catch {} }); p.append(c); } p.append(r); e.append(p);
 }
 // はじめて会う妖怪の紹介。技とこう動く、の2つだけ。押せばすぐ消える
 export async function greet(id, two) {

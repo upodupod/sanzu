@@ -180,7 +180,7 @@ test("今日の道連れ: その日の最高記録と送る言葉", () => {
   const was = globalThis.localStorage, m = new Map(); globalThis.localStorage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
   try {
     const q = (o) => ({ day: 20270103, who: ["oni"], won: false, step: 4, rounds: 20, ...o }); assert.ok(Y.note(q())); assert.ok(!Y.note(q({ step: 3 }))); assert.ok(Y.note(q({ step: 7 }))); assert.ok(Y.note(q({ won: true, step: 10, rounds: 50 }))); assert.ok(!Y.note(q({ step: 10 }))); assert.ok(Y.note(q({ won: true, step: 10, rounds: 41 }))); assert.ok(Y.note(q({ who: ["oni", "nue"], step: 2 })));
-    const r = Y.record(20270103); assert.deepEqual([r.solo.rounds, r.duo.step, r.all], [41, 2, 1]); assert.equal(Y.record(20270104).solo, undefined); assert.equal(Y.record(20270104).all, 1); m.set("sanzu-michi-day", "{こわれた"); assert.equal(Y.record(20270103).all, 0);
+    const r = Y.record(20270103); assert.deepEqual([r.solo.rounds, r.duo.step, r.all], [41, 2, 1]); assert.equal(Y.record(20270104).solo, undefined); assert.equal(Y.record(20270104).all, 1); assert.ok(Y.note(q({ day: 20270104, step: 1 }))); assert.ok(!Y.note(q({ won: true, step: 10 }))); assert.equal(Y.record(20270104).solo.step, 1); m.set("sanzu-michi-day", "{こわれた"); assert.equal(Y.record(20270103).all, 0);
     const s = Y.brag(q(), R.LAST, "https://example.com"); assert.match(s, /^道連れ 今日の旅 1\/3\n/); assert.ok(s.includes("●●●●○○○○○○○ 1人 5段目まで")); assert.ok(Y.brag(q({ won: true, who: [1, 2] }), R.LAST, "u").includes("●●●●●●●●●●● 2人 踏破 20番"));
   } finally { globalThis.localStorage = was; }
 });

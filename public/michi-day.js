@@ -15,13 +15,14 @@ export const rule = (d) => { const D = law(d); return `<li><i>${D.m}</i><span><b
 /* ---- このスマホの記録 ---- */
 // d: 日付、solo と duo: その日の最高、all: 踏破した日の数、last: 最後に踏破した日
 const KEY = "sanzu-michi-day", int = (v, b) => (Number.isInteger(v) ? Math.max(0, Math.min(b, v)) : 0), one = (o) => o && { won: !!o.won, step: int(o.step, 10), rounds: int(o.rounds, 9999) };
+const held = () => { let o = null; try { o = JSON.parse(localStorage.getItem(KEY)); } catch {} return o && typeof o === "object" ? o : {}; };
 export function record(d = today()) {
-  let o = null; try { o = JSON.parse(localStorage.getItem(KEY)); } catch {} o = o && typeof o === "object" ? o : {}; const r = { d, all: int(o.all, 99999), last: int(o.last, 21e6) }; if (o.d === d) for (const k of ["solo", "duo"]) if (o[k]) r[k] = one(o[k]); return r;
+  const o = held(), r = { d, all: int(o.all, 99999), last: int(o.last, 21e6) }; if (o.d === d) for (const k of ["solo", "duo"]) if (o[k]) r[k] = one(o[k]); return r;
 }
 // 踏破が一番上。踏破どうしは番の少なさ、途中どうしは登った段でくらべる
 const beats = (a, b) => !b || (a.won !== b.won ? a.won : a.won ? a.rounds < b.rounds : a.step > b.step);
-// 旅の結果を残す。その日の最高なら true
-export function note(q) { const r = record(q.day), k = q.who.length > 1 ? "duo" : "solo", e = one(q), top = beats(e, r[k]); if (top) r[k] = e; if (e.won && r.last !== q.day) { r.last = q.day; r.all++; } try { localStorage.setItem(KEY, JSON.stringify(r)); } catch {} return top; }
+// 旅の結果を残す。その日の最高なら true。日付をまたいで終わった旅は、新しい日の記録があれば消さない
+export function note(q) { const late = int(held().d, 21e6) > q.day, r = record(late ? held().d : q.day), k = q.who.length > 1 ? "duo" : "solo", e = one(q), top = !late && beats(e, r[k]); if (top) r[k] = e; if (e.won && r.last !== q.day) { r.last = q.day; r.all++; } try { localStorage.setItem(KEY, JSON.stringify(r)); } catch {} return top; }
 export const best = (e) => (e.won ? `踏破 ${e.rounds}番` : `${e.step + 1}段目まで`);
 // 送る言葉。登った段を●で見せる
 export const brag = (q, last, url) => { const D = law(q.day), n = q.won ? last + 1 : q.step; return `道連れ 今日の旅 ${label(q.day)}\n${D.n} ${D.t}\n${"●".repeat(n)}${"○".repeat(last + 1 - n)} ${q.who.length > 1 ? "2人" : "1人"} ${best(q)}\n${url}`; };
