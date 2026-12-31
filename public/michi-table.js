@@ -7,7 +7,7 @@ import { CAST } from "./cast.js";
 import { aimOf, faceNode } from "./leaders.js";
 import { GOLD, INK, RED, halftone } from "./punk.js";
 import { scenic } from "./oni-stage.js";
-import { $, L, S, bg, big, clan, deckAt, easels, el, every, emblem, fee, men, mini, mix, node, put, rank, relic, sign, wait } from "./oni-table.js";
+import { $, L, S, bg, big, clan, deckAt, easels, el, every, emblem, fee, men, mini, mix, node, put, rank, relic, sign, spot, wait } from "./oni-table.js";
 import { about } from "./oni-assist.js";
 import { band, letters } from "./oni-fx.js";
 import * as V from "./oni-sheets.js";
@@ -102,7 +102,7 @@ export function chips(G) { const A = M.states(G), key = A.map((s) => s.x + s.v +
 const WISH = { out: "出して", give: "ちょうだい", take: "取って" };
 export function marks(G) {
   const a = G.act, on = a?.n && !G.over, live = on ? new Set([...G.field, ...M.on(G).flatMap((i) => G.p[i].hand)]) : new Set(), aim = new Set(M.aimed(G)), D = a?.x && M.DO[a.x], W = G.wish || [];
-  for (const c of every()) { const e = node(c); const web = G.web.includes(c) && G.field.includes(c); e.classList.toggle("gd", live.has(c) && !!(bits(c, G.p[0]) & a.k)); e.classList.toggle("rv", !!a?.rev); e.classList.toggle("web", web); const t = aim.has(c); e.classList.toggle("tgt", t); if (t) { e.dataset.m = D.m; e.style.setProperty("--tc", D.c); } let w = $(".wt", e); const mine = W[0]?.c === c ? W[0] : null, his = W[1]?.c === c ? W[1] : null, k = mine || his; if (!k) { w?.remove(); continue; } const s = (his ? "h" : "m") + k.k; if (w?.dataset.s === s) continue; w?.remove(); w = el("div", "wt" + (his ? " his" : ""), his ? WISH[k.k] : k.k === "take" ? "頼んだ" : WISH[k.k]); w.dataset.s = s; e.append(w); }
+  for (const c of every()) { const e = node(c); const web = G.web.includes(c) && G.field.includes(c); e.classList.toggle("gd", live.has(c) && !!(bits(c, G.p[0]) & a.k)); e.classList.toggle("rv", !!a?.rev); e.classList.toggle("web", web); const t = aim.has(c); e.classList.toggle("tgt", t); if (t) { e.dataset.m = D.m; e.style.setProperty("--tc", D.c); } let w = $(".wt", e); const mine = W[0]?.c === c ? W[0] : null, his = W[1]?.c === c ? W[1] : null, k = mine || his; if (!k) { w?.remove(); continue; } const s = (his ? "h" : "m") + k.k, x = spot(c)[0] - L.ox, end = x > L.W - 44 * L.u ? " r" : x < 44 * L.u ? " l" : ""; if (w?.dataset.s === s) { w.className = "wt" + (his ? " his" : "") + end; continue; } w?.remove(); w = el("div", "wt" + (his ? " his" : "") + end, his ? WISH[k.k] : k.k === "take" ? "頼んだ" : WISH[k.k]); w.dataset.s = s; e.append(w); }
 }
 
 /* ---- 2人の席 ---- */
@@ -145,7 +145,7 @@ export function ultBox() {
 }
 // 敵の技と、いま続いている状態の説明
 export function foeSheet(G) {
-  const e = V.open("", true), p = el("div", "pan"), s = el("div", "scr"), f = G.foe, F = FOE[f.id], a = G.act, line = (c, m, n, t) => { const d = el("div", "ln"), i = el("span", "dm", m); i.style.background = c; d.append(i, el("div", "", `<b>${n}</b><p>${t}</p>`)); return d; }; p.style.maxHeight = "94%"; s.style.flex = "1"; const top = el("div", "fh"); top.append(faceNode(f.id, 86, 84, 1, colOf(f.id)), el("div", "", `<h2>${nmOf(f.id)}</h2><p class="tx">命 ${f.life}/${f.max}　${F.t}</p><p class="hwt"><b>こう動く</b>${F.how}</p>`)); p.append(top);
+  const e = V.open("", true), p = el("div", "pan"), s = el("div", "scr"), f = G.foe, F = FOE[f.id], a = G.act, line = (c, m, n, t) => { const d = el("div", "ln"), i = el("span", "dm", m); i.style.background = c; d.append(i, el("div", "", `<b>${n}</b><p>${t}</p>`)); return d; }; p.style.maxHeight = "94%"; s.style.flex = "1"; const top = el("div", "fh"); top.append(faceNode(f.id, 86, 84, 1, colOf(f.id)), el("div", "", `<h2>${nmOf(f.id)}</h2><p class="tx">命 ${f.life}/${f.max}　${F.t}</p>`)); p.append(top, el("p", "hwt", `<b>こう動く</b>${F.how}`));
   const A = M.states(G); if (A.length) { s.append(el("h3", "sec", "いまの状態")); for (const q of A) s.append(line(q.good ? MINT : M.DO[q.x]?.c || RED, q.m, `${q.side ? "敵" : q.i === undefined ? "2人" : q.i === 2 ? "相棒" : "自分"}${q.good ? " 味方の効果" : ""}`, q.t)); }
   if (a) { s.append(el("h3", "sec", "次の攻撃")); const n = a.by ? a.n : M.bite(G, M.able(G)).d; s.append(line("#ff5a6e", "攻", `命-${n}${a.was !== n ? ` <small>元は${a.was}</small>` : ""}`, a.by ? STOP_[a.by] : a.rev ? `「逆」の印の${M.KD[a.k]}を1枚取るたび+${a.per}` : `「盾」の印の${M.KD[a.k]}を1枚取るたび-${a.per}。0で技も来ない`)); if (a.x) { const D = M.DO[a.x]; s.append(line(D.c, D.m, D.n, `${trick(G, a)}${D.ok ? "<br>" + D.ok : ""}`)); } }
   s.append(el("h3", "sec", "攻撃の順番")); M.plot(f).forEach((m, i, A2) => { const now = a && (f.k - 1 + A2.length * 9) % A2.length === i, D = m.x && M.DO[m.x], d = line(now ? GOLD : "#5b4a4e", String(i + 1), `${m.n >= 14 ? "大きな攻撃" : m.n >= 9 ? "攻撃" : "軽い攻撃"}${D ? " と " + D.n : ""}${now ? '<span class="tagw">いま</span>' : ""}`, D ? ((!pal() && D.s1) || D.s).replace("#", M.amount(G, m)).replace("@", "札を出せなくなる") : "技なし"); s.append(d); }); if ((F.R || G.deep >= 8) && !G.foe.mad) s.append(el("p", "tx dim", "命が半分を切ったら本気。攻めが激しくなる"));
