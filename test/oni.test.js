@@ -122,7 +122,7 @@ test("鬼札: 一度に減る命は最大でも半分まで。6人抜きの相�
 test("鬼札: 時間切れで勝手にこいこいしない", () => { const g = new Oni({ seats: [{}, {}], seed: 8, len: 0 }); let koi = 0, n = 0; while (!g.over && n++ < 9000) { const q = g.ask, was = g.ph === "play" && q?.ask === "koi"; g.t = g.due; g.tick(0); if (was) { koi++; assert.ok(g.over || g.ph === "gift"); } } assert.ok(koi > 0 && g.tally.every((t) => t.koi === 0)); });
 
 // id と お守りを決めて、出来事を集めながら1局
-const log = (id, a = [], b = [], { life = 60, max = 99, seed = 1, koi, mk } = {}) => { const G = G2(a, b, life); G.p[0].id = id; for (const p of G.p) p.max = max; if (mk) G.p[0].mk = mk; const E = []; play(G, rng(seed), koi, (q) => E.push({ ...q, d: G.deck.length, life: G.p.map((p) => p.life), hands: G.p.map((p) => p.hand.length), top: sees(G, 0), pts: worth(G, 0) })); return [G, E]; };
+const log = (id, a = [], b = [], { life = 60, max = 99, seed = 1, koi, mk, lv } = {}) => { const G = G2(a, b, life); G.p[0].id = id; if (lv) G.p[0].lv = lv; for (const p of G.p) p.max = max; if (mk) G.p[0].mk = mk; const E = []; play(G, rng(seed), koi, (q) => E.push({ ...q, d: G.deck.length, life: G.p.map((p) => p.life), hands: G.p.map((p) => p.hand.length), top: sees(G, 0), pts: worth(G, 0) })); return [G, E]; };
 
 test("鬼札: 呼び水は手札から取った時も山札をもう1枚", () => {
   const all = Object.fromEntries(Array.from({ length: 48 }, (_, c) => [c, "yobi"])); let n = 0; for (let s = 1; s <= 30; s++) { const [, E] = log("a", [], [], { seed: s, mk: all }), i = E.findIndex((q) => q.t === "turn" && q.i === 0), T = E.slice(i, E.findIndex((q, k) => k > i && q.t === "turn")), y = T.filter((q) => q.t === "yobi").length, d = T.filter((q) => q.t === "draw").length; if (T.some((q) => q.t === "yaku")) continue; assert.equal(d, 1 + y); n += T.findIndex((q) => q.t === "yobi") < T.findIndex((q) => q.t === "draw") && y ? 1 : 0; } assert.ok(n > 10);
@@ -159,8 +159,10 @@ test("鬼札: 札効果は勝った側も負けた側も毎局もらえる", () 
   const g = new Oni({ seats: [{}, {}], seed: 9 }); for (const i of [0, 1]) g.input(i, { t: "lead", id: "oni" }); assert.ok([0, 1].every((i) => !g.intro(i).gift.mk)); g.offer(0); for (const i of [0, 1]) { const T = g.intro(i).gift; assert.equal(T.mk[0].length, 3); g.input(i, { t: "got", c: T.ch[0].slice(0, T.n), m: 1 }); } for (const p of g.G.p) assert.ok(Object.keys(p.mk).length > 0);
 });
 
-test("鬼札: 篝火は光を取った時だけ山札をもう1枚", () => {
-  let n = 0; for (let s = 1; s <= 60; s++) { const [, E] = log("a", ["kagari"], [], { seed: s }); E.forEach((q, k) => { if (q.t === "yobi") { n++; assert.equal(q.i, 0); assert.ok(E.slice(0, k).findLast((x) => x.t === "take").L.some((c) => KIND[c] === 8)); } }); } assert.ok(n > 20);
+test("鬼札: 篝火は手札で光を取った時だけ。めくった札の光では続かない", () => {
+  for (let s = 1; s <= 60; s++) { const [, E] = log("a", ["kagari"], [], { seed: s, lv: { kagari: 3 } }); let from = "", y = 0; for (const q of E) { if (q.t === "turn") y = 0; if (q.t === "play" || q.t === "draw") from = q.t; if (q.t === "yobi") { assert.equal(from, "play"); assert.equal(++y, 1); assert.match(q.fx[0].v, /3枚/); } } }
+  let n = 0;
+  for (let s = 1; s <= 60; s++) { const [, E] = log("a", ["kagari"], [], { seed: s }); E.forEach((q, k) => { if (q.t === "yobi") { n++; assert.equal(q.i, 0); assert.ok(E.slice(0, k).findLast((x) => x.t === "take").L.some((c) => KIND[c] === 8)); } }); } assert.ok(n > 20);
 });
 
 test("鬼札: 13人が6クラスに分かれ、専用は12ずつ。レベルのないものが5つ", () => {

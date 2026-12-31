@@ -37,7 +37,7 @@ export const CHARM = {
   kiba: { n: "牙", f: "タネ", r: 2, v: 2, t: "猪・鹿・蝶を取るたび相手に#" },
   tsukai: { n: "獣使い", f: "タネ", r: 2, v: 1, t: "タネ1枚ごとに+#文" },
   bake: { n: "化け比べ", f: "タネ", r: 3, t: "猪鹿蝶が2枚で完成 +2文" },
-  kagari: { n: "篝火", f: "光", r: 2, v: 1, t: "光を取るたび山札をもう#枚めくる" },
+  kagari: { n: "篝火", f: "光", r: 2, v: 1, t: "手札で光を取った番は山札をもう#枚" },
   kasa: { n: "蛇の目傘", f: "光", r: 1, v: 2, t: "柳も光の役に数える。光の役+#文" },
   goko: { n: "後光", f: "光", r: 2, v: 2, t: "光1枚ごとに+#文" },
   iwato: { n: "天岩戸", f: "光", r: 3, t: "最初の手札に光が2枚", b: "局の始めに命-1" },
@@ -295,16 +295,16 @@ function* agari(G, i) {
 function save(G, i, fx) { const p = G.p[i]; if (p.life || !p.ch.has("migawari")) return; p.life = Math.min(10, p.max); p.ch.delete("migawari"); fx.push({ i, c: "migawari", v: `命${p.life}で耐えた`, gone: 1 }); }
 function* drop(G, i, c, hand) {
   const A = grabs(G, c, i, hand); if (!A.length) { G.field.push(c); yield { t: "lay", i, c }; return 0; }
-  let got = A[0]; if (A.length > 1) { const f = yield { ask: "pick", i, c, h: A.flat(), hand }; got = A.find((q) => q.includes(f)); } G.field = G.field.filter((f) => !got.includes(f)); return yield* take(G, i, [c, ...got], got.length === 2 ? "nekoso" : month(got[0]) === month(c) ? "" : hand && c === WILD && G.p[i].ch.has("oni") ? "oni" : "sumizome");
+  let got = A[0]; if (A.length > 1) { const f = yield { ask: "pick", i, c, h: A.flat(), hand }; got = A.find((q) => q.includes(f)); } G.field = G.field.filter((f) => !got.includes(f)); return yield* take(G, i, [c, ...got], got.length === 2 ? "nekoso" : month(got[0]) === month(c) ? "" : hand && c === WILD && G.p[i].ch.has("oni") ? "oni" : "sumizome", hand);
 }
-function* take(G, i, L, by) {
+function* take(G, i, L, by, hand) {
   const p = G.p[i], o = G.p[1 - i]; let more = 0; const pre = [], sent = L.filter((c) => mkOf(o, c)).length; p.cap.push(...L); if (by) pre.push({ i, c: by, v: by === "sumizome" ? "札効果どうし" : "どの月とも合う" });
   // 横取りと写し彫りで、その局だけの札効果が増える
   const ink = {}, put = (c, m) => { if (!mkOf(p, c)) p.tmp[c] = ink[c] = m; }; if (p.ch.has("yokodori")) for (const c of L) { const m = mkOf(o, c); if (m && !mkOf(p, c) && p.st.took < 2) { p.st.took++; put(c, m); pre.push(tag(i, "yokodori", MARK[m].s)); } }
   if (p.ch.has("utsushi")) for (const c of L) { const m = mkOf(p, c); if (m) { const R = [0, 1, 2, 3].map((k) => month(c) * 4 + k).filter((q) => !mkOf(p, q) && !p.cap.includes(q) && !o.cap.includes(q) && MARK[m].ok(q)); if (R.length) { for (const q of R) put(q, m); pre.push(tag(i, "utsushi", `${PLANT[month(c)]}の札に${MARK[m].n}`)); } } }
   yield { t: "take", i, L, fx: pre.filter((f) => f.c !== "nekoso"), ...(Object.keys(ink).length && { ink }) }; if (by === "nekoso") { yield* zap(G, i, 2, by, L[0]); if (G.over) return 0; }
   for (const c of L) { const m = mkOf(p, c); if (m === "rai") { yield* zap(G, i, pow(p), "rai", c); if (G.over) return 0; } if (m === "yakuso") yield* mend(G, i, pow(p), m, c); if (m === "yobi") { more++; yield { t: "yobi", i, c, fx: [{ i, m, v: "もう1枚めくる" }] }; } }
-  if (p.ch.has("kagari") && L.some((c) => bits(c, p) & HIKARI)) { const n = num(p, "kagari"); more += n; yield { t: "yobi", i, fx: [{ i, c: "kagari", v: `もう${n}枚めくる` }] }; }
+  if (hand && p.ch.has("kagari") && L.some((c) => bits(c, p) & HIKARI)) { const n = num(p, "kagari"); more += n; yield { t: "yobi", i, fx: [{ i, c: "kagari", v: `もう${n}枚めくる` }] }; }
   const cnt = (f) => L.filter(f).length, my = cnt((c) => mkOf(p, c)), tot = inked(p), step = (n) => Math.floor(tot / n) - Math.floor((tot - my) / n), kk = cnt((c) => bits(c, p) & KASU) > 1; if (kk && p.ch.has("ochiba")) yield* mend(G, i, num(p, "ochiba"), "ochiba", L[0]); if (step(3) && p.ch.has("gofu")) yield* mend(G, i, step(3) * num(p, "gofu"), "gofu", L[0]);
   const fx = []; if (my > 1 && p.ch.has("awase")) { p.st.pair++; fx.push(tag(i, "awase", `この局+${p.st.pair * num(p, "awase")}文`)); } if (sent && o.ch.has("miyage")) { o.st.lost += sent; fx.push(tag(1 - i, "miyage", `この局+${o.st.lost * num(o, "miyage")}文`)); } if (fx.length) yield { t: "up", i, c: L[0], fx };
   const S = [[i, "kiba", cnt((c) => ISC.includes(c)) * num(p, "kiba")], [i, "kareki", kk && p.ch.has("kareki") ? 1 : 0], [i, "sumi", step(4) * num(p, "sumi")], [1 - i, "dokuhai", L.includes(CUP) ? num(o, "dokuhai") : 0], [1 - i, "shichu", cnt((c) => KIND[c] === HIKARI) * num(o, "shichu")]];
