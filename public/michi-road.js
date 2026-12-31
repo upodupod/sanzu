@@ -1,7 +1,10 @@
 // 道連れの道: 地図、寄り道、ごほうび、続きの保存
 import { CHARM, KASU, KIND, MARK, TAN, TOP, classOf, shuffle } from "./oni-core.js";
 import { LIKE, charms, early, marks } from "./oni-trip.js";
-import { BOSS, CHIEF, FOE, HARD, LIFE, NO, PACE, RELIC, SOLO, ULT } from "./michi-core.js";
+import { BOSS, CHIEF, FOE, HARD, LIFE, NO, PACE, RELIC, SOLO, ULT, kaOf } from "./michi-core.js";
+import { KA, addKa } from "./michi-gear.js";
+import { EVENT, happen } from "./michi-event.js";
+export { EVENT };
 export const REST = 6, NAP = 0.3; // REST: 戦いのあとに戻る命、NAP: 焚き火で2人とも休んだ時に戻る割合
 export const LEADERS = Object.keys(LIKE);
 // 地図のマス。m: 印の1字
@@ -10,14 +13,7 @@ export const NODE = {
   fire: { n: "焚き火", m: "火", t: "休んで命を戻すか お守りを鍛える", c: "#ff7a1a" }, shop: { n: "闇市", m: "市", t: "命を払ってお守りか秘宝を買う", c: "#b98aff" }, event: { n: "怪しい気配", m: "？", t: "何が出るかは行ってから", c: "#19e0a8" }, chest: { n: "宝箱", m: "宝", t: "秘宝を1つもらえる", c: "#ffd21f" },
 };
 export const COST = [0, 2, 4, 7], COSTR = [0, 6, 9, 12]; // 闇市の値段。レア度ごと。COSTR: 秘宝
-export const EVENT = {
-  jizo: { n: "首なし地蔵", s: "道ばたの地蔵 首がない", a: [["手を合わせる", "命+10"], ["首を探してやる", "命の上限-8 極のお守りを1つずつ"]] },
-  cho: { n: "丁半の鬼", s: "張るかい? と鬼が壺を振る", a: [["張る", "当たれば2人のお守り2つがLv+1 外れたら命-8"], ["見物する", "命+4"]] },
-  sumi: { n: "墨入れの婆", s: "その札に墨を入れてやろう", a: [["札を差し出す", "命-5 光5枚に倍札"], ["断る", "カス4枚を山札から外す"]] },
-  fune: { n: "沈みかけの舟", s: "荷を捨てれば助かる と船頭が言う", a: [["荷を拾ってやる", "命-7 秘宝を1つ"], ["舟を押してやる", "命+5 1人1つお守りがLv+1"]] },
-  ido: { n: "古井戸の声", s: "底から誰かが呼んでいる", a: [["手を伸ばす", "五分で秘宝 外れたら命-9"], ["札を落とす", "短冊4枚に二重の札効果"]] },
-};
-export const start = (n) => ({ v: 2, step: 0, trail: [], map: null, life: LIFE, max: LIFE, mk: {}, cut: [], rel: [], p: Array.from({ length: n }, () => ({ id: "", ch: [], lv: {}, g: {}, u: 0 })), big: 0, bn: "", rounds: 0, down: 0 });
+export const start = (n) => ({ v: 2, step: 0, trail: [], map: null, life: LIFE, max: LIFE, mk: {}, cut: [], rel: [], mix: [48], soft: 0, p: Array.from({ length: n }, () => ({ id: "", ch: [], lv: {}, g: {}, u: 0 })), big: 0, bn: "", rounds: 0, down: 0 });
 export const alive = (T) => T.p.map((p, i) => i).filter((i) => !T.p[i].out), solo = (T) => alive(T).length < 2;
 
 /* ---- 地図 ---- */
@@ -30,13 +26,13 @@ function weave(r) {
   for (let n = 0; n < 5; n++) { let c = Math.floor(r() * WIDE); if (n === 1 && c === first) c = (c + 2) % WIDE; if (!n) first = c; for (let s = 0; ; s++) { if (!G[s].has(c)) G[s].set(c, new Set()); if (s === LAST - 1) break; const q = pickOf([c - 1, c, c + 1].filter((q) => q >= 0 && q < WIDE && !(q !== c && G[s].get(q)?.has(c))), r); G[s].get(c).add(q); c = q; } }
   const M = G.map((R) => [...R.keys()].sort((a, b) => a - b).map((x) => ({ x, to: [...R.get(x)] }))); M.push([{ x: 2, to: [] }]); for (let s = 0; s < LAST - 1; s++) for (const q of M[s]) q.to = q.to.map((x) => M[s + 1].findIndex((o) => o.x === x)).sort((a, b) => a - b); for (const q of M[LAST - 1]) q.to = [0]; return M;
 }
-const LOT = [["foe", 46], ["event", 20], ["hard", 15], ["fire", 11], ["shop", 8]], ONCE = ["hard", "fire", "shop"]; // 重み。ONCE: 続けては置かない
+const LOT = [["foe", 46], ["event", 26], ["hard", 15], ["fire", 11], ["shop", 8]], ONCE = ["hard", "fire", "shop"]; // 重み。ONCE: 続けては置かない
 function kinds(M, r) {
   M.forEach((R, s) => { for (const q of R) q.up = s ? M[s - 1].filter((o) => o.to.some((i) => M[s][i] === q)) : []; });
   M.forEach((R, s) => { for (const q of R) { if (!s) q.k = "foe"; else if (s === LAST) q.k = "boss"; else if (s === LAST - 1) q.k = "fire"; else if (s === MID) q.k = "chest"; else { const mates = new Set(q.up.flatMap((o) => o.to.map((i) => M[s][i].k))), ok = LOT.filter(([k]) => (s > 2 || !["hard", "fire"].includes(k)) && !(k === "fire" && s > LAST - 3) && !(ONCE.includes(k) && q.up.some((o) => o.k === k)) && !(k !== "foe" && mates.has(k))); let v = r() * ok.reduce((a, [, w]) => a + w, 0); q.k = ok.find(([, w]) => (v -= w) < 0)?.[0] || "foe"; } } });
   // 下の道でなるべく会っていない敵と出来事を置く
-  const far = (q, L, f) => { const seen = new Map(L.map((k) => [k, -1])); q.up.forEach((o) => o.met.forEach((s, k) => seen.has(k) && seen.set(k, Math.max(seen.get(k), s)))); const m = Math.min(...seen.values()); return f(L.filter((k) => seen.get(k) === m)); }, F = Object.keys(FOE).filter((k) => k !== BOSS), E = Object.keys(EVENT);
-  M.forEach((R, s) => { for (const q of R) { q.met = new Map(); for (const o of q.up) o.met.forEach((v, k) => q.met.set(k, Math.max(v, q.met.get(k) ?? -1))); const L = R.filter((o) => o !== q); if (q.k === "foe" || q.k === "hard") q.id = far(q, F, (A) => pickOf(A.filter((k) => !L.some((o) => o.id === k)).concat(A.length < 3 ? A : []), r) || pickOf(A, r)); if (q.k === "boss") q.id = BOSS; if (q.k === "event") q.ev = far(q, E, (A) => pickOf(A, r)); if (q.id || q.ev) q.met.set(q.id || q.ev, s); } });
+  const far = (q, L, f) => { const seen = new Map(L.map((k) => [k, -1])); q.up.forEach((o) => o.met.forEach((s, k) => seen.has(k) && seen.set(k, Math.max(seen.get(k), s)))); const m = Math.min(...seen.values()); return f(L.filter((k) => seen.get(k) === m)); }, F = Object.keys(FOE).filter((k) => !BOSS.includes(k)), chief = pickOf(BOSS, r), E = Object.keys(EVENT);
+  M.forEach((R, s) => { for (const q of R) { q.met = new Map(); for (const o of q.up) o.met.forEach((v, k) => q.met.set(k, Math.max(v, q.met.get(k) ?? -1))); const L = R.filter((o) => o !== q); if (q.k === "foe" || q.k === "hard") q.id = far(q, F, (A) => pickOf(A.filter((k) => !L.some((o) => o.id === k)).concat(A.length < 3 ? A : []), r) || pickOf(A, r)); if (q.k === "boss") q.id = chief; if (q.k === "event") q.ev = far(q, E, (A) => pickOf(A, r)); if (q.id || q.ev) q.met.set(q.id || q.ev, s); } });
 }
 // どの道を通っても、戦いが3回から6回、途中の焚き火か闇市か出来事に出会えるものだけを使う
 function fair(M) {
@@ -47,7 +43,7 @@ export function chart(r) { let M; for (let t = 0; t < 400; t++) { M = weave(r); 
 // いま進めるマスの番号
 export const ways = (T) => { const L = T.map[T.step].map((_, i) => i); return !T.step || T.rel.includes("tegata") ? L : T.map[T.step - 1][T.trail.at(-1)].to; };
 // マスにいる敵の強さ。段が上がるほど強い。1人になっていれば軽くなる
-export const beast = (T, s, q) => { const P = s === LAST ? CHIEF : { hp: PACE.hp * PACE.up ** s, at: PACE.at + PACE.more * s }, a = solo(T) ? SOLO : { hp: 1, at: 1 }, h = q.k === "hard" ? HARD : { hp: 1, at: 1 }; return { id: q.id, hard: q.k === "hard", k: stage(s), life: Math.round((P.hp * FOE[q.id].hp * a.hp * h.hp) / 5) * 5, at: P.at * a.at * h.at }; };
+export const beast = (T, s, q) => { const P = s === LAST ? CHIEF : { hp: PACE.hp * PACE.up ** s, at: PACE.at + PACE.more * s }, a = solo(T) ? SOLO : { hp: 1, at: 1 }, h = q.k === "hard" ? HARD : { hp: 1, at: 1 }; return { id: q.id, hard: q.k === "hard", k: stage(s), life: Math.round((P.hp * FOE[q.id].hp * a.hp * h.hp * (1 - (T.soft || 0))) / 5) * 5, at: P.at * a.at * h.at }; };
 // 焚き火で1人が休んだ時に戻る命
 export const nap = (T) => Math.round((T.max * NAP) / (solo(T) ? 1 : 2));
 
@@ -58,7 +54,7 @@ export function gifts(T, i, r) {
   const first = !T.p[i].ch.length, B = bagOf(T, i, stage(T.step)), ch = []; for (let n = 0; n < 2; n++) ch.push(charms(B, r, [], [...NO, ...ch.flat()]));
   return { ch, n: (first ? (early(B.me) ? 2 : 3) : 2) + (!first && T.rel.includes("kama") ? 1 : 0), mk: !first || early(B.me) ? [0, 1].map(() => inks(T, i, r)) : null, got: null };
 }
-const spare = (T) => shuffle(Array.from({ length: 12 }, (_, m) => [0, 1, 2, 3].map((k) => m * 4 + k).filter((c) => KIND[c] === KASU && !T.cut.includes(c) && !T.mk[c])).filter((L) => L.length > 1), Math.random);
+const spare = (T, r = Math.random) => shuffle(Array.from({ length: 12 }, (_, m) => [0, 1, 2, 3].map((k) => m * 4 + k).filter((c) => KIND[c] === KASU && !T.cut.includes(c) && !T.mk[c])).filter((L) => L.length > 1), r);
 // 札効果2つと、カス2枚の間引き。夜泣き硯があれば札が1枚多い
 export function inks(T, i, r) {
   const more = (k, C) => { const L = T.rel.includes("suzuri") ? shuffle(Array.from({ length: 48 }, (_, c) => c).filter((c) => !T.mk[c] && !C.includes(c) && !T.cut.includes(c) && MARK[k].ok(c)), r).slice(0, 1) : []; return [...C, ...L].sort((a, b) => a - b); };
@@ -71,20 +67,22 @@ export const topOne = (T, i, r) => { const B = bagOf(T, i, 5); for (let n = 0; n
 export function relics(T, r, n) {
   const pool = Object.keys(RELIC).filter((k) => !T.rel.includes(k) && !(RELIC[k].two && solo(T))), out = [], s = stage(T.step); while (out.length < n && pool.length) { const v = r(), k = v < 0.12 + s * 0.08 ? 3 : v < 0.5 + s * 0.08 ? 2 : 1, L = pool.filter((q) => RELIC[q].r === k), q = (L.length ? L : pool)[Math.floor(r() * (L.length || pool.length))]; pool.splice(pool.indexOf(q), 1); out.push(q); } return out;
 }
+// 出来事を起こす。文と結果を返す
+const TOOL = { charm: (T, i, r, n) => (n === 3 ? topOne(T, i, r) : rareOne(T, i, r, n)), spare: (T, r) => spare(T, r)[0]?.slice(0, 2), relic: (T, r) => { const k = relics(T, r, 1)[0]; if (k) hold(T, k); return k; } };
+const rareOne = (T, i, r, n) => { const B = bagOf(T, i, 4); for (let t = 0; t < 60; t++) { const L = charms(B, r, [], NO).filter((c) => CHARM[c].r === n); if (L.length) return L[0]; } return null; };
+export const occur = (T, L, r, who) => happen(T, L, r, TOOL, who);
 export function hold(T, k) { if (!RELIC[k] || T.rel.includes(k)) return; T.rel.push(k); if (k === "sake") { T.max += 15; T.life += 15; } }
-// 短冊の札に二重を付ける。古井戸の褒美
-export const doubles = (T, r, n) => shuffle(Array.from({ length: 48 }, (_, c) => c).filter((c) => KIND[c] === TAN && !T.mk[c]), r).slice(0, n);
 
 /* ---- 続きの保存 ---- */
 // スマホの中に短い文字で残す。読む時は中身を確かめて、おかしな所は捨てる
-export const pack = (T) => ({ v: 2, s: T.step, a: [...T.trail], m: T.map, l: T.life, x: T.max, r: [...T.rel], mk: Object.entries(T.mk).map(([c, k]) => c + k).join(" "), cut: [...T.cut], p: alive(T).map((i) => { const p = T.p[i]; return { id: p.id, ch: p.ch.map((c) => c + (p.lv[c] || 1)).join(" "), g: Object.fromEntries(Object.entries(p.g).filter(([, v]) => v)), u: p.u }; }), b: [T.big, T.bn, T.rounds, T.down] });
+export const pack = (T) => ({ v: 2, s: T.step, a: [...T.trail], m: T.map, l: T.life, x: T.max, r: [...T.rel], w: T.mix.map(kaOf).join(" "), d: T.soft, mk: Object.entries(T.mk).map(([c, k]) => c + k).join(" "), cut: [...T.cut], p: alive(T).map((i) => { const p = T.p[i]; return { id: p.id, ch: p.ch.map((c) => c + (p.lv[c] || 1)).join(" "), g: Object.fromEntries(Object.entries(p.g).filter(([, v]) => v)), u: p.u }; }), b: [T.big, T.bn, T.rounds, T.down] });
 const int = (v, a, b, d = a) => (Number.isInteger(v) ? Math.max(a, Math.min(b, v)) : d), list = (s) => (typeof s === "string" ? s.split(" ") : []);
 // 地図の形を確かめる。1つでもおかしければ使わない
 function sound(M) {
-  if (!Array.isArray(M) || M.length !== LAST + 1) return null; const out = []; for (let s = 0; s <= LAST; s++) { const R = M[s], n = Array.isArray(M[s + 1]) ? M[s + 1].length : 0; if (!Array.isArray(R) || !R.length || R.length > WIDE) return null; const L = []; for (const q of R) { if (!q || (s === LAST ? q.k !== "boss" : !["foe", "hard", "fire", "shop", "event", "chest"].includes(q.k))) return null; const foe = ["foe", "hard", "boss"].includes(q.k); if (foe && !Object.hasOwn(FOE, q.id)) return null; if (q.k === "event" && !Object.hasOwn(EVENT, q.ev)) return null; const to = Array.isArray(q.to) ? [...new Set(q.to)].filter((k) => Number.isInteger(k) && k >= 0 && k < n) : []; if (s < LAST && !to.length) return null; L.push({ x: int(q.x, 0, WIDE - 1), k: q.k, ...(foe && { id: q.id }), ...(q.k === "event" && { ev: q.ev }), to }); } out.push(L); } return out;
+  if (!Array.isArray(M) || M.length !== LAST + 1) return null; const out = []; for (let s = 0; s <= LAST; s++) { const R = M[s], n = Array.isArray(M[s + 1]) ? M[s + 1].length : 0; if (!Array.isArray(R) || !R.length || R.length > WIDE) return null; const L = []; for (const q of R) { if (!q || (s === LAST ? q.k !== "boss" : !["foe", "hard", "fire", "shop", "event", "chest"].includes(q.k))) return null; const foe = ["foe", "hard", "boss"].includes(q.k); if (foe && (!Object.hasOwn(FOE, q.id) || (s === LAST) !== BOSS.includes(q.id))) return null; if (q.k === "event" && !Object.hasOwn(EVENT, q.ev)) return null; const to = Array.isArray(q.to) ? [...new Set(q.to)].filter((k) => Number.isInteger(k) && k >= 0 && k < n) : []; if (s < LAST && !to.length) return null; L.push({ x: int(q.x, 0, WIDE - 1), k: q.k, ...(foe && { id: q.id }), ...(q.k === "event" && { ev: q.ev }), to }); } out.push(L); } return out;
 }
 export function revive(o, n) {
-  if (!o || o.v !== 2 || !Array.isArray(o.p) || o.p.length !== n || !o.p.every((p) => p && LEADERS.includes(p.id))) return null; const T = start(n); T.map = sound(o.m); T.step = int(o.s, 0, LAST); if (!T.map || !Array.isArray(o.a) || o.a.length !== T.step || !o.a.every((k, s) => Number.isInteger(k) && T.map[s][k])) return null; T.trail = [...o.a]; T.rel = [...new Set(Array.isArray(o.r) ? o.r : [])].filter((k) => typeof k === "string" && Object.hasOwn(RELIC, k)); T.max = int(o.x, 20, LIFE + (T.rel.includes("sake") ? 15 : 0)); T.life = int(o.l, 1, T.max);
+  if (!o || o.v !== 2 || !Array.isArray(o.p) || o.p.length !== n || !o.p.every((p) => p && LEADERS.includes(p.id))) return null; const T = start(n); T.map = sound(o.m); T.step = int(o.s, 0, LAST); if (!T.map || !Array.isArray(o.a) || o.a.length !== T.step || !o.a.every((k, s) => Number.isInteger(k) && T.map[s][k])) return null; T.trail = [...o.a]; T.rel = [...new Set(Array.isArray(o.r) ? o.r : [])].filter((k) => typeof k === "string" && Object.hasOwn(RELIC, k)); T.max = int(o.x, 20, LIFE + 45); T.life = int(o.l, 1, T.max); if (typeof o.w === "string") { T.mix = []; for (const k of list(o.w)) if (Object.hasOwn(KA, k)) addKa(T.mix, k); } T.soft = o.d === 0.3 ? 0.3 : 0;
   for (const s of list(o.mk)) { const m = /^(\d{1,2})([a-z]+)$/.exec(s); if (m && +m[1] < 48 && Object.hasOwn(MARK, m[2])) T.mk[+m[1]] = m[2]; } T.cut = [...new Set(Array.isArray(o.cut) ? o.cut : [])].filter((c) => KIND[c] === KASU).slice(0, 12);
   o.p.forEach((q, i) => { const p = T.p[i]; p.id = q.id; p.u = int(q.u, 0, 30); for (const s of list(q.ch).slice(0, 60)) { const m = /^([a-z]+)([123])$/.exec(s); if (m && Object.hasOwn(CHARM, m[1]) && !NO.includes(m[1]) && !p.ch.includes(m[1])) { p.ch.push(m[1]); p.lv[m[1]] = +m[2]; } } for (const k of ["kuse", "urami", "nenrin", "brew"]) if (q.g?.[k]) p.g[k] = int(q.g[k], 0, 99); if (Array.isArray(q.g?.kenbun)) p.g.kenbun = q.g.kenbun.filter((k) => typeof k === "string" && k.length < 9).slice(0, 12); });
   const b = Array.isArray(o.b) ? o.b : []; T.big = int(b[0], 0, 99999); T.bn = String(b[1] || "").slice(0, 24); T.rounds = int(b[2], 0, 9999); T.down = int(b[3], 0, 9); return T;

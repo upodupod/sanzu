@@ -70,8 +70,12 @@ export function bg() {
 }
 // 札。裏と表の2枚を持つ
 function dress(k) { k.e.style.width = L.bw + "px"; k.e.style.height = L.bh + "px"; const w = Math.round(L.bw * Math.min(dpr, 2.5)); if (k.w === w) return; k.w = w; for (const [n, c] of [[k.f, k.c], [k.b, -1]]) { const v = face(c, w); n.width = v.width; n.height = v.height; n.getContext("2d").drawImage(v, 0, 0); } }
+// 変わり札は、いるものだけ台に足す。使い終えた札は消す
+export function grow(ids) { const [x, y] = deckAt(); for (const c of ids) if (!K[c]) { K[c] = sheet(c); dress(K[c]); Q.append(K[c].e); put(c, x, y, L.fs, 0, 1, false, 0); } }
+export const wipe = (c) => { if (c > 47 && K[c]) { K[c].e.remove(); delete K[c]; } }, every = () => K.flatMap((k) => (k ? [k.c] : []));
+const sheet = (c) => { const e = el("div", "k dn"), i = el("div", "in"), f = el("canvas", "f"), b = el("canvas", "b"); i.append(f, b); e.append(i); e.dataset.c = c; return { c, e, i, f, b }; };
 export const bare = () => { Q.textContent = ""; K = []; }; // 前の勝負の札を片づける
-export function make(mk, mk2 = {}, id) { Q.textContent = ""; K = Array.from({ length: 48 }, (_, c) => { const e = el("div", "k dn"), i = el("div", "in"), f = el("canvas", "f"), b = el("canvas", "b"); i.append(f, b); e.append(i); const k = { c, e, i, f, b }; if (mk[c]) { e.classList.add("mk"); e.style.setProperty("--mc", MG[mk[c]][1]); i.append(band(mk[c], id)); } if (mk2[c]) i.append(band(mk2[c], "", 1)); dress(k); Q.append(e); e.dataset.c = c; return k; }); }
+export function make(mk, mk2 = {}, id) { Q.textContent = ""; K = Array.from({ length: 48 }, (_, c) => { const k = sheet(c), { e, i } = k; if (mk[c]) { e.classList.add("mk"); e.style.setProperty("--mc", MG[mk[c]][1]); i.append(band(mk[c], id)); } if (mk2[c]) i.append(band(mk2[c], "", 1)); dress(k); Q.append(e); return k; }); }
 export const node = (c) => K[c]?.e;
 export function put(c, x, y, s, r = 0, z = 1, up = true, ms) { const k = K[c]; if (!k) return; Object.assign(k, { x, y, s, r, z, up }); k.e.style.zIndex = z; k.e.classList.toggle("dn", !up); k.e.classList.toggle("sm", s < 0.6); k.e.classList.toggle("hd", s >= 1); k.e.style.transitionDuration = ms === undefined ? "" : ms / S.fast + "ms"; k.e.style.transform = `translate(${x - L.bw / 2}px,${y - L.bh / 2}px) rotate(${r}deg) scale(${s})`; }
 // 裏向きの2枚の場所を、見えないところで入れ替える。相手の札は番号が分からないので、めくれた時に中身を合わせる
@@ -94,7 +98,7 @@ export function place(G, now) {
 }
 export function hand(G, now, sel = G.sel ?? null) { const H = G.p[0].hand, n = H.length, u = L.u, st = Math.min(L.bw * 0.92, (L.W - 8 * u - L.bw) / Math.max(1, n - 1)), x0 = L.W / 2 - (st * (n - 1)) / 2; H.forEach((c, i) => { const up = c === sel ? 22 * u : S.turn === 1 ? -9 * u : K[c].can ? 7 * u : -3 * u; put(c, x0 + i * st, L.hy - up, c === sel ? 1.12 : 1, 0, c === sel ? 28 : 8 + i, true, now ? 0 : undefined); }); }
 export const can = (c, v) => { K[c].can = v; K[c].e.classList.toggle("can", !!v); };
-export function clear() { for (const k of K) { k.can = false; k.e.className = k.e.className.replace(/ ?\b(can|hand|aim|dim)\b/g, ""); $(".tg", k.e)?.remove(); } }
+export function clear() { for (const k of K) { if (!k) continue; k.can = false; k.e.className = k.e.className.replace(/ ?\b(can|hand|aim|dim)\b/g, ""); $(".tg", k.e)?.remove(); } }
 // 相手がいま取った札、場に出した札の目印。自分が動くまで残す
 export const fresh = (L) => { for (const k of K) if (k) k.e.classList.toggle("new", !!L?.includes(k.c)); };
 export function labels() { const G = S.G; if (S.co) return S.co.labels(); for (const i of [0, 1]) { const e = $(".lab", side[i]); e.textContent = ""; const p = G.p[i], q = i ? L.foe : L.me, ct = { 8: 0, 4: 0, 2: 0, 1: 0 }; for (const c of p.cap) for (const b of [8, 4, 2, 1]) if (bits(c, p) & b) ct[b] += b === 8 ? 1 : wt(c, p); for (const [b, n] of [[8, "光"], [4, "タネ"], [2, "短冊"], [1, "カス"]]) { const [x, y, , h] = L.g[i][b], s = el("span", ct[b] ? "go" : "", [...n].join("<br>") + `<b${ct[b] > 9 ? " class=w" : ""}>${ct[b]}</b>`); s.style.cssText = `left:${x}px;top:${y - q.y + (b === 8 ? 5 : 0) * L.u}px;width:${16 * L.u}px`; e.append(s); } } }

@@ -5,7 +5,9 @@ const T = [[8, 2, 1, 1], [4, 2, 1, 1], [8, 2, 1, 1], [4, 2, 1, 1], [4, 2, 1, 1],
 export const KIND = T.flat(), month = (c) => c >> 2;
 const NAME = { 0: "松に鶴", 4: "梅に鶯", 8: "桜に幕", 12: "藤に不如帰", 16: "菖蒲に八橋", 20: "牡丹に蝶", 24: "萩に猪", 28: "芒に月", 29: "芒に雁", 32: "菊に盃", 36: "紅葉に鹿", 40: "柳に小野道風", 41: "柳に燕", 44: "桐に鳳凰" };
 export const RED = [1, 5, 9], BLUE = [21, 33, 37], KUSA = [13, 17, 25], ISC = [24, 36, 20], LIGHT = [0, 8, 28, 40, 44], CUP = 32, RAIN = 40, WILD = 43;
-export const nameOf = (c) => NAME[c] || PLANT[month(c)] + (KIND[c] === TAN ? (RED.includes(c) ? "に赤短" : BLUE.includes(c) ? "に青短" : "に短冊") : "のカス");
+// 月のない札(48から)の中身。道連れが入れる。{n 名前, t 効きめ}
+export const ODD = [], oddOf = (c) => ODD[(c - 48) >> 3];
+export const nameOf = (c) => NAME[c] || oddOf(c)?.n || PLANT[month(c)] + (KIND[c] === TAN ? (RED.includes(c) ? "に赤短" : BLUE.includes(c) ? "に青短" : "に短冊") : "のカス");
 export const KN = { 1: "カス", 2: "短冊", 4: "タネ", 8: "光" };
 
 // ステージ。絵は oni-stage.js、曲は audio/ の同じ名前のファイル。HOME: 6人抜きで相手が待つ場所

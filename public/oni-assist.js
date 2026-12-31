@@ -1,5 +1,5 @@
 // 補助: 何が取れて、どの役に近づくか
-import { KIND, grabs, road, yaku } from "./oni-core.js";
+import { KIND, grabs, oddOf, road, yaku } from "./oni-core.js";
 export const SHORT = { goko: "五光", shiko: "四光", ame: "雨四光", sanko: "三光", sake8: "花見酒", sake28: "月見酒", sake0: "鶴見酒", sake40: "雨見酒", sake44: "鳳見酒", aka: "赤短", ao: "青短", kusa: "草短", isc: "猪鹿蝶", tane: "タネ", tan: "タン", kasu: "カス" };
 export const nm = (q) => SHORT[q.k] || q.n;
 // 札を取ったとき、近づく役。強い順
@@ -12,4 +12,4 @@ export const options = (G, c, i = 0) => grabs(G, c, i, true).map((q) => ({ f: q[
 // もうすぐの役
 export function near(G, i, n = 3) { return road(G, i).filter((q) => !q.done && !q.dead && q.left && !q.k.startsWith("tsuki") && (q.count !== undefined ? q.left <= Math.min(4, q.need - 1) : q.have.length > 0) && !((q.k === "shiko" || q.k === "goko" || q.k === "ame") && q.left > 1)).concat(road(G, i).filter((q) => q.k.startsWith("tsuki") && !q.dead && !q.done && q.left <= 1)).map((q) => ({ ...q, v: (q.pts + 2) / (1 + q.left * q.left * 0.9) })).sort((a, b) => a.left - b.left || b.v - a.v).slice(0, n); }
 // 札の説明: その札が入る役
-export function about(c, p) { const R = []; const k = KIND[c]; if (k === 8) R.push(c === 40 ? "雨四光・五光" : "三光・四光・五光"); if (c === 8 || c === 32) R.push("花見酒"); if (c === 28 || c === 32) R.push("月見酒"); if ([1, 5, 9].includes(c)) R.push("赤短"); if ([21, 33, 37].includes(c)) R.push("青短"); if ([24, 36, 20].includes(c)) R.push("猪鹿蝶"); if (k === 4) R.push("タネ"); if (k === 2) R.push("タン"); if (k === 1) R.push("カス"); return R; }
+export function about(c, p) { const R = []; if (c > 47) return [oddOf(c).t]; const k = KIND[c]; if (k === 8) R.push(c === 40 ? "雨四光・五光" : "三光・四光・五光"); if (c === 8 || c === 32) R.push("花見酒"); if (c === 28 || c === 32) R.push("月見酒"); if ([1, 5, 9].includes(c)) R.push("赤短"); if ([21, 33, 37].includes(c)) R.push("青短"); if ([24, 36, 20].includes(c)) R.push("猪鹿蝶"); if (k === 4) R.push("タネ"); if (k === 2) R.push("タン"); if (k === 1) R.push("カス"); return R; }

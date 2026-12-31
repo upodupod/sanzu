@@ -9,6 +9,9 @@ export const DO = {
   shibari: { n: "金縛り", m: "縛", c: "#b98aff", s: "次の番 @", ok: "" },
   doku: { n: "毒胞子", m: "毒", c: "#c86bff", s: "敵の番のたび命-2 #番つづく", ok: "" },
   tameru: { n: "力ため", m: "溜", c: "#ff5a6e", s: "次の攻撃が2倍", ok: "" },
+  akumu: { n: "悪夢まぜ", m: "夢", c: "#8a5bff", s: "山札に悪夢札#枚 出すかめくれば命-3", ok: "" },
+  nise: { n: "偽札まぜ", m: "偽", c: "#d9b46a", s: "山札に偽札#枚 何も取れない札", ok: "" },
+  kawari: { n: "取りちがえ", m: "替", c: "#ff9a3c", s: "2人の手札がそっくり入れかわる", s1: "手札3枚が山札の札とすりかわる", ok: "" },
   ubau: { n: "渡し賃", m: "奪", c: "#ffd21f", s: "取った札から一番いい1枚を持っていく", ok: "" },
 };
 // n: 攻撃の強さ、x: いっしょに来る技、v: その数。home: 戦う場所
@@ -18,11 +21,26 @@ export const FOE = {
   garan: { hp: 1.05, home: "sanzu", t: "鎧で受け止める", x: "yoroi", L: [{ n: 4 }, { n: 4, x: "yoroi", v: 12 }, { n: 17 }] },
   gama: { hp: 0.9, home: "torii", t: "喰って命を戻す", x: "kuu", L: [{ n: 6 }, { n: 3, x: "kuu", v: 0.09 }, { n: 19 }] },
   nama: { hp: 1, home: "sanzu", t: "取った札をゆすって落とす", x: "yure", L: [{ n: 5 }, { n: 4, x: "yure", v: 3 }, { n: 16 }] },
-  yume: { hp: 0.95, home: "torii", t: "1人の手を止める", x: "shibari", L: [{ n: 7 }, { n: 4, x: "shibari", v: 1 }, { n: 15 }] },
+  yume: { hp: 0.95, home: "torii", t: "悪夢の札を混ぜ 手を止める", x: "akumu", L: [{ n: 4, x: "akumu", v: 3 }, { n: 8 }, { n: 4, x: "shibari", v: 1 }, { n: 15 }] },
   take: { hp: 0.95, home: "goku", t: "毒をばらまく", x: "doku", L: [{ n: 4, x: "doku", v: 3 }, { n: 10 }, { n: 5, x: "doku", v: 3 }, { n: 14 }] },
   watashi: { hp: 1, home: "sanzu", t: "札を奪い 力をためて振り下ろす", x: "ubau", L: [{ n: 6 }, { n: 4, x: "ubau", v: 1 }, { n: 4, x: "tameru", v: 1 }, { n: 11 }], R: [{ n: 8 }, { n: 5, x: "ubau", v: 1 }, { n: 4, x: "tameru", v: 1 }, { n: 13 }] },
+  nurari: { hp: 1, home: "toba", t: "偽札を混ぜ 2人の手札を入れかえる", x: "nise", L: [{ n: 5, x: "nise", v: 3 }, { n: 8 }, { n: 5, x: "kawari", v: 1 }, { n: 12 }], R: [{ n: 6, x: "nise", v: 3 }, { n: 7, x: "kawari", v: 1 }, { n: 12 }] },
 };
-export const BOSS = "watashi";
+export const BOSS = ["watashi", "nurari"]; // 道の主。どちらが待っているかは旅ごとに変わる
+// 変わり札。月のない札。手札なら好きな時に出せる。山札ならめくれた時に効く。番号は48から8つずつ
+export const KA = {
+  ten: { n: "天狗札", m: "天", c: "#ff2e3e", good: 1, t: "場のいい札を3枚さらう" },
+  fuku: { n: "福札", m: "福", c: "#ffd21f", good: 1, t: "この局の倍率+1" },
+  kusu: { n: "薬札", m: "薬", c: "#3fd07a", good: 1, t: "命+6" },
+  kaze: { n: "風神札", m: "風", c: "#5fd4ff", good: 1, t: "敵の攻撃と技を吹き飛ばす" },
+  onibi: { n: "鬼火札", m: "炎", c: "#4fa8ff", good: 1, t: "敵の命を上限の5%焼く" },
+  nise: { n: "偽札", m: "偽", c: "#b08a4a", t: "何も取れない" },
+  akumu: { n: "悪夢札", m: "夢", c: "#8a5bff", t: "命-3" },
+  bin: { n: "貧乏札", m: "貧", c: "#8b8f9c", t: "この局の倍率-1" },
+};
+const KAS = Object.keys(KA); export const kaOf = (c) => (c >= 48 ? KAS[(c - 48) >> 3] : null);
+// L に変わり札を1枚足す。used: ほかで使っている番号。同じ札は8枚まで
+export function addKa(L, k, used = []) { const n = 48 + KAS.indexOf(k) * 8; for (let i = 0; i < 8; i++) if (!L.includes(n + i) && !used.includes(n + i)) { L.push(n + i); return n + i; } return null; }
 // 敵の名前と色。絵は yokai.js
 export const YOKAI = {
   susu: { name: "煤提灯", en: "SUSUCHOCHIN", kana: "すすちょうちん", col: "#ff8a2a" },
@@ -33,6 +51,7 @@ export const YOKAI = {
   yume: { name: "夢喰い", en: "YUMEKUI", kana: "ゆめくい", col: "#b98aff" },
   take: { name: "笑い茸", en: "WARAIDAKE", kana: "わらいだけ", col: "#ff5ab0" },
   watashi: { name: "渡し守", en: "WATASHIMORI", kana: "わたしもり", col: "#2fe0b0" },
+  nurari: { name: "ぬらりひょん", en: "NURARIHYON", kana: "ぬらりひょん", col: "#ff9a3c" },
 };
 // 秘宝。2人で1つずつ持つ。r: レア度、two: 2人の時だけ出る、b: 代償
 export const RELIC = {

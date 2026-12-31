@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 registerHooks({ resolve: (s, c, next) => (s === "cloudflare:workers" ? { url: "data:text/javascript,export class DurableObject{}", shortCircuit: true } : next(s, c)) });
-const { Room } = await import("../src/index.js"), { Michi } = await import("../src/michi.js"), M = await import("../public/michi-core.js"), R = await import("../public/michi-road.js"), { CHARM, TRAIT, MARK } = await import("../public/oni-core.js"), { rng } = await import("../src/rng.js");
+const { Room } = await import("../src/index.js"), { Michi } = await import("../src/michi.js"), M = await import("../public/michi-core.js"), R = await import("../public/michi-road.js"), E = await import("../public/michi-event.js"), { CHARM, TRAIT, MARK } = await import("../public/oni-core.js"), { rng } = await import("../src/rng.js");
 
 // 届いた画面だけを見て1手ずつ動く。easy: 命を足して最後の主まで行かせる
 function trip(n, seed, { easy, part = -1, load = -1 } = {}) {
@@ -11,12 +11,13 @@ function trip(n, seed, { easy, part = -1, load = -1 } = {}) {
   for (; k < 9000 && !g.over; k++) {
     if (k === part) g.leave(1);
     if (saved && load > 0 && k >= load) { load = -1; const L = saved; g = new Michi({ seats: Array(L.p.length).fill({}), seed: seed + 1, load: JSON.parse(JSON.stringify(L)) }); assert.equal(g.ph, "road"); const keep = ({ l, x, ...o }) => o; assert.deepEqual(keep(R.pack(g.T)), keep(L)); for (let i = 0; i < 2; i++) st[i] = g.T.p[i] ? g.intro(i).now : {}; }
+    if (g.G) { const A = flat(g.G); assert.equal(new Set(A).size, A.length, "同じ札が2枚ある"); }
     if (easy && g.T.life > 0 && g.ph !== "fight") g.T.life = g.T.max = 400;
     for (let i = 0; i < g.T.p.length; i++) {
       if (g.T.p[i].out) continue; if (k % 37 === 5) st[i] = g.intro(i).now || st[i]; // ときどきつなぎ直す
       for (const q of g.frame(i)?.q || []) {
         const t = JSON.stringify(q); assert.ok(!t.includes("undefined") && !t.includes("NaN"), q.t); assert.ok(t.length < 3600, `${q.t} ${t.length}`); if (q.v?.p && g.on.length > 1) assert.ok(Array.isArray(q.v.p[1].h)); // 相棒の手札はいつも届く
-        if (q.t === "deed") assert.ok(Number.isInteger(q.n), q.x);
+        if (["deed", "ka"].includes(q.t)) assert.ok(Number.isInteger(q.n), q.x);
         if (["go", "wait", "decide", "gift", "trove", "road", "stop"].includes(q.t)) st[i] = q; if (q.t === "picked") st[i] = { ...st[i], pick: q.pick }; if (q.save) saved = q.save;
       }
       const q = st[i]; if (g.ph === "lead") { g.input(i, { t: "lead", id: R.LEADERS[Math.floor(r() * R.LEADERS.length)] }); continue; } if (!q?.t || r() < 0.2 || (q.pick?.[0] >= 0 && r() < 0.8)) continue;
@@ -24,21 +25,22 @@ function trip(n, seed, { easy, part = -1, load = -1 } = {}) {
       if (q.t === "go" && q.v.p[0].left) { const h = q.v.p[0].h, c = h[Math.floor(r() * h.length)], A = M.catches(g.G, c, i, true); if (r() < 0.4) g.input(i, { t: "ult" }); if (r() < 0.1 && q.v.p[1]?.h.length) g.input(i, { t: "wish", k: "out", c: q.v.p[1].h[0] }); g.input(i, { t: r() < 0.05 ? "pass" : "play", c, f: A.length ? A[0][0] : null }); }
       else if (q.t === "wait" && !q.i) g.input(i, { t: "pick", v: q.h[0] }); else if (q.t === "decide") g.input(i, { t: "say", v: r() < 0.6 || q.must ? "loose" : "hold" });
       else if (q.t === "gift") g.input(i, { t: "got", c: q.ch[0].slice(0, q.n), m: 0 }); else if (q.t === "road") g.input(i, r() < 0.2 ? { t: "lot" } : { t: "vote", v: vote(q.W[Math.floor(r() * q.W.length)]) }); else if (q.t === "trove") g.input(i, { t: "trove", v: vote(Math.floor(r() * q.L.length)) });
-      else if (q.t === "stop") g.input(i, { t: "stop", v: q.k === "event" ? vote(r() < 0.7 ? 0 : 1) : q.k === "fire" ? R.trains(g.T.p[i])[0] || (g.T.rel.includes("keppan") ? "no" : "rest") : r() < 0.5 ? q.L[0] : "no" });
+      else if (q.t === "stop") g.input(i, { t: "stop", v: q.k === "event" ? vote(Math.floor(r() * 3)) : q.k === "fire" ? R.trains(g.T.p[i])[0] || (g.T.rel.includes("keppan") ? "no" : "rest") : r() < 0.5 ? q.L[0] : "no" });
     }
   }
   return { g, saved, k };
 }
 test("道連れ: 1人でも2人でも止まらず最後まで進む", () => { for (const n of [1, 2]) for (let s = 0; s < 8; s++) assert.ok(trip(n, s).g.over, `${n}人 ${s}`); });
 test("道連れ: 道の主まで。途中で相棒が抜けても続きから始めても終わる", () => {
-  let boss = 0; for (let s = 0; s < 9; s++) { const { g } = trip(2, s, { easy: 1, part: s % 3 === 1 ? 60 + s * 17 : -1, load: s % 3 === 2 ? 120 : -1 }); assert.ok(g.over, String(s)); assert.equal(g.over.co, 1); if (g.over.foe === M.BOSS) { boss++; assert.equal(g.over.step, R.LAST); } } assert.ok(boss > 4, String(boss));
+  let boss = 0; for (let s = 0; s < 9; s++) { const { g } = trip(2, s, { easy: 1, part: s % 3 === 1 ? 60 + s * 17 : -1, load: s % 3 === 2 ? 120 : -1 }); assert.ok(g.over, String(s)); assert.equal(g.over.co, 1); if (M.BOSS.includes(g.over.foe)) { boss++; assert.equal(g.over.step, R.LAST); } } assert.ok(boss > 4, String(boss));
   for (let s = 0; s < 3; s++) assert.ok(trip(1, s, { easy: 1, load: 150 }).g.over);
 });
 test("道連れ: 地図。どの道も主まで続き、手前は必ず焚き火。線は交差しない", () => {
-  for (let s = 0; s < 120; s++) {
-    const T = R.chart(rng(s)); assert.equal(T.length, R.LAST + 1); assert.deepEqual(T[R.LAST].map((q) => [q.k, q.id]), [["boss", M.BOSS]]); assert.ok(T[R.LAST - 1].every((q) => q.k === "fire")); assert.ok(T[0].every((q) => q.k === "foe"));
+  const main = new Set(), seen = new Set(); for (let s = 0; s < 120; s++) {
+    const T = R.chart(rng(s)); assert.equal(T.length, R.LAST + 1); assert.equal(T[R.LAST].length, 1); assert.equal(T[R.LAST][0].k, "boss"); main.add(T[R.LAST][0].id); T.flat().forEach((q) => q.ev && seen.add(q.ev)); assert.ok(T[R.LAST - 1].every((q) => q.k === "fire")); assert.ok(T[0].every((q) => q.k === "foe"));
     T.forEach((L, i) => { if (i) L.forEach((_, j) => assert.ok(T[i - 1].some((q) => q.to.includes(j)))); if (i < R.LAST) L.forEach((q) => assert.ok(q.to.length)); for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) if (i < R.LAST) assert.ok(L[a].x < L[b].x && Math.max(...L[a].to) <= Math.min(...L[b].to), `${s} ${i}`); });
   }
+  assert.deepEqual([...main].sort(), [...M.BOSS].sort()); assert.equal(seen.size, Object.keys(R.EVENT).length); // 主も出来事も全部どこかで出る
 });
 test("道連れ: 協力用の説明は出している間だけ。鬼札の説明と数字は元に戻る", () => {
   const was = JSON.stringify([CHARM, TRAIT, MARK]); M.wear(true); assert.notEqual(JSON.stringify([CHARM, TRAIT, MARK]), was); for (const k in M.CO) assert.ok(!/相手/.test(CHARM[k].t), k + CHARM[k].t); M.wear(true); M.wear(false); assert.equal(JSON.stringify([CHARM, TRAIT, MARK]), was); M.wear(false);
@@ -59,11 +61,39 @@ test("道連れ: 防ぎきった番は敵の攻撃も技も起きない。放っ
 test("道連れ: 役がなければ放つ力は0。とどめにもならない", () => { for (const n of [1, 2]) { const G = start(n); G.foe.life = 1; const P = M.power(G); assert.equal(P.hit, 0); assert.equal(P.kill, false); assert.equal(M.able(G), false); } });
 test("道連れ: 奥義は札でたまり、打ったら0に戻る。秘宝は戦いに効く", () => {
   const G = start(1, "susu", { rel: ["monme"] }); assert.equal(G.mult, 2); const p = G.p[0]; assert.equal(M.canUlt(G, 0), false); p.u = M.need(G, 0); assert.ok(M.canUlt(G, 0)); const L = run(M.ult(G, 0)); assert.equal(L[0].t, "ult"); assert.ok(p.u < M.need(G, 0)); assert.equal(M.canUlt(G, 0), false);
-  for (const id of R.LEADERS) { const H = start(2); H.p[0].id = id; H.p[0].u = 99; run(M.ult(H, 0)); assert.equal(new Set([...H.field, ...H.deck, ...H.cap, ...H.gone, ...H.p.flatMap((q) => q.hand)]).size, 48, id); }
+  for (const id of R.LEADERS) { const H = start(2); H.p[0].id = id; H.p[0].u = 99; run(M.ult(H, 0)); assert.equal(new Set([...H.field, ...H.deck, ...H.cap, ...H.gone, ...H.p.flatMap((q) => q.hand)]).size, 49, id); } // 48枚と天狗札1枚
 });
 test("道連れ: 続きの記録は作り物を受けつけない", () => {
   const T = R.start(1); T.map = R.chart(rng(4)); T.p[0].id = "oni"; T.step = 2; T.trail = [0, T.map[0][0].to[0]]; T.p[0].ch = ["kasa"]; T.p[0].lv = { kasa: 2 }; T.rel = ["neko"]; const o = JSON.parse(JSON.stringify(R.pack(T))); assert.ok(R.revive(o, 1)); assert.equal(R.revive(o, 2), null); assert.equal(R.revive(null, 1), null); assert.equal(R.revive({ ...o, v: 1 }, 1), null); assert.equal(R.revive({ ...o, p: [{ id: "__proto__" }] }, 1), null); assert.equal(R.revive({ ...o, m: null }, 1), null); assert.equal(R.revive({ ...o, a: [0, 9] }, 1), null);
   const x = R.revive({ ...o, l: 9999, r: ["neko", "neko", "constructor"], mk: "3xxx 99bai constructor", cut: [0, 0, 999, "a"], p: [{ ...o.p[0], ch: "kasa9 nanika1 constructor1 kasa3 kasa3", g: { kuse: 1e9 } }] }, 1); assert.ok(x.life <= x.max); assert.deepEqual(x.rel, ["neko"]); assert.deepEqual(x.p[0].ch, ["kasa"]); assert.equal(x.p[0].lv.kasa, 3); assert.ok(x.p[0].g.kuse <= 99); assert.deepEqual(x.mk, {});
+  assert.deepEqual(R.revive(o, 1).mix, [48]); const y = R.revive({ ...o, w: "ten ten constructor kaze " + "bin ".repeat(20), d: 0.9 }, 1); assert.deepEqual(y.mix.map(M.kaOf).filter((k) => k !== "bin"), ["ten", "ten", "kaze"]); assert.equal(y.mix.length, 11); assert.equal(y.soft, 0);
+});
+
+const flat = (G) => [...G.field, ...G.deck, ...G.cap, ...G.gone, ...G.p.flatMap((q) => q.hand)];
+test("道連れ: 変わり札。使えば1つ効いて台から消える。敵の混ぜた札は1回きり", () => {
+  const use = (k, f = () => {}) => { const G = start(1), c = 48 + Object.keys(M.KA).indexOf(k) * 8 + 5; G.p[0].hand.push(c); G.deck = [40, 41, 42, 43]; f(G); const was = { life: G.life, mult: G.mult, foe: G.foe.life, cap: G.cap.length }, L = run(M.play(G, 0, c, null)); assert.equal(L.find((q) => q.t === "ka").k, k); assert.ok(!flat(G).includes(c), k); return { G, was, L }; };
+  let o = use("ten"); assert.ok(o.G.cap.length >= o.was.cap + 3); o = use("ten", (G) => (G.deck = [])); assert.ok(o.L.find((q) => q.t === "take").L.every((c) => !o.G.field.includes(c))); o = use("fuku"); assert.equal(o.G.mult, o.was.mult + 1); o = use("bin", (G) => (G.mult = 3)); assert.equal(o.G.mult, 2); o = use("bin"); assert.equal(o.G.mult, 1); o = use("kusu", (G) => (G.life = 30)); assert.equal(o.G.life, 36); o = use("akumu"); assert.equal(o.G.life, 57); o = use("onibi"); assert.equal(o.G.foe.life, 190); o = use("nise"); assert.equal(o.G.life, o.was.life);
+  const G = start(1), c = 48 + 3 * 8; G.p[0].hand.push(c); G.deck = []; run(M.play(G, 0, c, null)); assert.equal(G.act.n, 0); assert.ok(!kinds(run(M.strike(G))).includes("hit")); // 風神札で攻撃も技も来ない
+  for (const x of ["nise", "akumu"]) { const G = start(2); Object.assign(G.act, { x, v: 3, n: 5 }); const n = flat(G).length; run(M.strike(G)); const A = flat(G).filter((q) => M.kaOf(q) === x); assert.equal(A.length, 3, x); assert.equal(new Set(flat(G)).size, n + 3); }
+  const H = start(2); Object.assign(H.act, { x: "kawari", v: 1, n: 5 }); const [a, b] = H.p.map((p) => [...p.hand]); run(M.strike(H)); assert.deepEqual([H.p[0].hand, H.p[1].hand].map((L) => [...L].sort()), [b, a].map((L) => [...L].sort()));
+  assert.equal(new Set(Object.keys(R.EVENT).map((k) => R.EVENT[k].n)).size, 26);
+});
+test("道連れ: 出来事26種。1人でも2人でもどの答えでも先へ進む。専用の答えは13人に1つずつ", () => {
+  assert.deepEqual(Object.values(R.EVENT).flatMap((D) => (D.who ? [D.who[0]] : [])).sort(), [...R.LEADERS].sort());
+  for (const ev of Object.keys(R.EVENT)) for (const n of [1, 2]) for (const own of [0, 1]) {
+    const D = R.EVENT[ev], ids = [own && D.who ? D.who[0] : D.who?.[0] === "oni" ? "kapa" : "oni"].concat(n > 1 ? [D.who?.[0] === "tanu" ? "hebi" : "tanu"] : []), O = E.opts(ev, ids), free = E.apart(ev, ids); assert.equal(O.length, (D.a?.length || 2) + (own && D.who ? 1 : 0)); for (const [a, L] of O) assert.ok(a && E.words(L, n > 1), ev);
+    for (let s = 0; s < O.length * 3; s++) {
+      const T = R.start(n); T.map = R.chart(rng(4)); T.p.forEach((p, i) => { p.id = ids[i]; p.ch = ["kasa", "kuse"]; p.lv = { kasa: 1, kuse: 2 }; }); T.map[2].forEach((q) => { q.k = "event"; q.ev = ev; delete q.id; }); T.trail = [0, T.map[0][0].to[0]]; T.step = 2; const g = new Michi({ seats: Array(n).fill({}), seed: s + 1, load: JSON.parse(JSON.stringify(R.pack(T))) }); for (let i = 0; i < n; i++) g.input(i, { t: "vote", v: R.ways(g.T)[0] }); assert.equal(g.ph, "stop", ev);
+      let v = s % O.length; for (const x of ["length", 9, -1, null]) for (let i = 0; i < n; i++) g.input(i, { t: "stop", v: x }); assert.equal(g.ph, "stop"); if (free) { g.input(0, { t: "stop", v: 0 }); assert.equal(g.ph, "stop"); g.input(0, { t: "stop", v }); g.input(1, { t: "stop", v: (v + s) % D.a.length }); } else if (n > 1) { g.input(1, { t: "stop", v: (v + 1) % O.length }); g.input(0, { t: "stop", v }); assert.equal(g.ph, "stop"); g.input(1, { t: "stop", v }); } else g.input(0, { t: "stop", v });
+      let more = 0; if (D.step && !v) for (; g.ph === "stop"; more++) { assert.ok(more < D.step.length); assert.equal(E.opts(ev, ids, more + 1).length, 2); v = s > O.length && more ? 1 : 0; for (let i = 0; i < n; i++) g.input(i, { t: "stop", v }); if (v) v = 0; }
+      assert.notEqual(g.ph, "stop", `${ev} ${n}人 ${s}`); const got = []; for (let i = 0; i < n; i++) got.push(...(g.frame(i)?.q || [])); const e = got.filter((q) => q.t === "news"); assert.equal(e.length, n * (more + 1)); assert.equal(e.filter((q) => q.mate?.a && q.mate.W).length, free ? 2 : 0); assert.ok(e.every((q) => q.s && Array.isArray(q.W) && q.W.every((w) => typeof w === "string" && w)), ev); assert.ok(!/undefined|NaN|\[object/.test(JSON.stringify(got)), ev); assert.ok(g.T.life >= 1 && g.T.life <= g.T.max); assert.equal(g.ph, O[v][1][0]?.[0] === "fight" ? "fight" : "road"); assert.ok(g.T.p.every((p) => p.ch.length));
+    } }
+});
+
+test("道連れ: 別々に選ぶ出来事。お守りは選んだ人にだけ。命は半分ずつ。待つ間に抜けたら1人で選び直し", () => {
+  const go = () => { const T = R.start(2); T.map = R.chart(rng(4)); T.p.forEach((p, i) => { p.id = ["kapa", "nue"][i]; p.ch = ["kasa", "kuse"]; p.lv = { kasa: 1, kuse: 1 }; }); T.map[2].forEach((q) => { q.k = "event"; q.ev = "ten"; delete q.id; }); T.trail = [0, T.map[0][0].to[0]]; T.step = 2; const g = new Michi({ seats: [{}, {}], seed: 3, load: JSON.parse(JSON.stringify(R.pack(T))) }); for (const i of [0, 1]) g.input(i, { t: "vote", v: R.ways(g.T)[0] }); assert.equal(g.ph, "stop"); return g; };
+  const g = go(), was = g.T.life, mix = g.T.mix.length; g.input(0, { t: "stop", v: 0 }); g.input(1, { t: "stop", v: 2 }); const lv = (i) => Object.values(g.T.p[i].lv).reduce((a, b) => a + b, 0); assert.deepEqual([lv(0), lv(1), g.T.life, g.T.mix.length, g.ph], [2, 4, was - 4, mix + 1, "road"]);
+  const h = go(); h.input(0, { t: "stop", v: 0 }); h.leave(1); assert.equal(h.ph, "stop"); h.input(0, { t: "stop", v: 0 }); assert.deepEqual([h.ph, h.T.mix.length], ["road", mix + 2]);
 });
 
 /* ---- 部屋 ---- */

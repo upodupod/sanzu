@@ -6,7 +6,7 @@ import { CAST } from "./cast.js";
 import { aimOf, faceNode } from "./leaders.js";
 import { GOLD, INK, RED, halftone } from "./punk.js";
 import { scenic } from "./oni-stage.js";
-import { $, L, S, bg, big, clan, easels, el, emblem, fee, men, mini, mix, node, put, rank, relic, sign, wait } from "./oni-table.js";
+import { $, L, S, bg, big, clan, deckAt, easels, el, every, emblem, fee, men, mini, mix, node, put, rank, relic, sign, wait } from "./oni-table.js";
 import { about } from "./oni-assist.js";
 import { band, letters } from "./oni-fx.js";
 import * as V from "./oni-sheets.js";
@@ -23,6 +23,7 @@ const box = el("div"); box.id = "co"; box.hidden = true;
 box.innerHTML = `<canvas class="cf"></canvas><canvas class="cm"></canvas><canvas class="cp"></canvas>
 <div class="cl"><b></b><div class="hb"><i></i><u></u></div><em></em></div><button class="cr" aria-label="秘宝と強化を見る"></button><div class="fst"></div>
 <button class="act" aria-label="敵の技を見る"></button><button class="lab" aria-label="役の一覧"></button>
+<button class="ks" aria-label="山札の変わり札を見る"></button>
 <div class="pl"><b></b><div class="hb"><i></i><u></u></div><em></em></div><div class="pw"></div><div class="pst"></div>
 <button class="tm" aria-label="自分の強化を見る"></button><button class="tp" aria-label="相棒の強化を見る"></button>
 <div class="mi me"></div><div class="mi pal"></div><button class="um"></button><div class="ug"></div><button class="vo" aria-label="相棒にひとこと">声</button>`;
@@ -49,13 +50,14 @@ function layout() {
   at($("#feed"), 5 * u, L.foe.h - 25 * u, W - 10 * u, 22 * u); at($("#near"), 5 * u, L.ny, W - 10 * u, 29 * u); at($("#tip"), 5 * u, L.ny, W - 10 * u, 29 * u);
   let x = 4 * u; const g = {}; for (const [b, w] of [[8, 66], [4, 84], [2, 94], [1, 108]]) { g[b] = [x, cy, w * u - 2 * u, 34 * u]; x += w * u; } L.g = [g, { 8: [0, -99, 9, 9], 4: [0, -99, 9, 9], 2: [0, -99, 9, 9], 1: [0, -99, 9, 9] }];
   at(q(".pl"), 5 * u, ly, 206 * u, 20 * u); q(".pw").style.cssText = `right:${5 * u}px;top:${ly}px;height:${20 * u}px`; q(".pst").style.cssText = `left:${5 * u}px;top:${py + 2 * u}px`;
+  { const [, dy] = deckAt(); q(".ks").style.cssText = `left:${2 * u}px;top:${dy + L.fh / 2 + 3 * u}px;width:${L.fw + 9 * u}px`; }
   at(q(".tm"), 0, py, 104 * u, ph - 36 * u); at(q(".tp"), W - 112 * u, py, 112 * u, ph - 44 * u); q(".tp").hidden = q(".ug").hidden = !two; q(".mi.pal").hidden = q(".vo").hidden = !two;
   q(".mi.me").style.cssText = two ? `left:${78 * u}px;top:${py + 5 * u}px;width:${64 * u}px` : `left:${150 * u}px;top:${py + 8 * u}px;width:${W - 156 * u}px`; q(".mi.pal").style.cssText = `left:${152 * u}px;top:${py + 5 * u}px;width:${100 * u}px`; at(q(".um"), 4 * u, pb - 37 * u, 138 * u, 35 * u); if (!two) at(q(".um"), 150 * u, pb - 46 * u, W - 156 * u, 42 * u);
   at(q(".vo"), 5 * u, pb - 37 * u - 34 * u, 34 * u, 31 * u); box.classList.toggle("flat", sp < 110 * u); box.classList.toggle("solo", !two); box.classList.toggle("tight", L.ox < 30 && L.foe.h - 150 * u < 48); at(q(".ug"), 152 * u, py + 30 * u, 100 * u, 12 * u); $(".calls.foe").style.cssText = $(".calls.me").style.cssText = `left:0;right:0;top:${L.fy0 + 6 * u}px`; $(".bits.foe").style.cssText = `right:${8 * u}px;top:${L.fy1 - 60 * u}px`; $(".bits.me").style.cssText = `left:${8 * u}px;top:${L.fy1 - 60 * u}px`;
 }
 // 相棒の手札。右下にいつも表で並ぶ。相棒が持ち上げた札はこちらでも上がる
 const HS = 0.46; function place(G, ms) {
-  const p = G.p[2], u = L.u, B = L.pal, off = [W0(), L.foe.h * 0.5]; for (const c of [...(G.cut || []), ...(G.gone || [])]) put(c, ...off, 0.01, 0, 0, false, ms); for (let c = 0; c < 48; c++) node(c)?.classList.toggle("mate", !!p && p.hand.includes(c)); if (!p || p.out || !B) return;
+  const p = G.p[2], u = L.u, B = L.pal, off = [W0(), L.foe.h * 0.5]; for (const c of [...(G.cut || []), ...(G.gone || [])]) put(c, ...off, 0.01, 0, 0, false, ms); for (const c of every()) node(c).classList.toggle("mate", !!p && p.hand.includes(c)); if (!p || p.out || !B) return;
   const n = p.hand.length, w = L.bw * HS, st = Math.min(w + 3 * u, (B.w - w - 4 * u) / Math.max(1, n - 1)), x0 = B.x + B.w - 2 * u - w / 2 - st * (n - 1), y = B.y + B.h - (L.bh * HS) / 2 - 2 * u; p.hand.forEach((c, i) => put(c, x0 + i * st, y - (c === G.up ? 13 * u : 0), HS, 0, (c === G.up ? 40 : 30) + i * 0.1, true, ms));
 }
 const W0 = () => L.W * 0.62;
@@ -82,9 +84,9 @@ export const heart = (i) => { if (i === 1) return [L.ox + L.W * 0.58, L.foe.h * 
 export const seatAt = (i) => (i === 2 ? heart(2) : i === 1 ? heart(1) : [L.ox + 50 * L.u, L.me.y + 26 * L.u]);
 
 /* ---- 敵の予告 ---- */
-const trick = (G, a) => { const D = M.DO[a.x]; let s = D.s.replace("#", a.v); if (s.includes("@")) s = s.replace("@", !pal() ? "出せるのは1枚だけ" : a.i === 2 ? "相棒が札を出せない" : "あなたが札を出せない"); return s; };
+const trick = (G, a) => { const D = M.DO[a.x]; let s = (!pal() && D.s1) || D.s.replace("#", a.v); if (s.includes("@")) s = s.replace("@", !pal() ? "出せるのは1枚だけ" : a.i === 2 ? "相棒が札を出せない" : "あなたが札を出せない"); return s; };
 export const trickText = trick;
-const STOP_ = { tetsu: "鉄傘が受け止める", kane: "除夜の鐘でとばされる", tanu: "敵は寝ている" };
+const STOP_ = { kaze: "風神札で飛んだ", tetsu: "鉄傘が受け止める", kane: "除夜の鐘でとばされる", tanu: "敵は寝ている" };
 export function forecast(G, state = "") {
   const a = G.act, e = q(".act"); if (!a) { e.className = "act none"; e.textContent = ""; shown.act = ""; return; } const left = M.on(G).reduce((s, i) => s + G.p[i].left, 0), able = M.able(G), zero = !a.n, B = a.by ? a.n : M.bite(G, able).d, key = [a.n, B, a.was, a.k, a.x, a.v, a.i, a.by, state, left, able].join(); if (key === shown.act) return; shown.act = key;
   e.className = "act" + (state === "off" ? " off" : zero ? " zero" : B >= 15 ? " big" : ""); e.textContent = ""; const D = a.x && M.DO[a.x], when = state === "off" ? "放ったので来ない" : a.by ? STOP_[a.by] : zero ? "防ぎきった" : able ? "こいこいで来る" : left ? `あと${left}枚で来る` : "いま来る";
@@ -99,7 +101,7 @@ export function chips(G) { const A = M.states(G), key = A.map((s) => s.x + s.v +
 const WISH = { out: "出して", give: "ちょうだい", take: "取って" };
 export function marks(G) {
   const a = G.act, on = a?.n && !G.over, live = on ? new Set([...G.field, ...M.on(G).flatMap((i) => G.p[i].hand)]) : new Set(), aim = new Set(M.aimed(G)), D = a?.x && M.DO[a.x], W = G.wish || [];
-  for (let c = 0; c < 48; c++) { const e = node(c); if (!e) return; const web = G.web.includes(c) && G.field.includes(c); e.classList.toggle("gd", live.has(c) && !!(bits(c, G.p[0]) & a.k)); e.classList.toggle("web", web); const t = aim.has(c); e.classList.toggle("tgt", t); if (t) { e.dataset.m = D.m; e.style.setProperty("--tc", D.c); } let w = $(".wt", e); const mine = W[0]?.c === c ? W[0] : null, his = W[1]?.c === c ? W[1] : null, k = mine || his; if (!k) { w?.remove(); continue; } const s = (his ? "h" : "m") + k.k; if (w?.dataset.s === s) continue; w?.remove(); w = el("div", "wt" + (his ? " his" : ""), his ? WISH[k.k] : k.k === "take" ? "頼んだ" : WISH[k.k]); w.dataset.s = s; e.append(w); }
+  for (const c of every()) { const e = node(c); const web = G.web.includes(c) && G.field.includes(c); e.classList.toggle("gd", live.has(c) && !!(bits(c, G.p[0]) & a.k)); e.classList.toggle("web", web); const t = aim.has(c); e.classList.toggle("tgt", t); if (t) { e.dataset.m = D.m; e.style.setProperty("--tc", D.c); } let w = $(".wt", e); const mine = W[0]?.c === c ? W[0] : null, his = W[1]?.c === c ? W[1] : null, k = mine || his; if (!k) { w?.remove(); continue; } const s = (his ? "h" : "m") + k.k; if (w?.dataset.s === s) continue; w?.remove(); w = el("div", "wt" + (his ? " his" : ""), his ? WISH[k.k] : k.k === "take" ? "頼んだ" : WISH[k.k]); w.dataset.s = s; e.append(w); }
 }
 
 /* ---- 2人の席 ---- */
@@ -113,6 +115,9 @@ export function seats(G, state = "", passing = false, mine = "あなた", on = f
 }
 export function bubble(s, i = 2) { $(".bub.co", $("#game"))?.remove(); const b = el("div", "bub co" + (i === 2 ? " pal" : ""), s), u = L.u; b.style.cssText = `${i === 2 ? `right:${18 * u}px` : `left:${20 * u}px`};top:${L.me.y - 34 * u}px`; $("#game").append(b); setTimeout(() => b.remove(), 1700); }
 function relics(G) { const e = q(".cr"), L2 = [...(G.rel || [])], key = L2.join(); if (shown.rel === key && e.children.length) return; shown.rel = key; e.textContent = ""; for (const k of L2) e.append(relic(k)); const w = 22 * L.u, room = L.W - 178 * L.u; if (L2.length * w > room) [...e.children].forEach((x, i) => i && (x.style.marginLeft = -(w - (room - w) / (L2.length - 1)) + "px")); }
+// 山札に残っている変わり札。山札の下に印と枚数
+function odds(G) { const e = q(".ks"), by = {}; for (const c of G.ka || []) (by[M.kaOf(c)] ||= []).push(c); const key = Object.entries(by).map(([k, C]) => k + C.length).join(); if (shown.ks === key) return; shown.ks = key; e.textContent = ""; for (const [k, C] of Object.entries(by)) { const i = el("i", M.KA[k].good ? "" : "bad", M.KA[k].m + (C.length > 1 ? `<b>${C.length}</b>` : "")); i.style.setProperty("--c", M.KA[k].c); e.append(i); } }
+function oddBox() { const G = S.G; if (!G?.ka?.length) return; sfx("pick"); const [x, y] = deckAt(), by = {}; for (const c of G.ka) (by[M.kaOf(c)] ||= []).push(c); sheetBox("kb", x + 110 * L.u, y - 40 * L.u, (e) => { e.append(el("b", "", "山札の変わり札")); for (const [k, C] of Object.entries(by)) { const d = el("div", "r"); d.append(mini(C[0]), el("div", "", `<b>${M.KA[k].n}<small>あと${C.length}枚</small></b><p>${M.KA[k].t}</p>`)); e.append(d); } }); }
 export const flare = (k) => $(`.of[data-c="${k}"]`, q(".cr"))?.animate([{ transform: "scale(1.8) rotate(-8deg)", filter: "brightness(1.8)" }, { transform: "none" }], 460);
 function labels() { const G = S.G, e = q(".lab"), p = G.p[0], ct = { 8: 0, 4: 0, 2: 0, 1: 0 }; e.textContent = ""; for (const c of G.cap) for (const b of [8, 4, 2, 1]) if (bits(c, p) & b) ct[b] += b === 8 ? 1 : wt(c, p); for (const [b, n] of [[8, "光"], [4, "タネ"], [2, "短冊"], [1, "カス"]]) { const [x, y] = L.g[0][b], s = el("span", ct[b] ? "go" : "", [...n].join("<br>") + `<b${ct[b] > 9 ? " class=w" : ""}>${ct[b]}</b>`); s.style.cssText = `left:${x}px;top:${y + (b === 8 ? 5 : 0) * L.u}px;width:${16 * L.u}px`; e.append(s); } }
 
@@ -145,7 +150,7 @@ export function foeSheet(G) {
   s.append(el("h3", "sec", "攻撃の順番")); (G.foe.mad ? F.R : F.L).forEach((m, i) => { const now = a && (f.k - 1 + F.L.length * 9) % (G.foe.mad ? F.R : F.L).length === i, D = m.x && M.DO[m.x], d = line(now ? GOLD : "#5b4a4e", String(i + 1), `${m.n >= 14 ? "大きな攻撃" : m.n >= 9 ? "攻撃" : "軽い攻撃"}${D ? " と " + D.n : ""}${now ? '<span class="tagw">いま</span>' : ""}`, D ? D.s.replace("#", m.v < 1 ? "上限の" + Math.round(m.v * 100) + "%" : m.v).replace("@", "札を出せなくなる") : "技なし"); s.append(d); }); if (F.R && !G.foe.mad) s.append(el("p", "tx dim", "命が半分を切ったら本気。攻めが激しくなる"));
   const b = el("button", "btn", "とじる"); tap(b, () => { sfx("tick"); V.shut(e); }); p.append(s, b); e.append(p); sfx("pick");
 }
-press(q(".um"), ready, fireUlt, ultBox); tap(q(".act"), () => S.G && foeSheet(S.G)); tap(q(".cr"), () => S.G && V.kit(S.G)); tap(q(".vo"), callBox); tap(q(".tm"), () => S.G && V.kit(S.G)); tap(q(".tp"), () => S.G && (give() || V.kit(S.G, 2))); tap(q(".lab"), () => S.G && V.list(S.G));
+press(q(".um"), ready, fireUlt, ultBox); tap(q(".act"), () => S.G && foeSheet(S.G)); tap(q(".cr"), () => S.G && V.kit(S.G)); tap(q(".vo"), callBox); tap(q(".ks"), oddBox); tap(q(".tm"), () => S.G && V.kit(S.G)); tap(q(".tp"), () => S.G && (give() || V.kit(S.G, 2))); tap(q(".lab"), () => S.G && V.list(S.G));
 export const mateBox = q(".tp"), infoBox = q(".mi.pal");
 
 /* ---- 放つか、こいこいか ---- */
@@ -179,6 +184,6 @@ export const hooks = (o) => {
   return { layout, place, labels, scene, heart, life: lifeBar, ofudas: relics, busy: () => true, how: HOWTO, get map() { return openMap(); }, quit: o.quit, send, who: (id) => YOKAI[id] && { ...YOKAI[id], yell: [""] }, rank: () => o.rank(), panel: () => box, seated([a, b, c], hue) { hues = [hue(a), hue(b), c && c !== a ? hue(c) : MINT]; shown = {}; q(".cl b").textContent = nmOf(b); q(".pl b").textContent = c ? "2人の命" : "命"; box.style.setProperty("--fc", mix(hues[1], 0.8)); layout(); bg(); } };
 };
 export function dress(on) { $("#game").classList.toggle("co", on); box.hidden = !on; shutBox(); if (!on) { easels(null); for (const c of C) c.width = 0; for (const k of ["#feed", "#near", "#tip", "#bCharm", "#bList", "#bLog", ".calls.foe", ".calls.me", ".bits.foe", ".bits.me"]) $(k).style.cssText = ""; } }
-export const refresh = (G) => { relics(G); chips(G); marks(G); };
-export const HOWTO = [["目的", "地図を下から登る。いちばん上の「道の主」をたおせば勝ち。命は2人で1つ"], ["1つの番", "2人が手札を1枚ずつ出す。順番は自由。1人の時は2枚出す"], ["役と放つ力", "取った札は2人の分。役ができたら2人とも放てる。力は「文×倍率」。2人の分を足した数だけ敵の命が減る"], ["敵の攻撃", "2人が出し終えて役がなければ来る。「盾」の印の札を取るたび弱まる。0まで減らせば技も来ない"], ["放つ", "敵の命を減らす。その番の攻撃は来ない。取った札は流れて配り直し。倍率は元に戻る"], ["こいこい", "取った札を残して続ける。倍率+1。その代わり敵の攻撃を受ける。次からの攻撃も強くなる"], ["敵の技", "攻撃といっしょに来る。狙われた札には印が付く。敵を押せば技の説明"], ["頼みごと", "相棒の札を押せば「出して」「ちょうだい」。場の札を長押しで「取って」"], ["渡す", "手札を選んで相棒の絵を押す。1局に1回"], ["奥義", "リーダーごとに1つ。札を取るたびたまる。いっぱいになったら好きな時に長押しで打てる"], ["秘宝", "強敵と宝箱の宝。2人で1つ。旅の終わりまで効く"], ["焚き火", "命を戻すか、お守りを鍛えるか。道の主の手前には必ずある"], ["流れ", "役なしで手札が尽きたら配り直し。次の局は倍率+1から"], ["続き", "地図に戻るたび記録。やめてもロビーの「続きから」で再開"]];
+export const refresh = (G) => { relics(G); odds(G); chips(G); marks(G); };
+export const HOWTO = [["目的", "地図を下から登る。いちばん上の「道の主」をたおせば勝ち。命は2人で1つ"], ["1つの番", "2人が手札を1枚ずつ出す。順番は自由。1人の時は2枚出す"], ["役と放つ力", "取った札は2人の分。役ができたら2人とも放てる。力は「文×倍率」。2人の分を足した数だけ敵の命が減る"], ["敵の攻撃", "2人が出し終えて役がなければ来る。「盾」の印の札を取るたび弱まる。0まで減らせば技も来ない"], ["放つ", "敵の命を減らす。その番の攻撃は来ない。取った札は流れて配り直し。倍率は元に戻る"], ["こいこい", "取った札を残して続ける。倍率+1。その代わり敵の攻撃を受ける。次からの攻撃も強くなる"], ["敵の技", "攻撃といっしょに来る。狙われた札には印が付く。敵を押せば技の説明"], ["頼みごと", "相棒の札を押せば「出して」「ちょうだい」。場の札を長押しで「取って」"], ["渡す", "手札を選んで相棒の絵を押す。1局に1回"], ["奥義", "リーダーごとに1つ。札を取るたびたまる。いっぱいになったら好きな時に長押しで打てる"], ["秘宝", "強敵と宝箱の宝。2人で1つ。旅の終わりまで効く"], ["変わり札", "月も役もない特別な札。手札から出したら1つ効いて消える。旅の始めに「天狗札」が1枚。敵の混ぜた札はその戦いだけ"], ["出来事", "地図の「怪しい気配」。2人で決めるものと1人ずつ選ぶものがある。リーダーによって専用の答えも出る"], ["焚き火", "命を戻すか、お守りを鍛えるか。道の主の手前には必ずある"], ["流れ", "役なしで手札が尽きたら配り直し。次の局は倍率+1から"], ["続き", "地図に戻るたび記録。やめてもロビーの「続きから」で再開"]];
 export { HOME, fee, rank, facing, clan };
