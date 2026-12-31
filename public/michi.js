@@ -221,7 +221,7 @@ export const michi = (o) => ((io = o), {
   begin(m) { summon(); M.wear(true); S.co = T.hooks({ send, give: () => ctl.give(), map: () => (atlas && !G ? () => mapOf({ W: [] }) : null), quit: () => document.getElementById("exit").click(), rank: () => (M.BOSS.includes(foeNow?.id) ? ["道の主", GOLD] : foeNow?.hard ? ["強敵", GOLD] : ["妖怪", "#ffb3bd"]) }); run(() => trip(m)).catch((e) => console.error(e?.stack || e)); },
   snap(m) { for (const q of m.q) { mend(q); if (q.t !== "yell") post(q); else if (G) { T.bubble(T.CALL[q.n]); sfx("call", { vol: 0.5 }); act(2, "cast"); } } },
   over: (m) => { post({ ...m, t: "over", names: o.room().cast.map((p) => p.name) }); return new Promise(() => {}); }, // 結果は自分の画面で出す
-  stop() { C3.drop(); ctl.mode = ""; clearTimeout(ctl.hold); G = null; turn++; halt(); T.dress(false); S.co = null; M.wear(false); }, resume() {}, unbook() {},
+  stop() { $("#game")?.parentNode.querySelector(".c3s")?.remove(); C3.drop(); ctl.mode = ""; clearTimeout(ctl.hold); G = null; turn++; halt(); T.dress(false); S.co = null; M.wear(false); }, resume() {}, unbook() {},
   bye: () => (K && two() ? "相棒はそのまま1人で続ける" : box()?.d ? "ロビーの「続きから」で再開できる" : "記録はまだない。次は最初から"), early: () => true,
   // 記録。人数が同じ時だけ続きから遊べる
   saved(n) { const s = box(); return s?.n === n && s.d?.v === 2 ? { t: (s.d.e ? M.nth(s.d.e) + " " : "") + (s.d.s >= R.LAST ? "道の主の手前から" : `${s.d.s + 1}段目から`), load: (at) => { const d = { ...s.d, p: [...s.d.p] }; if (n > 1 && at !== s.i) d.p.reverse(); return d; } } : null; },
