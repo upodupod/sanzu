@@ -59,12 +59,14 @@ let shadow, pace = 1 / 25;
 export const eco = { on: false, set(v) { this.on = v; try { localStorage["sanzu-eco"] = v ? "1" : ""; } catch {} } }; try { eco.on = localStorage["sanzu-eco"] === "1"; } catch {}
 // 部品の置き場。古いものから捨てる
 const banks = new Map(), bank = (k) => { let b = banks.get(k); if (b) banks.delete(k); else b = new Map(); banks.set(k, b); if (banks.size > 14) banks.delete([...banks.keys()].find((q) => !keep.has(q)) ?? k); return b; };
+// 部品を1枚ずつ作る。z: 絵の細かさ、rimw: ふちの太さ
+function* sew(f, z, rim, rimw, mouth) { for (const q of ["", rim + rimw]) for (let B = bank(f.id + z + q), more = true; more; ) { const p = new Dry(dye(f.id), 1); p.z = z; p.rim = q; p.bank = B; if (q) { p.g.lineWidth = rimw; p.g.strokeStyle = rim; } WHO[f.cls].draw(p, { ...f.pose, mouth }, f.R, f.t, 0); if ((more = p.made)) yield; } }
 // 全身の部品を、1回に1枚ずつ先に作る。s: 描く時の大きさ×画面の細かさ。作ったものは release まで捨てない
-const keep = new Set(); export const release = () => keep.clear();
+const keep = new Set(); let turn = 0; export const release = () => { turn++; keep.clear(); }; // 途中のものも止める
 export function* fit(id, s, { rim = "#fff", rimw = 11, cap = 9 } = {}) {
-  if (keep.size > 9) keep.clear(); rimw *= THIN; const z = step(Math.min(cap, s) * fine), f = new Fighter(id); f.t = 2;
+  const now = turn; if (keep.size > 9) keep.clear(); rimw *= THIN; const z = step(Math.min(cap, s) * fine), f = new Fighter(id); f.t = 2;
   for (const key of [id + z, id + z + rim + rimw]) keep.add(key);
-  for (const mouth of [true, false]) for (const q of ["", rim + rimw]) for (let B = bank(id + z + q), more = true; more; ) { const p = new Dry(dye(id), 1); p.z = z; p.rim = q; p.bank = B; if (q) { p.g.lineWidth = rimw; p.g.strokeStyle = rim; } WHO[f.cls].draw(p, { ...f.pose, mouth }, f.R, 2, 0); if ((more = p.made)) yield; }
+  for (const mouth of [true, false]) for (const _ of sew(f, z, rim, rimw, mouth)) { yield; if (now !== turn) return; }
 }
 // 遅いスマホでは、描き直す回数をへらし、それでも遅ければ絵を少し粗くする(行ったり来たりしないよう、戻さない)
 let slow = 0, held = 0, fine = 1; export function tempo(dt) { const q = dt > 0.045 ? 0.18 : 0.05; slow = slow * (1 - q) + (dt > 0.024 ? q : 0); pace = slow > 0.7 && fine <= 0.5 ? 1 / 6 : slow > 0.5 ? 1 / 14 : slow > 0.2 ? 1 / 18 : 1 / 25; held = slow > 0.6 ? held + 1 : 0; if (held > 12 && fine > 0.5) { fine = fine > 0.8 ? 0.72 : 0.5; held = 0; } }
@@ -74,7 +76,7 @@ const fits = new Map(); function shade(w, h) { const k = w * 9999 + h; let c = f
 const faces = new Map(), AIM = Object.fromEntries(Object.entries(WHO).map(([k, v]) => [k, v.aim]));
 export const aimOf = (id) => AIM[kin(id)] || [6, -250, 1]; // 顔のまんなかと、切り抜く時の大きさ
 const nameOf = (...a) => a.join();
-function* bake(id, w, h, zoom, bg) { const k = nameOf(id, w, h, zoom, bg); if (faces.has(k)) return; const d = Math.min(2, globalThis.devicePixelRatio || 1), c = Object.assign(document.createElement("canvas"), { width: w * d, height: h * d }), g = c.getContext("2d"), f = new Fighter(id), [x, y, z] = AIM[kin(id)] || [6, -250, 1], s = (Math.min(w, h) / 105) * zoom * z; f.t = 2; const tmp = document.createElement("canvas").getContext("2d"); for (let i = 0; i < 30; i++) { if (i % 5 === 4) yield; f.draw(tmp, 0, 0, 0.25, false, 0.034, { rim: null, drop: null, dry: 1 }); } g.scale(d, d); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } yield; f.draw(g, w / 2 - x * s, h * 0.56 - y * s, s, false, 0, { rimw: 9 }); if (!faces.has(k)) faces.set(k, c); }
+function* bake(id, w, h, zoom, bg) { const k = nameOf(id, w, h, zoom, bg); if (faces.has(k)) return; const d = Math.min(2, globalThis.devicePixelRatio || 1), c = Object.assign(document.createElement("canvas"), { width: w * d, height: h * d }), g = c.getContext("2d"), f = new Fighter(id), [x, y, z] = AIM[kin(id)] || [6, -250, 1], s = (Math.min(w, h) / 105) * zoom * z; f.t = 2; const tmp = document.createElement("canvas").getContext("2d"); for (let i = 0; i < 30; i++) { if (i % 5 === 4) yield; f.draw(tmp, 0, 0, 0.25, false, 0.034, { rim: null, drop: null, dry: 1 }); } g.scale(d, d); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } yield* sew(new Fighter(id), step(Math.min(9, d * s)), "#fff", 9 * THIN, false); f.draw(g, w / 2 - x * s, h * 0.56 - y * s, s, false, 0, { rimw: 9 }); if (!faces.has(k)) faces.set(k, c); }
 export function face(id, w, h, zoom = 1, bg = null) { const k = nameOf(id, w, h, zoom, bg); if (!faces.has(k)) for (const _ of bake(id, w, h, zoom, bg)); return faces.get(k); }
 // このあと使う顔を、すき間に少しずつ作っておく(奥義の瞬間に引っかからないように)
 // ms: このくらいの時間なら、続けて何枚か作る

@@ -1,9 +1,9 @@
 import { SOUL, Sparks } from "./art.js";
 import { GEM, HELP, ODD, ULT, SIZES, STAGES, CLASS, CARDS, COMBO, EVO, R, arts, stats, fogAt, fly, stride } from "./tama-core.js";
 import { GOLD, Floor, crowd, paint, slash, swirl, halo, crown, feed } from "./tama-art.js";
-import { hud, hud2 } from "./tama-hud.js";
+import { hud, hud2, bustOf } from "./tama-hud.js";
 import { LEAD, warm } from "./chibi.js";
-import { chore, later, fit, release } from "./leaders.js";
+import { brew, chore, later, fit, release } from "./leaders.js";
 import { GRADE, knows, learn, look, rec, wear } from "./skin.js";
 import { CAST as LEADER } from "./cast.js";
 import { KIN } from "./kin.js";
@@ -101,7 +101,7 @@ export function tama(io) {
     if (r.ph === "side") return camp?.draw(g, w, h, dt, { side: r.side, left: Math.max(0, Math.ceil(left)) });
     if (r.ph === "class") return void sel?.draw(g, w, h, dt, { names, me, hue, picks: r.cls.map((c) => c && LEAD[c]), left: Math.max(0, Math.ceil(left)) }), tailor(g, w, h), chore(10);
     if (still(r)) { g.fillStyle = INK; g.fillRect(0, 0, w, h); const u = grow?.m; if (u) grow.draw(g, w, h, dt, { top: 58, c: r.c[me], title: u.picks ? (r.gold && u.offer.some((k) => k[0] === "*") ? "金の夜! 合体技を1つ" : u.picks < grow.most ? `あと${u.picks}つ取る` : `${u.two ? "撃破なし。" : ""}力を${u.picks}つ取る`) : names.length > 2 ? "ほかの人を待っている" : "相手がえらんでいる", who: order().map((i) => ({ name: names[i], id: idOf(r, i), col: hue[i], c: r.c[i], wait: r.wait[i], me: i === me })) }); return bar(g, w, now / 1000); } if (!world) return; const flat = wideOf(w, h); if (flat) { g.scale(FLAT, FLAT); w /= FLAT; h /= FLAT; }
-    if (vs) { if (r.ph === "ready" && left > 1.9) return vs.draw(g, w, h, dt, { left: left - 1.9, title: r.team ? "2対2" : "" }), chore(5); vs = null; release(); }
+    if (vs) { if (r.ph === "ready" && left > 1.9) return vs.draw(g, w, h, dt, { left: left - 1.9, title: r.team ? "2対2" : "" }), chore(8); vs = null; release(); }
     if (froze > now) { if (punch) { punch = 0; negative(g, w, h); } return void ahead.run(now); } g.save(); const HH = h, z0 = Math.max(0.35, z); h -= 58; g.translate(0, 58); g.beginPath(); g.rect(0, 0, w, h); g.clip();
     const dpr = g.canvas.width / w, W = world.W, H = world.H, time = now / 1000, all = Math.min((w - 8) / (W + 0.3), (h - 4) / (H + 1.95)), S = flat ? Math.max(all, h / 10.2) : all >= w / 17.5 ? all : w / 13.5, sh = fx.shake * fx.shake * 0.3, P = smooth.at(now), e = Math.exp(-dt * 11), f = Math.exp(-dt * 13);
     ahead.run(now); g.fillStyle = INK; g.fillRect(0, 0, w, h); t += dt * z; if (r.ph === "fight" && rest > 0 && (rest -= dt) <= 0) ch = Math.min(st[me].ch, ch + 1); if (lock > 0 && (lock -= dt * z) <= 0 && soon) { soon = false; act(); }
@@ -149,8 +149,8 @@ export function tama(io) {
   const bar = (g, w, time) => { const l = world ? Math.ceil(fogAt(world) - t) : 0, s = still(r), o = order(), f = r.ph === "fight", L = o.map((i) => ({ name: names[i], id: r.cls[i] && idOf(r, i), col: hue[i], sc: r.sc[i], ou: last?.[i][14] || 0, hp: s || !last ? 1 : last[i][4] / last[i][10], on: s || !last || !!last[i][5], king: i === r.king && !s, me: i === me, re: last?.[i][15] ?? -1 })), T = [r.goal, s ? Math.max(0, Math.ceil(left)) : f ? (l > 0 ? l : "霧") : "撃", s ? left <= 5 : f && l <= 5, time]; const W = Math.min(w - TAB, 640), x = w - TAB > 640 ? (w - W) / 2 : TAB; g.fillStyle = INK; g.fillRect(0, 0, w, 58); g.save(); g.translate(x, 0); if (r.team) hud2(g, W, L, [total(o[0]), total(o[2])], ...T); else hud(g, W, L, ...T); g.restore(); };
   const clock = (m, wait) => { left = m.l; const n = Math.ceil(left); if (n <= 5 && n !== beat && wait) { beat = n; snd.sfx("tick"); } };
   const full = (on) => { const s = $("play").dataset; if (on) s.full = on === true ? 1 : on; else delete s.full; };
-  // VSの画面の大きな姿。決まった人から、部品を先に作っておく
-  let sewn = new Set(); function tailor(g, w, h) { const n = names.length, d = g.getTransform().a; order().forEach((i, k) => { if (!r.cls[i]) return; const id = idOf(r, i), s = Versus.size(w, h, n, k) * d, key = id + s.toFixed(2); if (!sewn.has(key)) { sewn.add(key); later(fit(id, s, { cap: Versus.cap(n) })); } }); }
+  // VSの画面の大きな姿と、上の帯の顔。決まった人から先に作っておく
+  let sewn = new Set(); function tailor(g, w, h) { const n = names.length, d = g.getTransform().a; order().forEach((i, k) => { if (!r.cls[i]) return; const id = idOf(r, i), s = Versus.size(w, h, n, k) * d, key = id + s.toFixed(2); if (!sewn.has(key)) { sewn.add(key); later(fit(id, s, { cap: Versus.cap(n) })); brew(id, ...bustOf(Math.min((wideOf(w, h) ? w / FLAT : w) - TAB, 640), n, !!r.team)); } }); }
   // リーダーを選ぶ画面。始まるまでは選び直せる。右上で、実際の戦い方を動かして見せる
   function classes(m) {
     clock(m, !r.cls[me]); if (sel) return; camp = null; mock = {}; full("wide"); snd.music("select"); snd.sfx("v_choose"); snd.ready("fight");

@@ -9,6 +9,8 @@ const blink = (t) => Math.sin(t * 12) > 0;
 const timer = (g, cx, clock, hot, time) => { const on = blink(time), s = `${clock}`, long = s.length > 2; g.fillStyle = hot && !on ? RED : "#fff"; spike(g, cx, 31, 33, 12, 0.82, 0.1); g.fill(); text(g, s, cx, long ? 39 : 43, long ? 20 : 31, hot && !on ? "#fff" : INK, { al: "center" }); };
 // 顔の板。背が低くても額からあごまで入れる
 const bust = (g, p, x, y, w, h, k) => { g.fillStyle = p.on ? p.col : "#4a3a40"; g.fillRect(x, y, w, h); if (!p.id) return; const q = Math.max(w, h) + 4; g.globalAlpha = p.on ? 1 : 0.4; g.drawImage(face(p.id, q, q, k), x + w / 2 - q / 2, y + h / 2 - q / 2, q, q); g.globalAlpha = 1; };
+// 帯に出る顔の大きさ。先に作っておく時に使う。W: 帯の幅、n: 人数
+export const bustOf = (W, n, team) => { const t = (W - CW) / (team ? 2 : n), w = team ? (t - Math.min(46, t * 0.28)) / 2 + 6 : Math.min(40, (t - 4) * 0.52), q = Math.max(w, 33) + 4; return !team && n === 2 ? [58, 58, 0.96] : [q, q, 0.9]; };
 // 命と奥義の棒。flip: 右から左へ減る
 const bars = (g, p, x, w, y, time, flip) => {
   const put = (y, h, v, c, b, sl) => { slab(g, x, y, w, h, sl, b); const q = w * Math.min(1, v); if (q > 0) slab(g, flip ? x + w - q : x, y, q, h, sl, c); };
