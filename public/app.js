@@ -38,7 +38,7 @@ function show(s) {
   for (const k of ["home", "lobby", "play", "oni"]) $(k).hidden = k !== s;
   const g = inGame(); if (!g) snd.music("menu"); if (s === "lobby") snd.pack(kit(pick)); $("bg").hidden = g; if (!g) $("result").hidden = true; if (!g) { mods[now]?.stop(); now = null; requestAnimationFrame(draw); }
   $("exit").hidden = !g; $("bye").hidden = true;
-  if (g) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); else { lock?.release?.(); lock = null; }
+  bar(); if (g) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); else { lock?.release?.(); lock = null; }
 }
 
 // 背景
@@ -144,6 +144,10 @@ $("exit").onclick = () => {
   $("toHome").textContent = solo ? "表紙に戻る" : "部屋を出る"; $("bye").hidden = false; snd.wake(); snd.tick();
 };
 $("stay").onclick = () => { $("bye").hidden = true; snd.tick(); };
+// 鬼札で戻るボタンかEsc。ページは離れない。一覧は閉じ、表紙は部屋へ、対局中は「途中でやめる?」。もう一度で続きへ
+const held = () => inGame() && (solo || now === "oni"), back = () => { if ($("oni").hasAttribute("data-cover")) mods.oni.fold() || $("toRoom").click(); else if (!$("exit").hidden) ($("bye").hidden ? $("exit") : $("stay")).click(); };
+function bar() { if (held() && !history.state?.oni) history.pushState({ oni: 1 }, ""); }
+addEventListener("popstate", () => { if (held()) { bar(); back(); } }); addEventListener("keydown", (e) => e.key === "Escape" && held() && back());
 $("toRoom").onclick = () => { $("bye").hidden = true; snd.item(); if (solo) { alone(0); render(); } else if (ws?.readyState === 1) send({ t: "exit" }); else home(); };
 $("toHome").onclick = () => { $("bye").hidden = true; snd.item(); if (solo) mods.oni.front(); else { send({ t: "exit" }); home(); } };
 let told; function news(s, t) { const d = $("news"); clearTimeout(told); d.replaceChildren(s, ...(t ? [Object.assign(document.createElement("small"), { textContent: t })] : [])); d.hidden = true; void d.offsetWidth; d.hidden = false; told = setTimeout(() => (d.hidden = true), 3200); }
