@@ -5,6 +5,7 @@ import { Michi } from "./michi.js";
 import * as brains from "./brains.js";
 import { STAGES } from "../public/tama-core.js";
 import { GROUND } from "../public/oni-core.js";
+import { DEEPS } from "../public/michi-gear.js";
 
 const MAX = 4, GAMES = { tama: Tama, oni: Oni, michi: Michi }, GOALS = { tama: [7, 9, 11, 20] }, TAG = 15, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)], FLOORS = ["rand", ...Object.keys(GROUND)];
 // GOALS: 何点先取か。無いゲームは点数を使わない。[2人, 3人, 4人, 上限]。TAG: 魂撃ちの2対2
@@ -18,7 +19,7 @@ export class Room extends DurableObject {
     this.stop(); this.players = []; // {id, name, ws, wins}
     this.phase = "lobby"; // lobby | teach | ready | play | over
     this.game = null; this.next = undefined; this.seats = []; this.cast = []; // cast: 勝負に出ている人（人のあとにCPU）
-    this.cpus = []; this.set = { goals: {}, size: null, stage: "rand", ground: "rand", wit: 1, deep: 1, duo: 0, rise: 1, len: 1 }; // 遊びの決まり。無いものは人数に合わせる
+    this.cpus = []; this.set = { goals: {}, size: null, stage: "rand", ground: "rand", wit: 1, devil: 1, duo: 0, rise: 1, len: 1, deep: 0 }; // 遊びの決まり。無いものは人数に合わせる
   }
   async fetch(req) {
     if (req.headers.get("upgrade") !== "websocket") return json({ used: this.players.length > 0 });
@@ -44,7 +45,7 @@ export class Room extends DurableObject {
   }
   hold() { return (GAMES[this.next]?.hold || 20) * 1000; } // 相手がいなくなる時に待つ時間。じっくり遊ぶゲームほど長い
   send(p, o) { try { p.ws?.send(JSON.stringify(o)); } catch {} }
-  rules() { const n = this.players.length + this.cpus.length, many = n > 3, at = Math.max(0, Math.min(2, n - 2)); return { goals: Object.fromEntries(Object.entries(GOALS).map(([k, g]) => [k, this.set.goals[k] ?? (many && this.set.duo && k === "tama" ? TAG : g[at])])), size: this.set.size ?? (many ? 1 : 0), stage: this.set.stage, ground: this.set.ground, wit: this.set.wit, deep: this.set.deep, duo: many ? this.set.duo : 0, rise: this.set.rise, len: this.set.len }; }
+  rules() { const n = this.players.length + this.cpus.length, many = n > 3, at = Math.max(0, Math.min(2, n - 2)); return { goals: Object.fromEntries(Object.entries(GOALS).map(([k, g]) => [k, this.set.goals[k] ?? (many && this.set.duo && k === "tama" ? TAG : g[at])])), size: this.set.size ?? (many ? 1 : 0), stage: this.set.stage, ground: this.set.ground, wit: this.set.wit, devil: this.set.devil, duo: many ? this.set.duo : 0, rise: this.set.rise, len: this.set.len, deep: this.set.deep }; }
   // players: 部屋にいる人とCPU。cast と seat: いまの勝負での席
   sync() {
     const face = (p) => ({ name: p.name, on: p.cpu || !!p.ws, wins: p.wins, cpu: !!p.cpu }), players = [...this.players, ...this.cpus].map(face), cast = this.cast.map(face);
@@ -70,8 +71,8 @@ export class Room extends DurableObject {
       return this.sync();
     }
     if (m.t === "set" && (this.phase === "lobby" || this.phase === "over")) { // 先に部屋へ戻った人が、次の試合の決まりを選べる
-      if (m.d && Object.hasOwn(GOALS, m.game)) this.set.goals[m.game] = Math.max(1, Math.min(GOALS[m.game][3], this.rules().goals[m.game] + (m.d > 0 ? 1 : -1))); if ([0, 1, 2].includes(m.size)) this.set.size = m.size; if ([0, 1, 2, 3].includes(m.wit)) this.set.wit = m.wit; if (Number.isInteger(m.deep)) this.set.deep = Math.max(1, Math.min(8, m.deep)); // deep: 「鬼」の段
-      if ([0, 1].includes(m.rise)) this.set.rise = m.rise; if ([0, 1, 2].includes(m.len)) this.set.len = m.len; if ([0, 1].includes(m.duo)) { this.set.duo = m.duo; this.fill(); } if (PLACES.includes(m.stage)) this.set.stage = m.stage; if (FLOORS.includes(m.ground)) this.set.ground = m.ground;
+      if (m.d && Object.hasOwn(GOALS, m.game)) this.set.goals[m.game] = Math.max(1, Math.min(GOALS[m.game][3], this.rules().goals[m.game] + (m.d > 0 ? 1 : -1))); if ([0, 1, 2].includes(m.size)) this.set.size = m.size; if ([0, 1, 2, 3].includes(m.wit)) this.set.wit = m.wit; if (Number.isInteger(m.devil)) this.set.devil = Math.max(1, Math.min(8, m.devil)); // devil: 魂撃ちのCPU「鬼」の段
+      if ([0, 1].includes(m.rise)) this.set.rise = m.rise; if ([0, 1, 2].includes(m.len)) this.set.len = m.len; if ([0, 1].includes(m.duo)) { this.set.duo = m.duo; this.fill(); } if (PLACES.includes(m.stage)) this.set.stage = m.stage; if (FLOORS.includes(m.ground)) this.set.ground = m.ground; if (i === 0 && Number.isInteger(m.deep) && m.deep >= 0 && m.deep <= DEEPS) this.set.deep = m.deep; // 道連れの深さは部屋を作った人が選ぶ
       return this.sync();
     }
     const seat = this.cast.indexOf(this.players[i]);
@@ -120,7 +121,7 @@ export class Room extends DurableObject {
     const here = this.players.filter((q) => q.ws), max = Game?.seats || MAX, cpus = Game?.least ? [] : this.cpus;
     if (!Game || here.length + cpus.length < (Game.least || 2) || here.length > max) return; // 2人専用の遊びは、人が3人以上だと始められない
     this.stop(); this.players = here; this.paused = false; if (this.set.duo) this.fill();
-    this.cast = [...here, ...(Game.least ? [] : this.cpus)].slice(0, max); this.load = load; this.seats = this.cast.map((p) => ({ away: false, cpu: !!p.cpu, wit: this.set.wit, deep: p.cpu && this.set.wit === 3 ? this.set.deep : 0 }));
+    this.cast = [...here, ...(Game.least ? [] : this.cpus)].slice(0, max); this.load = load; this.seats = this.cast.map((p) => ({ away: false, cpu: !!p.cpu, wit: this.set.wit, deep: p.cpu && this.set.wit === 3 ? this.set.devil : 0 }));
     this.next = id; this.game = null; this.phase = "teach"; this.sync(); this.deal(() => ({ t: "teach", game: id }));
     this.timer = setTimeout(() => this.launch(), 45000); this.taught();
   }

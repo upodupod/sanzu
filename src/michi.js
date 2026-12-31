@@ -9,8 +9,8 @@ const WISH = ["out", "give", "take"]; // 頼みごと: 出して、ちょうだ�
 export class Michi {
   static id = "michi"; static fps = 10; static seats = 2; static least = 1; static hold = 180; // least: 1人でも始められる
   wait = 0; over = null; ph = "lead"; t = 0; G = null; gen = null; ask = null; line = []; votes = []; say = []; wish = []; gift = null; trove = null; stop = null; now = () => Date.now();
-  constructor({ seats, seed, load }) {
-    this.r = rng(seed); this.q = seats.map(() => []); this.said = seats.map(() => -9); this.ack = seats.map(() => 0); this.T = R.revive(load, seats.length); if (this.T) this.fork(); else { this.T = R.start(seats.length); this.T.map = R.chart(this.r); }
+  constructor({ seats, seed, load, deep = 0 }) {
+    this.r = rng(seed); this.q = seats.map(() => []); this.said = seats.map(() => -9); this.ack = seats.map(() => 0); this.T = R.revive(load, seats.length); if (this.T) this.fork(); else { this.T = R.start(seats.length, deep); this.T.map = R.chart(this.r, deep); }
   }
   get on() { return R.alive(this.T); }
   tell(i, o) { this.q[i].push(o); }
@@ -20,11 +20,11 @@ export class Michi {
   // 席 i から見た並び。自分が先、相棒があと
   pair(i, L) { return [i, this.other(i)].filter((k) => k >= 0).map((k) => L[k] ?? null); }
   side(i, k) { return k === undefined ? undefined : k === i ? 0 : 1; }
-  kit(i) { const T = this.T; return { p: this.pair(i, T.p).map((p) => ({ id: p.id, ch: [...p.ch], lv: { ...p.lv }, g: { ...p.g }, u: p.u, out: !!p.out })), mk: { ...T.mk }, cut: [...T.cut], rel: [...T.rel], mix: [...T.mix], soft: T.soft, life: T.life, max: T.max, step: T.step }; }
+  kit(i) { const T = this.T; return { p: this.pair(i, T.p).map((p) => ({ id: p.id, ch: [...p.ch], lv: { ...p.lv }, g: { ...p.g }, u: p.u, out: !!p.out })), mk: { ...T.mk }, cut: [...T.cut], rel: [...T.rel], mix: [...T.mix], soft: T.soft, deep: T.deep, life: T.life, max: T.max, step: T.step }; }
   act(i) { const a = this.G.act; return a && { ...a, ...(a.i !== undefined && { i: this.side(i, a.i) }) }; }
   // 席 i から見た戦い。k0: 受け取った手の番号
   view(i) {
-    const G = this.G, s = M.sees(G, i), one = (p) => ({ h: [...p.hand], left: p.left, x: p.x, by: { ...p.by }, st: { ...p.st }, g: { ...p.g }, ch: [...p.ch], u: p.u, held: p.held, out: p.out });
+    const G = this.G, s = M.sees(G, i), one = (p) => ({ h: [...p.hand], left: p.left, x: p.x, by: { ...p.by }, st: { ...p.st }, g: { ...p.g }, ch: [...p.ch], u: p.u, held: p.held, out: p.out, ...(p.seal?.length && { seal: [...p.seal] }) });
     return { k0: this.ack[i], f: [...G.field], d: G.deck.length, ka: G.deck.filter((c) => c > 47).sort((a, b) => a - b), w: [...G.web], cap: [...G.cap], keep: [...G.keep], gone: [...G.gone], tmp: { ...G.tmp }, m: G.mult, c: G.carry, k: G.koi, n: G.n, life: G.life, foe: { ...G.foe }, a: this.act(i), wall: G.wall, hush: G.hush, doku: G.doku, bead: G.bead, p: this.pair(i, G.p).map(one), wish: this.pair(i, this.wish), ...(s && { top: G.deck.slice(0, s) }) };
   }
   intro(i) {
@@ -123,10 +123,10 @@ export class Michi {
   onward(o) { this.stop = null; this.votes = []; if (o) this.all((i) => ({ t: "news", ...o, kit: this.kit(i) })); this.fork(); }
   // 戦いの終わり
   won(win) {
-    const G = this.G, T = this.T; T.life = Math.max(0, G.life); G.p.forEach((p, i) => { T.p[i].ch = [...p.ch]; T.p[i].g = p.g; T.p[i].u = p.u; }); if (!win) return this.end(false); T.down++; if (M.BOSS.includes(T.foe.id)) return this.end(true);
-    const n = R.REST + (T.rel.includes("neko") ? 8 : 0); T.life = Math.min(T.max, T.life + n); T.step++; this.G = null; this.all((i) => ({ t: "won", rest: n, kit: this.kit(i) })); this.reward(T.foe.hard ? 2 : 0);
+    const G = this.G, T = this.T; M.unseal(G); T.life = Math.max(0, G.life); G.p.forEach((p, i) => { T.p[i].ch = [...p.ch]; T.p[i].g = p.g; T.p[i].u = p.u; }); if (!win) return this.end(false); T.down++; if (M.BOSS.includes(T.foe.id)) return this.end(true);
+    const n = R.rest(T); T.life = Math.min(T.max, T.life + n); T.step++; this.G = null; this.all((i) => ({ t: "won", rest: n, kit: this.kit(i) })); this.reward(T.foe.hard ? 2 : 0);
   }
-  end(won) { const T = this.T; this.ph = "end"; this.over = { win: won ? 0 : -1, team: T.p.map(() => 1), co: 1, won, who: T.p.map((p) => p.id), foe: T.foe.id, step: T.step, down: T.down, big: T.big, bn: T.bn, rounds: T.rounds, left: T.life, rel: [...T.rel] }; }
+  end(won) { const T = this.T; this.ph = "end"; this.over = { win: won ? 0 : -1, team: T.p.map(() => 1), co: 1, won, who: T.p.map((p) => p.id), foe: T.foe.id, step: T.step, down: T.down, big: T.big, bn: T.bn, rounds: T.rounds, left: T.life, rel: [...T.rel], deep: T.deep }; }
   // 1人抜けた。残った人がそのまま1人で続ける
   leave(i) {
     const T = this.T, p = T.p[i]; if (!p || p.out || this.on.length < 2) return false; p.out = true; const j = this.on[0], v = this.votes[j]; this.say = []; this.wish = []; this.line = this.line.filter((q) => q.i !== i); this.votes[i] = undefined; this.tell(j, { t: "bye", kit: this.kit(j) });

@@ -1,11 +1,12 @@
 // 道連れの道: 地図、寄り道、ごほうび、続きの保存
 import { CHARM, KASU, KIND, MARK, TAN, TOP, classOf, shuffle } from "./oni-core.js";
 import { LIKE, charms, early, marks } from "./oni-trip.js";
-import { BOSS, CHIEF, FOE, HARD, LIFE, NO, PACE, RELIC, SOLO, ULT, kaOf } from "./michi-core.js";
+import { BOSS, CHIEF, DEEPS, FOE, HARD, LIFE, NO, PACE, RELIC, SOLO, ULT, kaOf } from "./michi-core.js";
 import { KA, addKa } from "./michi-gear.js";
 import { EVENT, happen } from "./michi-event.js";
 export { EVENT };
-export const REST = 6, NAP = 0.3; // REST: 戦いのあとに戻る命、NAP: 焚き火で2人とも休んだ時に戻る割合
+const REST = 6, NAP = 0.3; // REST: 戦いのあとに戻る命、NAP: 焚き火で2人とも休んだ時に戻る割合
+export const rest = (T) => (T.deep >= 3 ? REST / 2 : REST) + (T.rel.includes("neko") ? 8 : 0);
 export const LEADERS = Object.keys(LIKE);
 // 地図のマス。m: 印の1字
 export const NODE = {
@@ -13,7 +14,8 @@ export const NODE = {
   fire: { n: "焚き火", m: "火", t: "休んで命を戻すか お守りを鍛える", c: "#ff7a1a" }, shop: { n: "闇市", m: "市", t: "命を払ってお守りか秘宝を買う", c: "#b98aff" }, event: { n: "怪しい気配", m: "？", t: "何が出るかは行ってから", c: "#19e0a8" }, chest: { n: "宝箱", m: "宝", t: "秘宝を1つもらえる", c: "#ffd21f" },
 };
 export const COST = [0, 2, 4, 7], COSTR = [0, 6, 9, 12]; // 闇市の値段。レア度ごと。COSTR: 秘宝
-export const start = (n) => ({ v: 2, step: 0, trail: [], map: null, life: LIFE, max: LIFE, mk: {}, cut: [], rel: [], mix: [48], soft: 0, p: Array.from({ length: n }, () => ({ id: "", ch: [], lv: {}, g: {}, u: 0 })), big: 0, bn: "", rounds: 0, down: 0 });
+// deep: 地獄の何丁目か。0 は入口
+export const start = (n, deep = 0) => ({ v: 2, deep, step: 0, trail: [], map: null, life: LIFE, max: LIFE, mk: {}, cut: [], rel: [], mix: deep >= 2 ? ["akumu", "akumu"].reduce((L, k) => (addKa(L, k), L), [48]) : [48], soft: 0, p: Array.from({ length: n }, () => ({ id: "", ch: [], lv: {}, g: {}, u: 0 })), big: 0, bn: "", rounds: 0, down: 0 });
 export const alive = (T) => T.p.map((p, i) => i).filter((i) => !T.p[i].out), solo = (T) => alive(T).length < 2;
 
 /* ---- 地図 ---- */
@@ -27,25 +29,27 @@ function weave(r) {
   const M = G.map((R) => [...R.keys()].sort((a, b) => a - b).map((x) => ({ x, to: [...R.get(x)] }))); M.push([{ x: 2, to: [] }]); for (let s = 0; s < LAST - 1; s++) for (const q of M[s]) q.to = q.to.map((x) => M[s + 1].findIndex((o) => o.x === x)).sort((a, b) => a - b); for (const q of M[LAST - 1]) q.to = [0]; return M;
 }
 const LOT = [["foe", 46], ["event", 26], ["hard", 15], ["fire", 11], ["shop", 8]], ONCE = ["hard", "fire", "shop"]; // 重み。ONCE: 続けては置かない
-function kinds(M, r) {
+function kinds(M, r, deep) {
   M.forEach((R, s) => { for (const q of R) q.up = s ? M[s - 1].filter((o) => o.to.some((i) => M[s][i] === q)) : []; });
-  M.forEach((R, s) => { for (const q of R) { if (!s) q.k = "foe"; else if (s === LAST) q.k = "boss"; else if (s === LAST - 1) q.k = "fire"; else if (s === MID) q.k = "chest"; else { const mates = new Set(q.up.flatMap((o) => o.to.map((i) => M[s][i].k))), ok = LOT.filter(([k]) => (s > 2 || !["hard", "fire"].includes(k)) && !(k === "fire" && s > LAST - 3) && !(ONCE.includes(k) && q.up.some((o) => o.k === k)) && !(k !== "foe" && mates.has(k))); let v = r() * ok.reduce((a, [, w]) => a + w, 0); q.k = ok.find(([, w]) => (v -= w) < 0)?.[0] || "foe"; } } });
+  M.forEach((R, s) => { for (const q of R) { if (!s) q.k = "foe"; else if (s === LAST) q.k = "boss"; else if (s === LAST - 1) q.k = "fire"; else if (s === MID) q.k = "chest"; else { const mates = new Set(q.up.flatMap((o) => o.to.map((i) => M[s][i].k))), ok = LOT.map(([k, w]) => [k, k === "hard" && deep ? w * 2 : w]).filter(([k]) => (s > 2 || !["hard", "fire"].includes(k)) && !(k === "fire" && s > LAST - 3) && !(ONCE.includes(k) && q.up.some((o) => o.k === k)) && !(k !== "foe" && mates.has(k))); let v = r() * ok.reduce((a, [, w]) => a + w, 0); q.k = ok.find(([, w]) => (v -= w) < 0)?.[0] || "foe"; } } });
   // 下の道でなるべく会っていない敵と出来事を置く
   const far = (q, L, f) => { const seen = new Map(L.map((k) => [k, -1])); q.up.forEach((o) => o.met.forEach((s, k) => seen.has(k) && seen.set(k, Math.max(seen.get(k), s)))); const m = Math.min(...seen.values()); return f(L.filter((k) => seen.get(k) === m)); }, F = Object.keys(FOE).filter((k) => !BOSS.includes(k)), chief = pickOf(BOSS, r), E = Object.keys(EVENT);
   M.forEach((R, s) => { for (const q of R) { q.met = new Map(); for (const o of q.up) o.met.forEach((v, k) => q.met.set(k, Math.max(v, q.met.get(k) ?? -1))); const L = R.filter((o) => o !== q); if (q.k === "foe" || q.k === "hard") q.id = far(q, F, (A) => pickOf(A.filter((k) => !L.some((o) => o.id === k)).concat(A.length < 3 ? A : []), r) || pickOf(A, r)); if (q.k === "boss") q.id = chief; if (q.k === "event") q.ev = far(q, E, (A) => pickOf(A, r)); if (q.id || q.ev) q.met.set(q.id || q.ev, s); } });
 }
 // どの道を通っても、戦いが3回から6回、途中の焚き火か闇市か出来事に出会えるものだけを使う
-function fair(M) {
+function fair(M, deep) {
   const lo = [], hi = []; for (let s = LAST; s >= 0; s--) M[s].forEach((q, i) => { const f = q.id && s < LAST ? 1 : 0, A = q.to.map((j) => [lo[s + 1][j], hi[s + 1][j]]); (lo[s] ||= [])[i] = f + (A.length ? Math.min(...A.map((a) => a[0])) : 0); (hi[s] ||= [])[i] = f + (A.length ? Math.max(...A.map((a) => a[1])) : 0); }); const n = (k) => M.slice(1, LAST - 1).flat().filter((q) => q.k === k).length;
-  return Math.min(...lo[0]) >= 3 && Math.max(...hi[0]) <= 6 && n("fire") >= 2 && n("hard") >= 2 && n("shop") >= 1 && n("event") >= 3 && M[0].length > 1 && M.slice(1, LAST).every((R) => R.length > 1);
+  return Math.min(...lo[0]) >= 3 && Math.max(...hi[0]) <= 6 && n("fire") >= 2 && n("hard") >= (deep ? 4 : 2) && n("shop") >= 1 && n("event") >= 3 && M[0].length > 1 && M.slice(1, LAST).every((R) => R.length > 1);
 }
-export function chart(r) { let M; for (let t = 0; t < 400; t++) { M = weave(r); kinds(M, r); if (fair(M)) break; } return M.map((R) => R.map(({ x, k, id, ev, to }) => ({ x, k, ...(id && { id }), ...(ev && { ev }), to }))); }
+export function chart(r, deep = 0) { let M; for (let t = 0; t < 400; t++) { M = weave(r); kinds(M, r, deep); if (fair(M, deep)) break; } return M.map((R) => R.map(({ x, k, id, ev, to }) => ({ x, k, ...(id && { id }), ...(ev && { ev }), to }))); }
 // いま進めるマスの番号
 export const ways = (T) => { const L = T.map[T.step].map((_, i) => i); return !T.step || T.rel.includes("tegata") ? L : T.map[T.step - 1][T.trail.at(-1)].to; };
+// 4丁目からの強敵が借りる技の持ち主。同じマスならいつも同じ
+const twin = (id, s) => { const L = Object.keys(FOE).filter((k) => !BOSS.includes(k) && FOE[k].x !== FOE[id].x); return L[(Object.keys(FOE).indexOf(id) * 3 + s) % L.length]; };
 // マスにいる敵の強さ。段が上がるほど強い。1人になっていれば軽くなる
-export const beast = (T, s, q) => { const P = s === LAST ? CHIEF : { hp: PACE.hp * PACE.up ** s, at: PACE.at + PACE.more * s }, a = solo(T) ? SOLO : { hp: 1, at: 1 }, h = q.k === "hard" ? HARD : { hp: 1, at: 1 }; return { id: q.id, hard: q.k === "hard", k: stage(s), life: Math.round((P.hp * FOE[q.id].hp * a.hp * h.hp * (1 - (T.soft || 0))) / 5) * 5, at: P.at * a.at * h.at }; };
+export const beast = (T, s, q) => { const P = s === LAST ? CHIEF : { hp: PACE.hp * PACE.up ** s, at: PACE.at + PACE.more * s }, a = solo(T) ? SOLO : { hp: 1, at: 1 }, h = q.k === "hard" ? HARD : { hp: 1, at: 1 }; return { id: q.id, hard: q.k === "hard", ...(q.k === "hard" && T.deep >= 4 && { also: twin(q.id, s) }), k: stage(s), life: Math.round((P.hp * FOE[q.id].hp * a.hp * h.hp * (1 - (T.soft || 0))) / 5) * 5, at: P.at * a.at * h.at * (1 - (a.ease || 0) * T.deep) }; };
 // 焚き火で1人が休んだ時に戻る命
-export const nap = (T) => Math.round((T.max * NAP) / (solo(T) ? 1 : 2));
+export const nap = (T) => Math.round((T.max * (T.deep >= 5 ? NAP / 1.5 : NAP)) / (solo(T) ? 1 : 2));
 
 /* ---- ごほうび ---- */
 const bagOf = (T, i, s) => { const p = T.p[i]; return { me: p.id, ch: p.ch, lv: p.lv, g: p.g, mk: T.mk, s: Math.min(5, s), co: 1 }; };
@@ -75,14 +79,14 @@ export function hold(T, k) { if (!RELIC[k] || T.rel.includes(k)) return; T.rel.p
 
 /* ---- 続きの保存 ---- */
 // スマホの中に短い文字で残す。読む時は中身を確かめて、おかしな所は捨てる
-export const pack = (T) => ({ v: 2, s: T.step, a: [...T.trail], m: T.map, l: T.life, x: T.max, r: [...T.rel], w: T.mix.map(kaOf).join(" "), d: T.soft, mk: Object.entries(T.mk).map(([c, k]) => c + k).join(" "), cut: [...T.cut], p: alive(T).map((i) => { const p = T.p[i]; return { id: p.id, ch: p.ch.map((c) => c + (p.lv[c] || 1)).join(" "), g: Object.fromEntries(Object.entries(p.g).filter(([, v]) => v)), u: p.u }; }), b: [T.big, T.bn, T.rounds, T.down] });
+export const pack = (T) => ({ v: 2, e: T.deep, s: T.step, a: [...T.trail], m: T.map, l: T.life, x: T.max, r: [...T.rel], w: T.mix.map(kaOf).join(" "), d: T.soft, mk: Object.entries(T.mk).map(([c, k]) => c + k).join(" "), cut: [...T.cut], p: alive(T).map((i) => { const p = T.p[i]; return { id: p.id, ch: p.ch.map((c) => c + (p.lv[c] || 1)).join(" "), g: Object.fromEntries(Object.entries(p.g).filter(([, v]) => v)), u: p.u }; }), b: [T.big, T.bn, T.rounds, T.down] });
 const int = (v, a, b, d = a) => (Number.isInteger(v) ? Math.max(a, Math.min(b, v)) : d), list = (s) => (typeof s === "string" ? s.split(" ") : []);
 // 地図の形を確かめる。1つでもおかしければ使わない
 function sound(M) {
   if (!Array.isArray(M) || M.length !== LAST + 1) return null; const out = []; for (let s = 0; s <= LAST; s++) { const R = M[s], n = Array.isArray(M[s + 1]) ? M[s + 1].length : 0; if (!Array.isArray(R) || !R.length || R.length > WIDE) return null; const L = []; for (const q of R) { if (!q || (s === LAST ? q.k !== "boss" : !["foe", "hard", "fire", "shop", "event", "chest"].includes(q.k))) return null; const foe = ["foe", "hard", "boss"].includes(q.k); if (foe && (!Object.hasOwn(FOE, q.id) || (s === LAST) !== BOSS.includes(q.id))) return null; if (q.k === "event" && !Object.hasOwn(EVENT, q.ev)) return null; const to = Array.isArray(q.to) ? [...new Set(q.to)].filter((k) => Number.isInteger(k) && k >= 0 && k < n) : []; if (s < LAST && !to.length) return null; L.push({ x: int(q.x, 0, WIDE - 1), k: q.k, ...(foe && { id: q.id }), ...(q.k === "event" && { ev: q.ev }), to }); } out.push(L); } return out;
 }
 export function revive(o, n) {
-  if (!o || o.v !== 2 || !Array.isArray(o.p) || o.p.length !== n || !o.p.every((p) => p && LEADERS.includes(p.id))) return null; const T = start(n); T.map = sound(o.m); T.step = int(o.s, 0, LAST); if (!T.map || !Array.isArray(o.a) || o.a.length !== T.step || !o.a.every((k, s) => Number.isInteger(k) && T.map[s][k])) return null; T.trail = [...o.a]; T.rel = [...new Set(Array.isArray(o.r) ? o.r : [])].filter((k) => typeof k === "string" && Object.hasOwn(RELIC, k)); T.max = int(o.x, 20, LIFE + 45); T.life = int(o.l, 1, T.max); if (typeof o.w === "string") { T.mix = []; for (const k of list(o.w)) if (Object.hasOwn(KA, k)) addKa(T.mix, k); } T.soft = o.d === 0.3 ? 0.3 : 0;
+  if (!o || o.v !== 2 || !Array.isArray(o.p) || o.p.length !== n || !o.p.every((p) => p && LEADERS.includes(p.id))) return null; const T = start(n, int(o.e, 0, DEEPS, 0)); T.map = sound(o.m); T.step = int(o.s, 0, LAST); if (!T.map || !Array.isArray(o.a) || o.a.length !== T.step || !o.a.every((k, s) => Number.isInteger(k) && T.map[s][k])) return null; T.trail = [...o.a]; T.rel = [...new Set(Array.isArray(o.r) ? o.r : [])].filter((k) => typeof k === "string" && Object.hasOwn(RELIC, k)); T.max = int(o.x, 20, LIFE + 45); T.life = int(o.l, 1, T.max); if (typeof o.w === "string") { T.mix = []; for (const k of list(o.w)) if (Object.hasOwn(KA, k)) addKa(T.mix, k); } T.soft = o.d === 0.3 ? 0.3 : 0;
   for (const s of list(o.mk)) { const m = /^(\d{1,2})([a-z]+)$/.exec(s); if (m && +m[1] < 48 && Object.hasOwn(MARK, m[2])) T.mk[+m[1]] = m[2]; } T.cut = [...new Set(Array.isArray(o.cut) ? o.cut : [])].filter((c) => KIND[c] === KASU).slice(0, 12);
   o.p.forEach((q, i) => { const p = T.p[i]; p.id = q.id; p.u = int(q.u, 0, 30); for (const s of list(q.ch).slice(0, 60)) { const m = /^([a-z]+)([123])$/.exec(s); if (m && Object.hasOwn(CHARM, m[1]) && !NO.includes(m[1]) && !p.ch.includes(m[1])) { p.ch.push(m[1]); p.lv[m[1]] = +m[2]; } } for (const k of ["kuse", "urami", "nenrin", "brew"]) if (q.g?.[k]) p.g[k] = int(q.g[k], 0, 99); if (Array.isArray(q.g?.kenbun)) p.g.kenbun = q.g.kenbun.filter((k) => typeof k === "string" && k.length < 9).slice(0, 12); });
   const b = Array.isArray(o.b) ? o.b : []; T.big = int(b[0], 0, 99999); T.bn = String(b[1] || "").slice(0, 24); T.rounds = int(b[2], 0, 9999); T.down = int(b[3], 0, 9); return T;
