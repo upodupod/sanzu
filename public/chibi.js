@@ -1,6 +1,7 @@
 // 戦場を走り回る、小さなリーダー。頭は大きな絵の切り抜き、体は chibi/ の部品を組んで動かす
 import { Rig } from "./chibi/rig.js";
 import { KIT } from "./chibi2.js";
+import { mugging } from "./leaders.js";
 import { kin } from "./skin.js";
 export const LEAD = { gun: "kitsune", kama: "mukuro", bomb: "oni", rei: "kumo", ten: "tengu", ...Object.fromEntries(Object.keys(KIT).slice(5).map((k) => [k, k])) };
 const K = 0.0124, INK = "#0b0507", TAU = 6.2832, P = (d) => new Path2D(d);
@@ -12,17 +13,19 @@ export const wisp = (g, x, y, r, col, time, a = -Math.PI / 2) => { const c = fla
 // q: x,y(当たりの中心) f(向き) run dash swing flash ghost slow col bare(1: 足もとの輪も武器もなし、2: 輪だけなし) far(首だけ離れている)
 // an は前のコマの動きを覚えておく箱。an.kick を1にすると、撃った動き
 const rig = new Rig(), lim = (v) => Math.max(-1, Math.min(1, v));
+// 戦いの始まりに引っかからないよう、リーダーの部品を少しずつ先に作る。鵺は3つの姿、ほかは前向きと後ろ向き
+export function* warm(wear, col) { yield* mugging(wear, "transparent", 1); for (const fm of kin(wear) === "nue" ? [0, 1, 2] : [0]) for (const f of fm ? [0.4] : [0.4, -1.5]) yield* rig.warm(() => chibi(null, wear, { x: 0, y: 0, f, run: 1, col, fm }, {}, 0, 0)); }
 export function chibi(g, wear, q, an, time, dt) {
   const id = kin(wear), kit = KIT[id], fm = id === "nue" ? (q.fm ?? q.z?.m) || 0 : 0, dx = Math.cos(q.f), dy = Math.sin(q.f), mx = q.x - (an.x ?? q.x), my = q.y - (an.y ?? q.y), e = dt || 0, f = 1 - Math.exp(-(dt || 0.016) * 12), jump = Math.hypot(mx, my) > 1.5;
   an.x = q.x; an.y = q.y; an.vx = (an.vx || 0) + ((jump || !dt ? 0 : mx / dt) - (an.vx || 0)) * f; an.vy = (an.vy || 0) + ((jump || !dt ? 0 : my / dt) - (an.vy || 0)) * f; an.s = an.s || 1; if (Math.abs(dx) > 0.25) an.s = dx < 0 ? -1 : 1; an.kick = Math.max(0, (an.kick || 0) - e * 7); an.w = (an.w || 0) + e * (q.run ? 15 : 3.4); if (an.kick > 0.9 && !an.hot) an.alt = !an.alt; an.hot = an.kick > 0.9;
   const S = an.s, vx = lim(an.vx / 5), vy = lim(an.vy / 5), wx = -vx * S, up = (an.up = (an.up || 0) + ((q.dash && id === "tengu" ? 1 : 0) - (an.up || 0)) * f * 1.6) * 60;
   // 布や尾。体より少し遅れて、行きすぎて戻る
   an.nx ??= wx; an.nv = (an.nv || 0) + ((wx - an.nx) * 190 - (an.nv || 0) * 13) * Math.min(e, 0.034); an.nx = lim(an.nx + an.nv * Math.min(e, 0.034)); an.go = (an.go ?? (q.run ? 1 : 0)) + ((q.run ? 1 : 0) - (an.go ?? 0)) * f;
-  foot(g, q, dx, dy); const step = Math.sin(an.w), beat = Math.abs(step), go = an.go, k = an.kick, dash = q.dash ? 1 : 0;
+  if (g) foot(g, q, dx, dy); const step = Math.sin(an.w), beat = Math.abs(step), go = an.go, k = an.kick, dash = q.dash ? 1 : 0;
   // 走りは、踏むたびに縮んで、伸びて跳ねる
   const hop = go * beat ** 0.8 * 11 * (kit.hop ?? 1), sy = 1 + (go ? (beat - 0.42) * 0.17 * go : step * 0.018) - (q.flash > 0 ? 0.05 : 0), lean = vx * S * 0.2 + dash * vx * S * 0.16 + (q.swing > 0 ? 0.16 : 0) - k * 0.12 - (q.flash > 0 ? 0.14 : 0);
   const C = { q, an, time, dt: e, wx: an.nx, vx, vy, go, k, dash, up, hop, lean, step, S, fm, bare: q.bare === 1, back: dy < -0.35, a: Math.atan2(dy, dx * S) - lean, w: an.w, col: q.col, fire: wisp };
-  rig.start(wear, kit, q.col, q.flash > 0 ? "白" : q.slow ? "氷" : ""); rig.at(0, -hop - up, lean, () => kit.draw(rig, C), 2 - sy, sy);
+  rig.start(wear, kit, q.col, q.flash > 0 ? "白" : q.slow ? "氷" : ""); rig.at(0, -hop - up, lean, () => kit.draw(rig, C), 2 - sy, sy); if (!g) return; // 部品だけ作る時
   g.save(); g.translate(q.x, q.y + 0.42); g.scale(K * S, K); const gx = -dx * S / K, gy = -dy / K; if (q.dash) { g.save(); rig.trail(g, fm, [0.95, 0.62, 0.3].map((n) => [gx * n * 1.6, gy * n * 1.6 + up * n * 0.5, 0.6 - n * 0.5])); g.restore(); }
   if (q.ghost) rig.veil(g, 0.55 + Math.sin(time * 22) * 0.25); else { rig.paint(g, 1); rig.paint(g, 0); } g.restore();
 }

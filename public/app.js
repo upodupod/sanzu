@@ -15,12 +15,14 @@ import { hit, onfeat, total } from "./feat.js";
 import { face as fuda } from "./oni-cards.js";
 import { BACK } from "./oni-back.js";
 import * as fiend from "./tama-fiend.js";
+import * as tday from "./tama-day.js";
+import { round3, today } from "./day3.js";
 
 const $ = (id) => document.getElementById(id);
 const alone = (on) => { if (solo && !on) { solo = 0; mods.oni.stop(); } else solo = on; };
 const store = (s, k, v) => { try { return v === undefined ? s.getItem(k) : s.setItem(k, v); } catch { return null; } };
 const GAMES = [
-  { id: "tama", el: "play", name: "魂撃ち", desc: "動き回って撃ち合う。1戦ごとに強くなる。" },
+  { id: "tama", el: "play", name: "魂撃ち", desc: "動き回って撃ち合う。1戦ごとに強くなる。", solo: "今日の魂撃ち" },
   { id: "oni", el: "oni", name: "鬼札", desc: "花札で命を削り合う。1局ごとにお守りで育つ。", max: 2, solo: "1人で6人抜き" },
   { id: "michi", el: "oni", name: "道連れ", desc: "2人で組んで花札で妖怪をたおす旅。1人でも行ける。", max: 2, co: 1, note: "協力 試作" },
 ];
@@ -143,7 +145,7 @@ function seg(key, L, now, to = key, more = () => ({})) { $(key).replaceChildren(
 for (const [k, d] of [["less", -1], ["more", 1]]) $(k).onclick = () => { snd.wake(); snd.tick(); send({ t: "set", d, game: pick }); };
 $("start").onclick = () => { snd.wake(); snd.sfx("lock"); if (lone()) send({ t: "cpu", on: true, n: room.players.length }); send({ t: "start", game: pick }); };
 // 1人用。友達が部屋に来たら画面の上で知らせる
-$("solo").onclick = () => { snd.wake(); snd.sfx("lock"); if (pick === "michi") return void send({ t: "start", game: pick, load: mods.michi.saved(room.players.filter((p) => !p.cpu).length, room.day)?.load(room.you) }); snd.pack("oni"); alone(1); show("oni"); mods.oni.solo(() => { alone(0); render(); }); };
+$("solo").onclick = () => { snd.wake(); snd.sfx("lock"); if (pick === "tama") return void send({ t: "start", game: pick, day: today() }); if (pick === "michi") return void send({ t: "start", game: pick, load: mods.michi.saved(room.players.filter((p) => !p.cpu).length, room.day)?.load(room.you) }); snd.pack("oni"); alone(1); show("oni"); mods.oni.solo(() => { alone(0); render(); }); };
 $("books").querySelector("small").textContent = `全${mods.oni.kinds}種`; $("feat").onclick = () => { snd.wake(); mods.oni.book("feats"); }; for (const b of $("books").children) b.onclick = () => { snd.wake(); mods.oni.book(b.dataset.k); };
 // 途中退出。どの画面でも左上の「退出」から。続きがどうなるかを1行で見せて、押し間違いは「続ける」で戻る
 $("exit").onclick = () => {
@@ -182,13 +184,16 @@ function result(m) {
   $("won").textContent = m.team ? `${mine ? "勝利" : "敗北"} ${m.sum[you]}対${m.sum[m.team.findIndex((t) => t !== m.team[you])]}` : mine ? "勝利" : `${names[m.win]}の勝ち`; setTimeout(() => snd.sfx(mine ? "v_win" : "v_lose"), 500);
   const st = m.stats || [], top = st.map(([, L]) => Math.max(...L)); $("places").replaceChildren(...m.rank.map(({ i, v, sub, title }) => { const li = document.createElement("li"); li.style.setProperty("--c", hue(i)); if (i === you) li.className = "me"; { const id = who(i); li.classList.add("led"); const f = faceNode(id, 58, 54, 0.62); f.className = "face"; li.append(f); } for (const [t, s] of [["span", names[i]], ["b", v], ["small", ""]]) li.append(Object.assign(document.createElement(t), { textContent: s })); if (title) li.children[1].replaceChildren(Object.assign(document.createElement("s"), { textContent: names[i] }), Object.assign(document.createElement("em"), { textContent: title })); [sub, names.length < 3 && room.cast[i]?.wins ? `通算${room.cast[i].wins}勝` : "", ...(names.length > 2 ? st.map(([k, L], n) => [`${k.replace("与えた", "").replace("最大の", "")}${L[i]}`, L[i] && L[i] === top[n]]) : [])].filter(Boolean).forEach((s, n) => { const [w, best] = [s].flat(); li.lastChild.append(n ? "　" : "", Object.assign(document.createElement("i"), { textContent: w, className: best ? "best" : "" })); }); return li; }));
   const old = again(m.tag); deed(mod.who ? (old ? [rec(who(you)), rec(who(you))] : log(who(you), mine)) : null); gain(mine ? won(m.tag) : (mark(m.tag), 0));
+  todays(now === "tama" && m.day, m, mine, old);
   if (!old) hit(total(tally()), mine && now === "tama" && m.team && "tag");
   // CPUの「鬼」に勝った。相手が全員CPUの時だけ数える
-  if (!old && mine && now === "tama" && room.wit === 3 && room.cast.every((p, i) => p.cpu || i === you || (m.team && m.team[i] === m.team[you]))) { const n = room.devil; hit("o1", n > 3 && "o4", n >= fiend.TOP && "o8"); if (fiend.beat(n) && n < fiend.TOP) { send({ t: "set", devil: n + 1 }); setTimeout(() => news(`鬼${n + 1}が開いた`, fiend.tell(n + 1).at(-1)), 1600); } }
+  if (!old && mine && now === "tama" && !m.day && room.wit === 3 && room.cast.every((p, i) => p.cpu || i === you || (m.team && m.team[i] === m.team[you]))) { const n = room.devil; hit("o1", n > 3 && "o4", n >= fiend.TOP && "o8"); if (fiend.beat(n) && n < fiend.TOP) { send({ t: "set", devil: n + 1 }); setTimeout(() => news(`鬼${n + 1}が開いた`, fiend.tell(n + 1).at(-1)), 1600); } }
   // 2人の戦績は、左右の棒でくらべる。左が自分
   $("vs").hidden = names.length !== 2 || !st.length; if (!$("vs").hidden) $("vs").replaceChildren(Object.assign(document.createElement("h4"), { innerHTML: "<span>自分</span><span>相手</span>" }), ...st.map(([k, L]) => { const o = [you, 1 - you], max = Math.max(1, ...L), row = document.createElement("div"); row.append(...o.map((i, n) => { const q = document.createElement("div"); q.className = L[i] >= L[1 - i] && L[i] ? "best" : ""; q.style.setProperty("--c", SOUL[i]); q.style.setProperty("--w", L[i] / max); q.append(Object.assign(document.createElement("b"), { textContent: L[i] }), document.createElement("u")); return q; })); row.insertBefore(Object.assign(document.createElement("p"), { textContent: k }), row.lastChild); return row; }));
 }
-$("again").onclick = () => { snd.wake(); snd.sfx("lock"); send({ t: "start", game: now }); if (room.players.filter((p) => p.on).length < 2) send({ t: "lobby" }); };
+// 今日の魂撃ちの結果。その日の最高なら印
+function todays(day, m, won, old) { const d = $("daily"); d.hidden = !day; if (!day) return; const el = (t, s) => Object.assign(document.createElement(t), { textContent: s }), sc = m.pt || 0, top = !old && tday.note({ d: day, won, n: m.n, sc }), r = tday.record(day); if (!old && won) hit("th", ...round3(day)); d.replaceChildren(el("b", "今日の魂撃ち"), el("span", tday.best(won ? { won, n: m.n } : { sc })), ...(top ? [el("em", "今日の最高")] : r.won || r.sc > 0 ? [el("small", `最高 ${tday.best(r)}`)] : [])); }
+$("again").onclick = () => { snd.wake(); snd.sfx("lock"); if (end?.day && now === "tama") return void send(room.players.length < 2 || room.players.filter((p) => !p.cpu && p.on).length < 2 ? { t: "start", game: now, day: today() } : { t: "lobby" }); send({ t: "start", game: now }); if (room.players.filter((p) => p.on).length < 2) send({ t: "lobby" }); };
 $("back").onclick = () => send({ t: "lobby" });
 $("save").onclick = () => { const q = GAMES.find((x) => x.id === end.game); card(q).toBlob((f) => share(f, `${q.name}.png`), "image/png"); };
 // 結果を1枚の絵にする
@@ -225,6 +230,6 @@ document.addEventListener("touchmove", (e) => { if (e.touches.length > 1 ? !big(
 eye?.addEventListener("resize", () => document.documentElement.classList.toggle("big", big()));
 $("play").addEventListener("contextmenu", (e) => e.preventDefault()); // 長押しで端末のメニューを出さない
 document.addEventListener("visibilitychange", () => { if (!document.hidden) knock(2500); if (!document.hidden && inGame()) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); });
-if (/^(localhost|127\.)/.test(location.hostname)) { window.__mods = mods; window.__room = () => { room = { ...room, seat: 0, cast: [{ name: "あかり" }, { name: "亡者・壱" }, { name: "さくらこ" }, { name: "ゆうと" }] }; screen = "play"; }; }
+if (/^(localhost|127\.)/.test(location.hostname)) { window.__mods = mods; window.__on = on; window.__room = () => { room = { ...room, seat: 0, cast: [{ name: "あかり" }, { name: "亡者・壱" }, { name: "さくらこ" }, { name: "ゆうと" }] }; screen = "play"; }; }
 mode(); show("home"); prime(GAMES.map(sign)); if ($("enter").dataset.wait) $("enter").requestSubmit(); // 読みこみが終わる前に押した人
 if (joining && store(sessionStorage, "sanzu-in") === link) connect(link); // 途中で読みこみ直した人は、そのまま元の部屋へ

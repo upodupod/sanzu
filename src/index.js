@@ -7,6 +7,7 @@ import { STAGES } from "../public/tama-core.js";
 import { GROUND } from "../public/oni-core.js";
 import { DEEPS } from "../public/michi-gear.js";
 import { near } from "../public/michi-day.js";
+import { WIT } from "../public/tama-day.js";
 
 const MAX = 4, GAMES = { tama: Tama, oni: Oni, michi: Michi }, GOALS = { tama: [7, 9, 11, 20] }, TAG = 15, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)], FLOORS = ["rand", ...Object.keys(GROUND)];
 // GOALS: 何点先取か。無いゲームは点数を使わない。[2人, 3人, 4人, 上限]。TAG: 魂撃ちの2対2
@@ -66,7 +67,7 @@ export class Room extends DurableObject {
     if (m.t === "hello") return this.hello(ws, m);
     const i = this.players.findIndex((q) => q.ws === ws);
     if (i < 0) return;
-    if (m.t === "start" && (this.phase === "lobby" || this.phase === "over")) return this.begin(m.game, m.load);
+    if (m.t === "start" && (this.phase === "lobby" || this.phase === "over")) return m.game === "tama" && near(m.day) ? this.today(m.day) : this.begin(m.game, m.load);
     if (m.t === "exit") return this.exit(this.players[i]);
     if (m.t === "lobby" && (this.phase === "over" || (this.cast.includes(this.players[i]) && this.cast.some((q) => !q.cpu && !q.ws)))) return this.lobby();
     if (m.t === "alone" && this.paused && this.coop) return this.part(); // 切れた相棒を待たずに1人で続ける
@@ -127,14 +128,20 @@ export class Room extends DurableObject {
     if (!Game || here.length + cpus.length < (Game.least || 2) || here.length > max) return; // 2人専用の遊びは、人が3人以上だと始められない
     this.stop(); this.players = here; this.paused = false; if (this.set.duo) this.fill();
     this.cast = [...here, ...(Game.least ? [] : this.cpus)].slice(0, max); this.load = load; this.seats = this.cast.map((p) => ({ away: false, cpu: !!p.cpu, wit: this.set.wit, deep: p.cpu && this.set.wit === 3 ? this.set.devil : 0 }));
-    this.next = id; this.game = null; this.phase = "teach"; this.sync(); this.deal(() => ({ t: "teach", game: id }));
+    this.next = id; this.game = null; this.daily = 0; this.phase = "teach"; this.sync(); this.deal(() => ({ t: "teach", game: id }));
     this.timer = setTimeout(() => this.launch(), 45000); this.taught();
+  }
+  // 今日の魂撃ち。1人だけの部屋で、その日の3人と戦う。部屋に入れたCPUと決まりはそのまま残す
+  today(day) {
+    const here = this.players.filter((q) => q.ws); if (here.length !== 1) return; this.stop(); this.players = here; this.paused = false;
+    this.cast = [...here, ...CPU.map((name) => ({ cpu: true, name, wins: 0 }))]; this.seats = this.cast.map((p, i) => ({ away: false, cpu: !!p.cpu, wit: WIT[i], deep: 0 })); this.load = undefined;
+    this.next = "tama"; this.game = null; this.daily = day; this.phase = "teach"; this.sync(); this.deal(() => ({ t: "teach", game: "tama" })); this.timer = setTimeout(() => this.launch(), 45000); this.taught();
   }
   // 初めてのゲームは、全員が遊び方を見終わってから始まる
   taught() { if (this.phase === "teach" && this.cast.some((q) => q.ws) && this.cast.every((p) => p.cpu || !p.ws || p.seen?.[this.next])) this.launch(); }
   launch() {
     clearTimeout(this.timer); const id = this.next, Game = GAMES[id], { goals, ...set } = this.rules();
-    this.tag = seed().toString(36); this.game = Object.assign(new Game({ seats: this.seats, seed: seed(), goal: goals[id], was: this.was, load: this.load, ...set }), brains[id]); this.was = this.game.ground || this.was;
+    this.tag = seed().toString(36); this.game = Object.assign(new Game({ seats: this.seats, seed: seed(), goal: goals[id], was: this.was, load: this.load, ...set, ...(id === "tama" && { day: this.daily || 0 }) }), brains[id]); this.was = this.game.ground || this.was;
     this.phase = "ready"; this.sync(); this.deal((i) => this.intro(i, this.game.wait));
     this.timer = setTimeout(() => { this.phase = "play"; this.sync(); this.run(Game.fps); }, this.game.wait * 1000);
   }

@@ -14,6 +14,7 @@ import { tell } from "./oni-story.js";
 import * as V from "./oni-sheets.js";
 import { burn, crush, glow, impact, koiban, land, petals, tone, volley, yakuban } from "./oni-fx.js";
 import * as F_ from "./feat.js";
+import { round3 } from "./day3.js";
 import { heat, music, ready, sfx } from "./sound.js";
 
 const store = (v) => { try { return v === undefined ? JSON.parse(localStorage.getItem("sanzu-oni")) : localStorage.setItem("sanzu-oni", JSON.stringify(v)); } catch { return null; } };
@@ -223,7 +224,7 @@ async function trip(o) {
     if (!rookie || T.s) { T.gate ||= T_.gates(T, R(3)); save(); } hush(); let F; if (rookie && !T.s) { F = T_.foe(T.me === "tanu" ? "kapa" : "tanu", 0, T.lvl, Math.random); F.ch = ["chiri"]; F.lv = {}; await race(V.gate(T, [F])); } else F = await race(V.gate(T, T.gate)); T.gate = null; T.met.push(F.id); near = HOME[F.id]; const spoil = [...F.ch], won = await fight(T, F); if (!day) P.best = Math.max(P.best, T.s + (won ? 1 : 0)); if (!won) { P[slot] = null; keep(); break; } if (T.s === 5) { T.s = 6; break; }
     T.life = Math.min(T.max, T.life + H); T.loot = spoil; T.luck = Math.floor(Math.random() * 1e9); save(); T.s--;
   }
-  const won = T.s === 6, got = T.s; P[slot] = null; if (day) { score(day, got, info.deals); if (won) F_.hit("hi"); T.brag = D_.brag(T, got, info.deals, location.origin); } if (won) { if (!day) { P.won = { ...P.won, [T.lvl]: (P.won[T.lvl] || 0) + 1 }; P.crown = { ...P.crown, [T.me]: Math.max(P.crown?.[T.me] || 0, Object.keys(T_.LEVEL).indexOf(T.lvl) + 1) }; const H = (P.hell ||= { top: 0, seal: {} }), D = T.deep || 0, next = Math.min(T_.DEPTH, D + 1); if (D) H.seal[T.me] = Math.max(H.seal[T.me] || 0, D); if (T.lvl !== "yasashii" && next > H.top) { H.top = T.open = next; } F_.hit(F_.trip(Object.keys(T_.LEVEL).indexOf(T.lvl), P.crown, D)); } T.s = 5; music("win"); sfx("fanfare"); } else hush(); keep(); return race(V.ending(T, won, info));
+  const won = T.s === 6, got = T.s; P[slot] = null; if (day) { score(day, got, info.deals); if (won) { F_.hit("hi"); setTimeout(() => F_.hit(round3(day)), 900); } T.brag = D_.brag(T, got, info.deals, location.origin); } if (won) { if (!day) { P.won = { ...P.won, [T.lvl]: (P.won[T.lvl] || 0) + 1 }; P.crown = { ...P.crown, [T.me]: Math.max(P.crown?.[T.me] || 0, Object.keys(T_.LEVEL).indexOf(T.lvl) + 1) }; const H = (P.hell ||= { top: 0, seal: {} }), D = T.deep || 0, next = Math.min(T_.DEPTH, D + 1); if (D) H.seal[T.me] = Math.max(H.seal[T.me] || 0, D); if (T.lvl !== "yasashii" && next > H.top) { H.top = T.open = next; } F_.hit(F_.trip(Object.keys(T_.LEVEL).indexOf(T.lvl), P.crown, D)); } T.s = 5; music("win"); sfx("fanfare"); } else hush(); keep(); return race(V.ending(T, won, info));
 }
 
 // 押せるところ

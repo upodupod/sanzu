@@ -149,8 +149,8 @@ test("道連れ: 会った妖怪とたおした数の記録、実績の条件、
 test("道連れ: 長い戦いは敵が焦れて、攻撃が番ごとに増える", () => {
   for (const [id, n] of [["susu", 12], ["umi", 20]]) { const T = R.start(2, 0); T.p.forEach((p, i) => (p.id = ["kitsune", "kapa"][i])); T.step = 3; const G = M.battle(T, R.beast(T, 3, { id, k: "foe" }), rng(3)); run(M.open(G)); G.round = n - 1; assert.ok(!kinds(run(M.plan(G))).includes("late")); assert.equal(M.late(G), 0); assert.ok(!M.states(G).some((s) => s.x === "late")); assert.ok(kinds(run(M.plan(G))).includes("late")); assert.equal(M.states(G).find((s) => s.x === "late").v, "+10%"); assert.ok(!kinds(run(M.plan(G))).includes("late")); assert.equal(M.late(G), 2); }
 });
-test("道連れ: 奥義に要る札はリーダーごと。1人の旅は多め", () => {
-  for (const id of R.LEADERS) for (const n of [1, 2]) { const T = R.start(n); T.p.forEach((p) => (p.id = id)); const G = M.battle(T, R.beast(T, 0, { id: "susu", k: "foe" }), rng(3)), U = M.ULT[id]; assert.equal(M.need(G, 0), n < 2 ? U.s : U.c); assert.ok(U.s > U.c && U.c > 8, id); }
+test("道連れ: 奥義に要る札はリーダーと人数ごと", () => {
+  for (const id of R.LEADERS) for (const n of [1, 2]) { const T = R.start(n); T.p.forEach((p) => (p.id = id)); const G = M.battle(T, R.beast(T, 0, { id: "susu", k: "foe" }), rng(3)), U = M.ULT[id]; assert.equal(M.need(G, 0), n < 2 ? U.s : U.c); assert.ok(Math.min(U.s, U.c) >= 7 && Math.max(U.s, U.c) <= 36, id); }
 });
 /* ---- 今日の道連れ ---- */
 const Y = await import("../public/michi-day.js"), { KIND } = await import("../public/oni-core.js"), { DAY } = await import("../public/michi-gear.js"), dayOf = (k) => { for (let d = 1; d < 32; d++) if (Y.law(20270100 + d) === DAY[k]) return 20270100 + d; };
@@ -183,4 +183,21 @@ test("今日の道連れ: その日の最高記録と送る言葉", () => {
     const r = Y.record(20270103); assert.deepEqual([r.solo.rounds, r.duo.step, r.all], [41, 2, 1]); assert.equal(Y.record(20270104).solo, undefined); assert.equal(Y.record(20270104).all, 1); assert.ok(Y.note(q({ day: 20270104, step: 1 }))); assert.ok(!Y.note(q({ won: true, step: 10 }))); assert.equal(Y.record(20270104).solo.step, 1); m.set("sanzu-michi-day", "{こわれた"); assert.equal(Y.record(20270103).all, 0);
     const s = Y.brag(q(), R.LAST, "https://example.com"); assert.match(s, /^道連れ 今日の旅 1\/3\n/); assert.ok(s.includes("●●●●○○○○○○○ 1人 5段目まで")); assert.ok(Y.brag(q({ won: true, who: [1, 2] }), R.LAST, "u").includes("●●●●●●●●●●● 2人 踏破 20番"));
   } finally { globalThis.localStorage = was; }
+});
+test("道連れ: 妖怪20体目までの技。読心、壁塗り、巻きとり、月化かし", () => {
+  const one = (G, x) => { assert.equal(G.act.x, x); return run(M.strike(G)); }, get = (G, c) => { const p = G.p[0], f = c + (c & 1 ? -1 : 1); for (const L of [G.field, G.deck, ...G.p.map((q) => q.hand)]) for (const q of [c, f]) if (L.includes(q)) L.splice(L.indexOf(q), 1); p.hand.push(c); p.left = 2; G.field = G.field.filter((q) => q >> 2 !== c >> 2); G.field.push(f); G.deck = []; return run(M.play(G, 0, c, f)); };
+  // さとり: 印の手札を出すたびに攻撃が上がる。印のない札では上がらない。大数珠があれば読心ごと消える
+  for (const n of [1, 2]) { const G = start(n, "satori"), a = G.act, L = M.aimed(G); assert.equal(a.x, "yomu"); assert.ok(L.length && L.every((c) => c >> 2 === a.mo)); const i = G.p.findIndex((p) => p.hand.includes(L[0])), was = (a.n = 50); a.k = 0; G.deck = []; G.p[i].left = 1; const E = run(M.play(G, i, L[0], M.catches(G, L[0], i, true)[0]?.[0] ?? null)).find((q) => q.t === "read"); assert.deepEqual([E.was, E.n, a.n], [was, was + a.v, was + a.v]); }
+  { const G = start(2, "satori"), a = G.act, c = G.p[0].hand.find((q) => q >> 2 !== a.mo); a.k = 0; const n = a.n; G.deck = []; run(M.play(G, 0, c, M.catches(G, c, 0, true)[0]?.[0] ?? null)); assert.equal(a.n, n); const l = G.life, d = kinds(run(M.strike(G))); assert.ok(d.includes("hit") && !d.includes("deed")); assert.equal(G.life, l - n); }
+  { const G = start(1, "satori"), c = M.aimed(G)[0], n = G.act.n; G.act.k = 0; G.bead = 1; G.deck = []; const L = kinds(run(M.play(G, 0, c, M.catches(G, c, 0, true)[0]?.[0] ?? null))); assert.ok(L.includes("bead") && !L.includes("read")); assert.deepEqual([G.act.n, G.act.x, G.bead], [n, undefined, 0]); }
+  // 塗り壁: 壁がある間は半分。タネか光を取った枚数だけ崩れる。カスでは崩れない。壁は3枚まで
+  { const G = start(1, "nuri"), v = G.act.v; one(G, "kabe"); assert.equal(G.foe.kabe, v); G.cap = [0, 8, 28]; const P = M.power(G); assert.equal(P.hit, Math.ceil(P.sum / 2)); assert.ok(M.states(G).some((s) => s.x === "kabe")); G.cap = []; assert.ok(!kinds(get(G, 2)).includes("crumble")); assert.equal(G.foe.kabe, v); const E = get(G, 24).find((q) => q.t === "crumble"); assert.deepEqual([E.L, E.left, G.foe.kabe], [[24], v - 1, v - 1]); G.foe.kabe = 0; G.cap = [0, 8, 28]; assert.equal(M.power(G).hit, P.sum); }
+  { const G = start(1, "nuri"); G.life = G.max = 900; for (let k = 0; k < 9; k++) run(M.strike(G)); assert.equal(G.foe.kabe, 3); }
+  // 一反木綿: こいこいしても倍率はそのまま。1回0まで防げばほどける
+  { const G = start(1, "momen"); G.life = G.max = 900; one(G, "maku"); assert.ok(G.foe.maki); G.cap = [0, 8, 28]; const m = G.mult; run(M.hold(G)); assert.equal(G.mult, m); const a = G.act; a.n = a.was = 1; a.k = 15; a.x = undefined; assert.ok(kinds(get(G, 28)).includes("untie")); assert.ok(!G.foe.maki); G.cap = [0, 8, 28]; run(M.hold(G)); assert.equal(G.mult, m + 1); }
+  // 猫又: 札の月だけが変わる。先に出した札は化けない。次の局で元に戻る
+  for (const n of [1, 2]) { const G = start(n, "mata"), L = M.aimed(G), be = { ...G.act.be }; assert.equal(L.length, 2); assert.ok(L.every((c) => be[c] >= 0 && be[c] < 12 && be[c] !== c >> 2)); one(G, "baka"); assert.deepEqual(G.bake, Object.fromEntries(L.map((c) => [c, be[c]]))); assert.equal(M.turned(G).length, 2); const c = L[0], i = G.p.findIndex((p) => p.hand.includes(c)); G.field = [...Array(48).keys()].filter((q) => !G.p.some((p) => p.hand.includes(q)) && [be[c], c >> 2].includes(q >> 2)); const A = M.catches(G, c, i, true).flat(); assert.ok(A.every((q) => q >> 2 === be[c])); assert.equal(A.length > 0, G.field.some((q) => q >> 2 === be[c])); G.cap = [0, 8, 28]; run(M.loose(G)); assert.deepEqual(G.bake, {}); }
+  { const G = start(1, "mata"), c = M.aimed(G)[0]; G.p[0].hand = G.p[0].hand.filter((q) => q !== c); G.gone.push(c); one(G, "baka"); assert.ok(!(c in G.bake)); }
+  // 届く画面。化けた札がある時だけ bake が付く
+  { const g = new Michi({ seats: [{}], seed: 3 }); g.G = start(1, "mata"); assert.equal(g.view(0).bake, undefined); one(g.G, "baka"); assert.deepEqual(g.view(0).bake, g.G.bake); }
 });

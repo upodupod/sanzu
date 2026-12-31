@@ -312,6 +312,7 @@ h1{font-size:44px}
 .ov{isolation:isolate} /* 地図の上に開いた「強化」に、地図の下の帯が重なって閉じられなくなるのを防ぐ */
 /* 実績と札の裏 */
 .ura{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}.ura button{padding:0;position:relative;outline:3px solid transparent}.ura canvas{display:block;width:100%}.ura .no canvas{filter:grayscale(1) brightness(.34)}.ura .no::after{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-6px;border:2px solid #e8c9a8;rotate:45deg}.ura .on{outline-color:var(--gold)}
+.san{display:flex;gap:6px;align-items:center;margin:2px 0 8px}.san b{font:400 16px/1 Fude,Goth;color:var(--gold);flex:none}.san span{flex:1;text-align:center;font:400 15px/1 Fude,Goth;padding:7px 2px;border:2px dashed rgba(232,201,168,.4);color:#cdb8a6}.san .ok{background:var(--gold);color:#0b0507;border:2px solid var(--gold);rotate:-2deg}
 .fams small{display:block;font:700 13px/1.2 Goth;opacity:.8}.ln.ft i{flex:none;width:34px;height:34px;display:grid;place-items:center;border:2px dashed rgba(232,201,168,.4);font:400 20px/1 Fude,Goth;color:#0b0507}.ln.ft.ok i{background:var(--gold);border:0;rotate:-8deg}.ln.ft>div{flex:1}.ln.ft:not(.ok) b{color:#cdb8a6}.ln.ft canvas{flex:none;width:26px}.ln.ft p{color:#e8dccb;font:500 15px/1.4 Goth}.un{min-height:3em;line-height:1.5}.un b{font:400 20px/1 Fude,Goth;margin-right:9px}.un i{font:700 12px/1 Goth;background:#3a2229;color:#ffd9c0;padding:3px 7px;margin-right:8px;vertical-align:2px}
 @media (max-height:520px){.ura{padding:0 18%}.un{min-height:0}}@media (max-width:480px){.ura{grid-template-columns:repeat(5,1fr);gap:7px;padding:0 12vw}}
 /* お守りと秘宝の絵 */
@@ -327,3 +328,9 @@ h1{font-size:44px}
 @media (orientation:landscape) and (max-height:520px){.fin .tx:not(.dim){align-self:flex-start;background:rgba(11,5,7,.82);padding:4px 10px}}
 /* 今日の道連れの決まり */
 .dl1{color:var(--gold)}.dl1 b{font:400 18px/1.2 Fude,Goth;margin-right:8px}.dyl{justify-content:center}.top1{color:var(--gold);font:400 20px/1.2 Fude,Goth}
+/* 猫又: 化ける先の月(mo)と、化けたあとの月(bk)。塗り壁: 壁を崩せる札(kz) */
+.k.tgt.mo::before{width:auto;height:auto;padding:calc(4*var(--u)) calc(5*var(--u));right:-5%;top:-3%;clip-path:none;border-radius:calc(9*var(--u));font-size:calc(13*var(--u));box-shadow:0 0 0 calc(1.5*var(--u)) var(--ink)}.k.sm.tgt.mo::before{width:auto;height:auto;font-size:calc(24*var(--u))}
+.bk{position:absolute;left:-6%;top:-4%;z-index:5;padding:calc(4*var(--u)) calc(5*var(--u));font:400 calc(16*var(--u))/1 Fude,Goth;color:#fff;background:#b0208a;box-shadow:0 0 0 calc(1.5*var(--u)) var(--ink),0 0 0 calc(3*var(--u)) #ff7ad0;border-radius:calc(9*var(--u));white-space:nowrap}.k.sm .bk{font-size:calc(27*var(--u))}
+.k.kz:not(.tgt)::before{content:"崩";position:absolute;right:-5%;top:-3%;z-index:4;padding:calc(3*var(--u)) calc(4*var(--u));font:400 calc(14*var(--u))/1 Fude,Goth;color:#0b0507;background:#e8d6b4;box-shadow:0 0 0 calc(1.5*var(--u)) var(--ink)}.k.sm.kz:not(.tgt)::before{font-size:calc(22*var(--u))}
+/* 手札は右どなりの札が重なる。印は左、月の数字のすぐ下に置く */
+.k.hd.tgt::before,.k.hd.tgt.mo::before{right:auto;left:-7%;top:21%}.k.hd.kz:not(.tgt)::before{right:auto;left:-6%;top:22%}

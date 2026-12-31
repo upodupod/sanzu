@@ -11,6 +11,7 @@ import { seen as look } from "./michi-core.js";
 import { pages } from "./oni-log.js";
 import { skin } from "./skin.js";
 import * as F_ from "./feat.js";
+import { three } from "./day3.js";
 import { BACK } from "./oni-back.js";
 import { face } from "./oni-cards.js";
 import { scenic } from "./oni-stage.js";
@@ -112,7 +113,8 @@ export function feats() {
   const dress = () => { U.textContent = ""; for (const b of Object.keys(BACK)) { const ok = F_.has(b), q = el("button", (ok ? "" : "no") + (b === F_.worn() ? " on" : "")); q.setAttribute("aria-label", BACK[b].n); q.append(ura(b, 54)); tap(q, () => { if (ok) { F_.wear(b); sfx("lock"); dress(); } else sfx("no"); say(b); }); U.append(q); } };
   const draw = () => { s.textContent = ""; s.scrollTop = 0; if (tab === "tama") s.append(el("p", "tx dim", "魂撃ちと鬼札のスマホ2台対戦の合計")); for (const k of all.filter((k) => F_.FEAT[k].g === tab).sort((a, b) => (D[b] || 0) - (D[a] || 0))) { const q = F_.FEAT[k], d = el("div", "ln ft" + (D[k] ? " ok" : "")); d.append(el("i", "", D[k] ? "済" : ""), el("div", "", `<b>${q.n}</b><p>${q.t}</p>`)); if (q.b) d.append(ura(q.b, 30)); s.append(d); } };
   for (const k of Object.keys(F_.GAME)) { const L = all.filter((x) => F_.FEAT[x].g === k), b = el("button", k === tab ? "on" : "", `${F_.GAME[k]}<small>${L.filter((x) => D[x]).length}/${L.length}</small>`); b.style.setProperty("--c", GOLD); tap(b, () => { tab = k; sfx("tick"); [...F.children].forEach((x) => x.classList.toggle("on", x === b)); draw(); }); F.append(b); }
-  dress(); say(F_.worn()); draw(); const b = el("button", "btn", "とじる"); tap(b, () => { sfx("tick"); shut(e); }); p.append(el("h2", "", `実績 ${F_.count()}/${all.length}`), el("h3", "", "札の裏"), U, tx, F, s, b); e.append(p); sfx("pick");
+  const T = three(), now = el("div", "san"); now.append(el("b", "", "今日の3つ"), ...["魂撃ち", "鬼札", "道連れ"].map((n, i) => el("span", T[i] ? "ok" : "", n)));
+  dress(); say(F_.worn()); draw(); const b = el("button", "btn", "とじる"); tap(b, () => { sfx("tick"); shut(e); }); p.append(el("h2", "", `実績 ${F_.count()}/${all.length}`), el("h3", "", "札の裏"), U, tx, now, F, s, b); e.append(p); sfx("pick");
 }
 export function menu(P, quit, word = "やめる") { const e = open("", true), p = el("div", "pan"); p.append(el("h2", "", "設定")); const seg = (t, L, cur, f) => { p.append(el("h3", "", t)); const g = el("div", "seg"); L.forEach((n, i) => { const b = el("button", i === cur ? "on" : "", n); tap(b, () => { f(i); sfx("tick"); [...g.children].forEach((x) => x.classList.toggle("on", x === b)); }); g.append(b); }); p.append(g); }; seg("役の補助", ["あり", "なし"], P.help ? 0 : 1, (i) => P.set("help", !i)); seg("動きの速さ", ["ゆっくり", "ふつう", "はやい"], P.fast < 0 ? 0 : P.fast ? 2 : 1, (i) => P.set("fast", i - 1)); seg("音", MODES, mode(), (i) => mode(i)); seg("電池", ["ふつう", "長もち"], eco.on ? 1 : 0, (i) => eco.set(!!i)); const r = el("div", "row"), a = el("button", "btn k", "遊び方"), q = el("button", "btn k", word); tap(a, () => how()); let sure = false; tap(q, () => { if (!sure) { sure = true; q.innerHTML = "本当に?"; sfx("no"); } else { quit(); } }); r.append(a, q); const b = el("button", "btn", "とじる"); tap(b, () => { sfx("tick"); shut(e); }); p.append(r, b); e.append(p); sfx("pick"); }
 

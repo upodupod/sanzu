@@ -7,6 +7,7 @@ import { apart } from "../public/skin.js";
 import { KIN } from "../public/kin.js";
 import { pack, sub } from "../public/kin-net.js";
 import { edge } from "../public/tama-fiend.js";
+import { GOAL as SEVEN, daily } from "../public/tama-day.js";
 const GOLD = 3, PICK = 14, MORE = 6, CHOOSE = 30, SPLIT = 20, KINDS = Object.keys(CLASS), PLACES = Object.keys(STAGES);
 const LONG = [0, 0, 0.12, 0.6, 1.6, 2.6, 3.6, 4.6, 5.4, 6.2, 7, 7.8, 8.6]; // 何戦目かごとの、増える体力の割合。力が重なっても一瞬で終わらないように
 const GAIN = (n) => (n < 3 ? 1 : n < 7 ? 2 : 3); // 何戦目のあとに力をいくつ取れるか。撃破なしの人はもう1つ
@@ -17,17 +18,19 @@ export const CROWD = { 2: { bomb: 1.19, kama: 0.84, gun: 1.08, rei: 1.19, ten: 0
 export class Tama {
   static id = "tama"; static fps = 30;
   wait = 0.1; over = null;
-  constructor({ seats, seed, goal = GOAL, size = 0, stage = "rand", duo = 0, team = null, rise = 1 }) {
+  constructor({ seats, seed, goal = GOAL, size = 0, stage = "rand", duo = 0, team = null, rise = 1, day = 0 }) {
+    const D = day ? daily(day) : null; if (D) { goal = SEVEN; size = 1; stage = D.stage; duo = 0; seed = D.seed; } // 今日の魂撃ち: 決まりは全部その日の物
     const split = !!(duo || team) && seats.length === 4; this.team = split ? team : null; this.side = seats.map(() => null); // 2対2。組は毎試合、始まる前にめいめいが選ぶ(0:青組 1:赤組)。rise: 倒れた味方を助け起こせるか
     this.rise = split && rise ? 1 : 0;
     Object.assign(this, { seats, goal, size, pickStage: stage, r: rng(seed), n: 0, k: 0, bag: [], king: -1, won: null, f: null, stage: null }); this.c = seats.map(() => ({})); this.cls = seats.map(() => null); this.skin = seats.map(() => 0); this.dan = seats.map(() => 0); this.sc = seats.map(() => 0); this.ks = seats.map(() => 0); this.ou = seats.map(() => 0); this.log = seats.map(() => ({ dmg: 0, took: 0, big: 0, blow: 0, ult: 0, crown: 0, first: 0, live: 0, fog: 0, row: 0, heal: 0 })); this.u = seats.map(() => ({ q: 0, qk: 0, picks: 0, offer: [], got: [] })); this.menu = roster((a) => this.mix(a)); // この試合に出る進化の顔ぶれ
     this.pace = Math.min(1, USUAL / (goal * ROUNDS[split ? "duo" : seats.length]));
+    if (D) { this.day = D; this.cls = [D.c, ...D.foes].slice(0, seats.length); return this.to("class", 3.4); }
     split && !team ? this.to("side", SPLIT) : this.to("class", CHOOSE);
   }
   // 組分け。人が先、CPUはあいた所へ。選ばなかった人も、あいた所へ
   part() { const T = [...this.side], room = (t) => 2 - T.filter((x) => x === t).length, late = this.mix(T.flatMap((t, i) => (t === null ? [i] : []))).sort((a, b) => !!this.seats[a].cpu - !!this.seats[b].cpu); for (const i of late) T[i] = room(0) === room(1) ? (this.r() < 0.5 ? 0 : 1) : room(0) > room(1) ? 0 : 1; this.team = T; }
   setup() {
-    this.n++; if (!this.bag.length) this.bag = this.mix(PLACES); this.stage = STAGES[this.pickStage] ? this.pickStage : this.bag.pop(); this.m = place(this.stage, this.size, this.seats.length, this.r); if (this.n > 2 && this.n % 2) { if (!this.odds?.length) this.odds = this.mix(Object.keys(ODD)); this.m.odd = this.odds.pop(); if (this.m.odd === "hozuki") sow(this.m, this.seats.length, this.r); } const S = this.team ? camps(this.team, this.n, this.m.w, this.m.h) : spots(this.seats.length, this.m.w, this.m.h);
+    this.n++; if (!this.bag.length) this.bag = this.mix(PLACES); this.stage = STAGES[this.pickStage] ? this.pickStage : this.bag.pop(); this.m = place(this.stage, this.size, this.seats.length, this.r); if (this.day) this.m.odd = this.day.odd; else if (this.n > 2 && this.n % 2) { if (!this.odds?.length) this.odds = this.mix(Object.keys(ODD)); this.m.odd = this.odds.pop(); } if (this.m.odd === "hozuki") sow(this.m, this.seats.length, this.r); const S = this.team ? camps(this.team, this.n, this.m.w, this.m.h) : spots(this.seats.length, this.m.w, this.m.h);
     // 賞金首: ひとりだけ先頭の人。倒すと2点
     const top = Math.max(...this.sc), L = this.sc.flatMap((n, i) => (n === top ? [i] : [])); this.king = top > 0 && L.length === 1 ? L[0] : -1;
     if (this.team) { const T = this.seats.map((_, i) => this.sum(i)), b = Math.max(...T), A = this.seats.flatMap((_, i) => (T[i] === b ? [i] : [])); this.king = A.length === 2 ? A.reduce((x, y) => (this.sc[y] > this.sc[x] || (this.sc[y] === this.sc[x] && this.n % 2) ? y : x)) : -1; }
@@ -35,7 +38,7 @@ export class Tama {
     // 最終決戦: だれかがあと1点なら、全員の奥義が満ちた状態で始まる
     this.last = this.n > 1 && this.seats.some((_, i) => this.sum(i) >= this.goal - 1); if (this.last) for (const p of this.f.p) p.ou = 1;
     for (const p of this.f.p) { const e = this.fiend(p.i); p.max = p.hp = Math.round(p.max * e.hp); p.ou = Math.max(p.ou, e.ou); }
-    this.won = null; this.to("ready", this.n === 1 ? 4.3 : this.m.odd ? 3.1 : 2.4);
+    this.won = null; this.to("ready", this.n === 1 ? 4.3 : this.m.odd && !this.day ? 3.1 : 2.4);
   }
   // CPUの「鬼」の段。人と組んだCPUには付かない
   fiend(i) { const s = this.seats[i]; return edge(s.cpu && !this.seats.some((q, j) => !q.cpu && this.ally(i, j)) ? s.deep | 0 : 0); }
@@ -71,7 +74,7 @@ export class Tama {
   input(i, m) {
     const u = this.u[i];
     if (m.t === "side" && this.ph === "side" && [0, 1].includes(m.k)) { if (this.side[i] !== m.k && this.side.filter((t) => t === m.k).length < 2) { this.side[i] = m.k; this.v++; } }
-    else if (m.t === "cls" && this.ph === "class" && Object.hasOwn(CLASS, m.c)) { this.dan[i] = [1, 2, 3, 4, 5, 6].includes(m.g) ? m.g : 0; const k = [1, 2, 3].includes(m.k) ? m.k : 0; if (this.cls[i] !== m.c || this.skin[i] !== k) { this.cls[i] = m.c; this.skin[i] = k; this.v++; } }
+    else if (m.t === "cls" && this.ph === "class" && Object.hasOwn(CLASS, m.c)) { this.dan[i] = [1, 2, 3, 4, 5, 6].includes(m.g) ? m.g : 0; const k = [1, 2, 3].includes(m.k) ? m.k : 0; if (this.day) { m.c = this.cls[i]; if (m.go) this.t = Math.min(this.t, 0.15); } if (this.cls[i] !== m.c || this.skin[i] !== k) { this.cls[i] = m.c; this.skin[i] = k; this.v++; } }
     else if (m.t === "pick" && this.ph === "pick" && u.picks > 0 && u.offer[m.n | 0]) { const k = u.offer[m.n | 0], c = this.c[i]; const o = (this.c[i] = gain(c, k, this.menu[this.cls[i]])); for (const [f, z] of [[tops, "!"], [evos, "^"], [combos, "*"]]) for (const q of f(o)) if (!f(c).includes(q)) u.got.push(z + q); for (const q in o) if (q[0] !== "*" && o[q] !== c[q]) u.got.push(q); u.picks--; u.offer = u.picks ? this.deal(i) : []; if (!u.offer.length) u.picks = 0; this.v++; }
     else if (m.t === "redo" && this.ph === "pick" && u.picks > 0 && u.redo > 0) { u.redo--; u.offer = u.offer.some((k) => k[0] === "*") ? this.feast(i, u.offer) : this.deal(i, u.offer); this.v++; } // 引き直し。1戦ごとに1回
     else if (m.t === "yell") { if (!this.f || this.k < (u.hush || 0) || !["ready", "fight", "end"].includes(this.ph)) return; u.hush = this.k + 60; u.yells = (u.yells || 0) + 1; this.f.say("yell", i, u.yells); } // 挑発。2秒に1回まで
@@ -81,7 +84,7 @@ export class Tama {
     if (this.over) return; this.k++; for (const u of this.u) u.qk++; this.t -= dt;
     if (this.ph === "side") { if (this.side.every((t, i) => t !== null || this.seats[i].cpu || this.seats[i].away)) this.t = Math.min(this.t, 1.3); if (this.t <= 0) { this.part(); this.to("class", CHOOSE); } return; }
     if (this.ph === "class") {
-      if (this.cls.every((c, i) => c || this.seats[i].away)) this.t = Math.min(this.t, 0.9); if (this.t > 0) return;
+      if (!this.day && this.cls.every((c, i) => c || this.seats[i].away)) this.t = Math.min(this.t, 0.9); if (this.t > 0) return;
       this.cls = this.cls.map((c) => c || KINDS[Math.floor(this.r() * KINDS.length)]); this.skin = apart(this.cls, this.skin); this.gifts(); return this.setup();
     }
     if (this.ph === "ready") { if (this.t <= 0) this.to("fight", 99); return; }
@@ -102,7 +105,7 @@ export class Tama {
   top() { const T = this.sc.map((_, i) => this.sum(i)), up = (i) => this.f.p.some((p) => p.alive && this.ally(p.i, i)), L = T.flatMap((n, i) => (n >= this.goal ? [i] : [])); return L.length ? L.sort((a, b) => T[b] - T[a] || up(b) - up(a) || this.sc[b] - this.sc[a])[0] : -1; }
   // 2人の勝負の途中退出。残った方の勝ちにして true。1戦目が始まる前は勝ち負けなし
   leave(i) { if (this.over || !this.n || this.seats.length !== 2) return false; this.won = 1 - i; this.finish(); return true; }
-  finish() { const w = this.won, o = this.sc.map((n, i) => ({ i, n: Math.min(n, this.goal) })).sort((a, b) => this.ally(b.i, w) - this.ally(a.i, w) || (!this.team && (b.i === w) - (a.i === w)) || b.n - a.n), H = this.honors(o.map((q) => q.i)); this.over = { win: w, team: this.team, sum: this.team && this.sc.map((_, i) => Math.min(this.goal, this.sum(i))), rank: o.map(({ i, n }) => ({ i, v: `${n}点`, sub: this.best(i), title: H[i] })), stats: table([["撃破", (i) => this.ks[i]], ["与えた傷", (i) => this.log[i].dmg], ["最大の一撃", (i) => this.log[i].big]], this.sc.length), cards: this.c, cls: this.cls, skin: this.skin }; }
+  finish() { const w = this.won, o = this.sc.map((n, i) => ({ i, n: Math.min(n, this.goal) })).sort((a, b) => this.ally(b.i, w) - this.ally(a.i, w) || (!this.team && (b.i === w) - (a.i === w)) || b.n - a.n), H = this.honors(o.map((q) => q.i)); this.over = { win: w, team: this.team, sum: this.team && this.sc.map((_, i) => Math.min(this.goal, this.sum(i))), rank: o.map(({ i, n }) => ({ i, v: `${n}点`, sub: this.best(i), title: H[i] })), stats: table([["撃破", (i) => this.ks[i]], ["与えた傷", (i) => this.log[i].dmg], ["最大の一撃", (i) => this.log[i].big]], this.sc.length), cards: this.c, cls: this.cls, skin: this.skin, ...(this.day && { day: this.day.d, n: this.n, pt: this.sc[0] }) }; }
   // 戦績をつける。f.ev は送るたびに空になるので、前に見たところから先だけを数える
   count() {
     const f = this.f, L = this.log; if (this.ev !== f.ev) { this.ev = f.ev; this.at = 0; }
@@ -110,7 +113,7 @@ export class Tama {
   }
   honors(order) { const L = this.log, n = L.length, r = this.n; return honor(n, [["鬼神", (i) => this.ks[i], 3], ["一撃必殺", (i) => L[i].blow, 28], ["奥義の達人", (i) => L[i].ult, 110], ["賞金稼ぎ", (i) => L[i].crown, 1], ["早い者勝ち", (i) => (n > 2 ? L[i].first : 0), 2], ["まとめ斬り", (i) => (n > 2 ? L[i].row : 0), 2], ["しぶとい", (i) => L[i].live, 2], ["打たれ強い", (i) => L[i].took / r, 110], ["暴れ者", (i) => L[i].dmg / r, 60], ["霧に好かれた", (i) => L[i].fog, 1], ["心を集める者", (i) => L[i].heal, 2], ["地獄の覇者", (i) => (i === order[0] ? 1 : 0.9), 1], ["地獄の新入り", () => 1, 1], ["祟られ体質", () => 1, 1], ["次こそ本気", () => 1, 1]], order); }
   best(i) { const c = this.c[i], e = evos(c), m = [...e, ...combos(c).filter((k) => !e.includes(k))], s = m.length ? m.slice(0, e.length ? 3 : 2).map((k) => (e.includes(k) ? EVO[k][0] + (c[`*${k}`] > 2 ? "極" : "") : COMBO[k].name)).join("・") : Object.keys(c).sort((a, b) => c[b] - c[a]).slice(0, 1).map((k) => CARDS[k].name).join(""); return s; }
-  round() { return { n: this.n, ph: this.ph, last: this.last ? 1 : 0, gold: this.gold && this.ph === "pick" ? 1 : 0, won: this.won, m: this.m, stage: this.stage, cls: this.cls, skin: this.skin, dan: this.dan, king: this.king, menu: this.menu, c: this.c, sc: this.sc.map((n) => Math.min(n, this.goal)), goal: this.goal, team: this.team, side: this.ph === "side" ? this.side : undefined, rise: this.rise, k: this.f?.kills, wait: this.u.map((u) => u.picks > 0), got: this.u.map((u) => u.got) }; }
+  round() { return { ...(this.day && { day: this.day.d }), n: this.n, ph: this.ph, last: this.last ? 1 : 0, gold: this.gold && this.ph === "pick" ? 1 : 0, won: this.won, m: this.m, stage: this.stage, cls: this.cls, skin: this.skin, dan: this.dan, king: this.king, menu: this.menu, c: this.c, sc: this.sc.map((n) => Math.min(n, this.goal)), goal: this.goal, team: this.team, side: this.ph === "side" ? this.side : undefined, rise: this.rise, k: this.f?.kills, wait: this.u.map((u) => u.picks > 0), got: this.u.map((u) => u.got) }; }
   intro() { this.v++; return { r: this.round() }; }
   shot() {
     const f = this.f, i5 = (n) => Math.round(n * 50), o = { k: this.k, l: r2(this.t) }; if (this.v !== this.sent) { this.sent = this.v; o.r = this.round(); } if (!f) return o;

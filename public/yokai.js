@@ -1,4 +1,4 @@
-// 道連れの敵。正面を向いた妖怪16体。絵は foe/ に1体ずつ。描き方はリーダーと同じ切り絵(paper.js)
+// 道連れの敵。正面を向いた妖怪20体。絵は foe/ に1体ずつ。描き方はリーダーと同じ切り絵(paper.js)
 // 座標: 足もとが (0,0)、上がマイナス。背の高さはおよそ400、横は左右に250まで。aim: 顔の切り抜きの中心と大きさ
 import { enlist } from "./leaders.js";
 import amano from "./foe/amano.js";
@@ -17,7 +17,11 @@ import umi from "./foe/umi.js";
 import watashi from "./foe/watashi.js";
 import yama from "./foe/yama.js";
 import yume from "./foe/yume.js";
+import satori from "./foe/satori.js";
+import nuri from "./foe/nuri.js";
+import momen from "./foe/momen.js";
+import mata from "./foe/mata.js";
 
-export const ART = { susu, nui, garan, gama, nama, yume, take, hibi, futa, kuruma, busuma, amano, watashi, nurari, umi, yama };
+export const ART = { susu, nui, garan, gama, nama, yume, take, hibi, futa, kuruma, busuma, amano, watashi, nurari, umi, yama, satori, nuri, momen, mata };
 const AIM = Object.fromEntries(Object.entries(ART).map(([id, a]) => [id, a.aim]));
 export const summon = () => enlist(ART, AIM);
