@@ -368,7 +368,7 @@ npm run deploy
 - `public/punk.js` … 筆・墨しぶき・網点・斜めの板など、見た目の部品
 - `public/sound.js` `public/audio/` … 曲と効果音。裏から戻った時の再開もここ。ロビー・リーダー選び・ステージごとに別の曲。効果音は共通とゲームごとの3つにまとめ、場所を `table.js` に書いてある
 - `src/maps.js` … 魂撃ちの場所づくり。どの角から始めても同じ条件になるよう対称に作る
-- `public/tama-art.js` `public/tama-demo.js` … 魂撃ちの絵と攻撃や力の見本
+- `public/tama-art.js` `public/tama-hud.js` `public/tama-demo.js` … 魂撃ちの絵、上の得点の帯、攻撃や力の見本
 - `public/tama-grow.js` … 魂撃ちの力を選ぶ画面
 - `public/tama-evo.js` `public/tama-evo-art.js` … 魂撃ちのはじめの5人と共通の進化29種。中身と見た目
 - `public/tama-style.js` … はじめの5人の進化で入れ替わる基本の攻撃25通り

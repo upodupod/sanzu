@@ -1,6 +1,7 @@
 import { SOUL, Sparks } from "./art.js";
 import { GEM, HELP, ODD, ULT, SIZES, STAGES, CLASS, CARDS, COMBO, EVO, R, arts, stats, fogAt, fly, stride } from "./tama-core.js";
-import { GOLD, Floor, crowd, paint, slash, swirl, halo, crown, hud, hud2, feed } from "./tama-art.js";
+import { GOLD, Floor, crowd, paint, slash, swirl, halo, crown, feed } from "./tama-art.js";
+import { hud, hud2 } from "./tama-hud.js";
 import { LEAD } from "./chibi.js";
 import { GRADE, knows, learn, look, rec, wear } from "./skin.js";
 import { CAST as LEADER } from "./cast.js";
