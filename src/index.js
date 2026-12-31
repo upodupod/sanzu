@@ -26,7 +26,7 @@ export class Room extends DurableObject {
     this.cpus = []; this.set = { goals: {}, size: null, stage: "rand", ground: "rand", wit: 1, devil: 1, duo: 0, rise: 1, len: 1, deep: 0 }; // 遊びの決まり。無いものは人数に合わせる
   }
   async fetch(req) {
-    if (req.headers.get("upgrade") !== "websocket") return json({ used: this.players.length > 0 });
+    if (req.headers.get("upgrade") !== "websocket") return json({ used: this.players.length > 0 || !!this.empty });
     const [client, ws] = Object.values(new WebSocketPair());
     ws.accept();
     const drop = () => {
@@ -35,8 +35,8 @@ export class Room extends DurableObject {
       Object.assign(this.players[i], { ws: null, gone: Date.now() });
       if (this.phase === "lobby") { this.players.splice(i, 1); if (this.set.duo) this.fill(); }
       if (this.players.some((q) => q.ws)) { this.sync(); return this.taught(); }
-      // 全員いなくなっても、電波が切れただけかもしれないので少し待つ
-      clearTimeout(this.empty); this.empty = setTimeout(() => this.players.some((q) => q.ws) || this.reset(), this.phase === "lobby" ? 0 : this.hold());
+      // 全員いなくなっても、電波が切れただけかもしれないので少し待つ。部屋なら3分。LINEでリンクを送って戻ってきても決まりが残る
+      clearTimeout(this.empty); this.empty = setTimeout(() => { this.empty = 0; this.players.some((q) => q.ws) || this.reset(); }, this.phase === "lobby" ? 180000 : this.hold());
     };
     ws.addEventListener("close", drop);
     ws.addEventListener("error", drop);

@@ -80,7 +80,8 @@ $("enter").onsubmit = async (e) => {
 function connect(c) {
   code = c; const s = (ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/${c}`));
   s.onopen = () => { tries = 0; send({ t: "hello", id, name: $("name").value }); history.replaceState(history.state, "", `?r=${c}`); store(sessionStorage, "sanzu-in", c); $("go").disabled = false; };
-  s.onmessage = (e) => { if (ws === s) on(JSON.parse(e.data)); };
+  s.onmessage = (e) => { heard = performance.now(); if (ws === s) on(JSON.parse(e.data)); };
+  setTimeout(() => ws === s && s.readyState === 0 && s.close(), 8000);
   s.onclose = (e) => {
     if (ws !== s) return;
     if (e.code === 4000) return home("もう4人そろっています");
@@ -91,7 +92,9 @@ function connect(c) {
     if (!solo) veil("つなぎ直しています", true); setTimeout(() => code && ws === s && connect(code), 900);
   };
 }
-setInterval(() => send({ t: "ping" }), 25000);
+// 裏に回して戻ると、切れているのに切れた知らせが来ないことがある。呼んで返事がなければつなぎ直す
+let heard = 0; const knock = (ms) => { const s = ws, t = performance.now(); if (!code || s?.readyState !== 1) return; send({ t: "ping" }); setTimeout(() => { if (ws !== s || !code || document.hidden || heard > t) return; if (!solo && screen !== "home") veil("つなぎ直しています", true); connect(code); s.close(); }, ms); };
+setInterval(() => document.hidden || knock(6000), 25000); addEventListener("online", () => knock(2500));
 function home(msg) { alone(0); code = null; store(sessionStorage, "sanzu-in", ""); const s = ws; ws = null; s?.close(); history.replaceState(null, "", location.pathname); show("home"); shutHow(true); mode(); $("go").disabled = false; $("err").textContent = msg || ""; veil(""); }
 function veil(s, noQuit) { $("wait").hidden = !s; $("waitText").textContent = s; $("quit").hidden = !!noQuit; }
 
@@ -221,7 +224,7 @@ document.addEventListener("touchstart", (e) => { if (e.touches.length > 1 && !bi
 document.addEventListener("touchmove", (e) => { if (e.touches.length > 1 ? !big() : field(e)) nope(e); }, hold);
 eye?.addEventListener("resize", () => document.documentElement.classList.toggle("big", big()));
 $("play").addEventListener("contextmenu", (e) => e.preventDefault()); // 長押しで端末のメニューを出さない
-document.addEventListener("visibilitychange", () => { if (!document.hidden && inGame()) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) knock(2500); if (!document.hidden && inGame()) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); });
 if (/^(localhost|127\.)/.test(location.hostname)) { window.__mods = mods; window.__room = () => { room = { ...room, seat: 0, cast: [{ name: "あかり" }, { name: "亡者・壱" }, { name: "さくらこ" }, { name: "ゆうと" }] }; screen = "play"; }; }
 mode(); show("home"); prime(GAMES.map(sign)); if ($("enter").dataset.wait) $("enter").requestSubmit(); // 読みこみが終わる前に押した人
 if (joining && store(sessionStorage, "sanzu-in") === link) connect(link); // 途中で読みこみ直した人は、そのまま元の部屋へ
