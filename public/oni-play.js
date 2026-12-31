@@ -100,7 +100,7 @@ async function show(G, q) {
   if (q.t === "draw") { const [x, y] = deckAt(); put(q.c, x + 6 * u, y - 14 * u, L.fs * 1.2, 0, 44, true); sfx("deal", { rate: 1.15 }); await nap(250); return; }
   if (q.t === "lay") { seat(q.c); place(G); sfx("put", { vol: 0.8 }); await nap(190); hud(G); return; }
   if (q.t === "take") { await slam(G, i, q.L); place(G); hud(G); await nap(170); return omen(G, q.fx); }
-  if (q.t === "zap") { const p = omen(G, q.fx), [x0, y0] = q.c !== undefined ? spot(q.c) : heart(i), [x1, y1] = heart(1 - i), col = q.by === "rai" ? "#b98aff" : q.by === "mie" ? GOLD : ["ana", "dokuhai", "shichu", "kagami", "@nue", "@hebi"].includes(q.by) ? "#c9a0ff" : "#ff8a3c"; sfx(q.by === "rai" ? "bolt" : q.by === "mie" ? "rage" : "shot", { vol: 0.7 }); if (q.c === undefined) men[i].act("cast"); await bolt(x0, y0, x1, y1, col); stop(); hurt(G, 1 - i, q.n, { heavy: q.n > 5 ? 1 : 0 }); info.zap += i ? 0 : q.n; best(i, q.n, def(q.by).n); await p; await nap(q.n > 5 ? 260 : 60); hud(G); return; }
+  if (q.t === "zap") { const p = omen(G, q.fx), [x0, y0] = q.c !== undefined ? spot(q.c) : heart(i), [x1, y1] = heart(1 - i), col = q.by === "rai" ? "#b98aff" : q.by === "mie" ? GOLD : ["ana", "dokuhai", "shichu", "kagami", "shoki", "@nue", "@hebi"].includes(q.by) ? "#c9a0ff" : "#ff8a3c"; sfx(q.by === "rai" ? "bolt" : q.by === "mie" ? "rage" : "shot", { vol: 0.7 }); if (q.c === undefined) men[i].act("cast"); await bolt(x0, y0, x1, y1, col); stop(); hurt(G, 1 - i, q.n, { heavy: q.n > 5 ? 1 : 0 }); info.zap += i ? 0 : q.n; best(i, q.n, def(q.by).n); await p; await nap(q.n > 5 ? 260 : 60); hud(G); return; }
   if (q.t === "heal") { const p = omen(G, q.fx), [x0, y0] = spot(q.c), [x, y] = heart(i); sfx("heal", { vol: 0.7 }); await bolt(x0, y0, x, y, "#5fe08a"); stop(); life(i, G.p[i].life, G.p[i].max); pop(x + 30 * u, y - 24 * u, "+" + q.n, { col: "#7dff9e", size: 30 }); return p; }
   if (q.t === "blow") { const [x, y] = spot(q.c), k = i ? -1 : 1; sfx("swing", { vol: 0.6 }); ring(x, y, "#7dffd8", 80, 8); slash(x, y, -0.4 * k, 130, "#7dffd8", 9); put(q.c, x - L.ox + 60 * u, y - 46 * u, L.fs * 0.9, 200, 44, true, 190); await nap(190); place(G); hud(G); return omen(G, q.fx); }
   if (q.t === "yobi") { const [x, y] = deckAt(); ring(x + L.ox, y, "#5fc8ff", 70, 10); sfx("splash"); return omen(G, q.fx); }
@@ -122,7 +122,7 @@ const KOI = "<b>役ができた</b><br>「あがる」で相手の命を削る<b
 /* ---- スマホ2台の対戦 ---- */
 // 届いた「自分から見た台」を手元の台に写す。相手の手札と山札の中身は分からないので、見えていない札を仮に割り当てておく
 function sync(G, v, fly) {
-  Object.assign(G, { field: v.f, mult: v.m, carry: v.c }); v.p.forEach((q, i) => Object.assign(G.p[i], { cap: q.cap, life: q.life, x: q.x, xa: q.xa, xk: q.xk, koi: q.koi, base: q.base })); G.p[0].hand = v.h;
+  Object.assign(G, { field: v.f, mult: v.m, carry: v.c }); v.p.forEach((q, i) => Object.assign(G.p[i], { cap: q.cap, life: q.life, x: q.x, by: q.by, koi: q.koi, base: q.base })); G.p[0].hand = v.h;
   const seen = new Set([...v.f, ...v.h, ...v.p[0].cap, ...v.p[1].cap, fly]), A = [...new Set([...G.p[1].hand, ...G.deck, ...Array(48).keys()])].filter((c) => !seen.has(c)), top = v.top, foe = v.o || A.filter((c) => c !== top).slice(0, v.p[1].n), rest = A.filter((c) => !foe.includes(c) && c !== top); G.p[1].hand = foe; G.deck = top === undefined ? rest : [top, ...rest]; G.seen = top !== undefined;
 }
 // 相手の札や山札がめくれた。仮に置いていた札と、中身をそっと入れ替える
@@ -172,10 +172,11 @@ async function fight(T, F) {
 const bag = (T) => ({ rest: 1, p: [player(T.me, T.life, T.ch, T.mk)] }); // 相手のいない場面で自分の強化を見る時
 async function trip(o) {
   const T = o.run ? { ...o.run, ch: [...o.run.ch], mk: { ...o.run.mk } } : T_.begin(o.me, o.lv), rookie = !P.seen, more = (A) => T_.charms({ ...T, ch: [...T.ch, ...A] }, Math.random); info = T.info || { deals: 0, big: 0, bn: "", koi: 0, zap: 0 }; const save = () => { P.run = T.s < 6 ? { ...T, info } : null; keep(); };
-  if (!rookie && !o.run) { music("select"); T.ch.push(await race(V.reward(T, "ch", T_.charms(T, Math.random), { again: more, times: T_.redo(T.me) }))); }
+  const ink = async (first) => { const L = () => T_.marks(T, Math.random, first), m = await race(V.reward(T, "mk", L(), { again: L, times: T_.redo(T.me), G: bag(T) })); for (const k of m.C) T.mk[k] = m.k; };
+  if (!rookie && !o.run) { music("select"); T.ch.push(await race(V.reward(T, "ch", T_.charms(T, Math.random), { again: more, times: T_.redo(T.me) }))); if (T_.early(T.me)) await ink(true); }
   for (; T.s < 6; T.s++) {
     if (!rookie || T.s) save(); music("select"); let F; if (rookie && !T.s) { F = T_.foe(T.me === "tanu" ? "kapa" : "tanu", 0, T.lv, Math.random); F.ch = ["chiri"]; await race(V.gate(T, [F])); } else F = await race(V.gate(T, (T.gate ||= T_.gates(T, Math.random)))); T.gate = null; T.met.push(F.id); const spoil = [...F.ch], won = await fight(T, F); P.best = Math.max(P.best, T.s + (won ? 1 : 0)); if (!won) { P.run = null; keep(); break; } if (T.s === 5) { T.s = 6; break; }
-    T.life = Math.min(T.max, T.life + T_.HEAL); music("select"); T.ch.push(await race(V.reward(T, "ch", T_.charms(T, Math.random, spoil), { from: spoil, again: more, times: T_.redo(T.me), G: bag(T) }))); const m = await race(V.reward(T, "mk", T_.marks(T, Math.random), { again: () => T_.marks(T, Math.random), times: T_.redo(T.me), G: bag(T) })); for (const k of m.C) T.mk[k] = m.k;
+    T.life = Math.min(T.max, T.life + T_.HEAL); music("select"); T.ch.push(await race(V.reward(T, "ch", T_.charms(T, Math.random, spoil), { from: spoil, again: more, times: T_.redo(T.me), G: bag(T) }))); await ink();
   }
   const won = T.s === 6; P.run = null; if (won) { P.won = { ...P.won, [T.lv]: (P.won[T.lv] || 0) + 1 }; T.s = 5; music("win"); sfx("fanfare"); } else music("menu"); keep(); return race(V.ending(T, won, info));
 }

@@ -1,6 +1,6 @@
 // 鬼札の台: 札の置き場、動き、火花、2人のリーダー、お守りの発動表示
 // 画面はロビーと混ざらないよう、#oni の中の別の囲い(shadow root)に作る。見た目は oni.css
-import { MARK, WILD, bits, def, facing, sees, wt, CHARM } from "./oni-core.js";
+import { MARK, WILD, bits, classOf, def, facing, sees, wt, CHARM, CLASS } from "./oni-core.js";
 import { face } from "./oni-cards.js";
 import { Fighter, eco, faceNode, tempo } from "./leaders.js";
 import { CAST } from "./cast.js";
@@ -19,8 +19,10 @@ export const S = { fast: 1, G: null, on: false }; // fast: 早送り、on: い�
 const naps = new Set(); export const wait = (ms) => new Promise((ok) => { const q = { ok, id: setTimeout(() => { naps.delete(q); ok(); }, ms / S.fast) }; naps.add(q); });
 // 待っているものを全部すぐ終わらせる。途中でやめる時に使う
 export const hurry = () => { for (const q of naps) { clearTimeout(q.id); q.ok(); } naps.clear(); bits_.forEach((b) => b.ok?.()); bits_ = []; pops.textContent = ""; side.forEach((e) => $(".bub", e)?.remove()); root.querySelectorAll(".calls").forEach((e) => (e.textContent = "")); };
-export const FC = { カス: "#c8b9a0", 短冊: "#ff6a4a", タネ: "#b98a4a", 光: "#ffd21f", 酒: "#ff9db8", こい: "#ff3b52", 月: "#b9c7ff", 読み: "#8fe0c0", 守り: "#8fc4ff", 罠: "#c9a0ff" }, RAINBOW = "linear-gradient(100deg,#ff4d6d,#ffb31a,#fff27a,#5fe08a,#4db8ff,#b98aff,#ff4d6d)", RC = ["", "#6d5a50", "#2f7bff", RAINBOW];
-export const GL = { chiri: "塵", fuki: "溜", kareki: "針", gomi: "山", tanza: "売", kusa: "草", shuzumi: "朱", obi: "帯", kemono: "道", kiba: "牙", tsukai: "獣", bake: "化", kagari: "篝", kasa: "傘", goko: "輝", iwato: "戸", sakana: "肴", hashigo: "梯", joren: "常", shuten: "呑", abura: "油", tsuna: "綱", sakasa: "逆", mie: "見", shiki: "季", nekoso: "根", mangetsu: "満", senri: "眼", nozoki: "覗", futokoro: "刀", oni: "鬼", hiroi: "拾", ushi: "丑", onsen: "湯", haisui: "背", niou: "仁", kaeri: "返", yaku: "厄", kachi: "祝", shunen: "執", dokuhai: "毒", shichu: "糸", ana: "穴", migawari: "代", kagami: "鏡" };
+// クラスの色。専用お守りの札もこの色
+export const CC = { baku: "#ff3b52", noroi: "#c9a0ff", mori: "#8fc4ff", meki: "#8fe0c0", hori: "#ffa64d", igyo: "#f4f0e6" }, clan = (id, more = "") => { const k = classOf(id); return `<i class="cls" style="--c:${CC[k]}">${CLASS[k].n}${more}</i>`; };
+export const FC = { カス: "#c8b9a0", 短冊: "#ff6a4a", タネ: "#b98a4a", 光: "#ffd21f", 酒: "#ff9db8", 月: "#b9c7ff", 備え: "#cfe3a0", ...Object.fromEntries(Object.entries(CLASS).flatMap(([k, q]) => q.ax.map((a) => [a, CC[k]]))) }, RAINBOW = "linear-gradient(100deg,#ff4d6d,#ffb31a,#fff27a,#5fe08a,#4db8ff,#b98aff,#ff4d6d)", RC = ["", "#6d5a50", "#2f7bff", RAINBOW];
+export const GL = { chiri: "塵", fuki: "溜", kareki: "針", gomi: "山", tanza: "売", kusa: "草", shuzumi: "朱", obi: "帯", kemono: "道", kiba: "牙", tsukai: "獣", bake: "化", kagari: "篝", kasa: "傘", goko: "輝", iwato: "戸", sakana: "肴", hashigo: "梯", joren: "常", shuten: "呑", abura: "油", tsuna: "綱", sakasa: "逆", mie: "見", shiki: "季", nekoso: "根", mangetsu: "満", senri: "眼", nozoki: "覗", futokoro: "刀", oni: "鬼", hiroi: "拾", ushi: "丑", onsen: "湯", haisui: "背", niou: "仁", kaeri: "返", yaku: "厄", kachi: "祝", shunen: "執", dokuhai: "毒", shichu: "糸", ana: "穴", migawari: "代", kagami: "鏡", goraiko: "来", chohatsu: "挑", nami: "波", sasoi: "誘", shoki: "瘴", ochiba: "葉", mino: "蓑", oki: "起", michi: "潮", mukizu: "無", sente: "先", denko: "電", kasane: "彫", kokuin: "刻", naire: "名", soshin: "総", sumi: "墨", yokodori: "横", gofu: "護", kyomon: "経" };
 export const MG = { haku: ["箔", "#e0a000"], nijo: ["重", "#ff6a1a"], rai: ["雷", "#7a3df0"], yakuso: ["薬", "#18a05a"], musubi: ["結", "#ff5a3c"], kage: ["獣", "#8a4b2a"], yobi: ["呼", "#1c8fd6"], bai: ["倍", "#e3142e"], hikari: ["光", "#ff4fd0"] };
 export const ofu = (c, tag = "button") => { const e = el(tag, "of", GL[c]); e.style.setProperty("--f", FC[CHARM[c].f]); e.style.setProperty("--r", RC[CHARM[c].r]); e.dataset.c = c; if (tag === "button") e.setAttribute("aria-label", CHARM[c].n + " " + CHARM[c].t); return e; };
 // レア度。並・上・極の字と、極だけの虹の枠

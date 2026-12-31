@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { CHARM, CUP, MARK, FAM, KIND, LIGHT, RED, TRAIT, WILD, bits, deal, def, facing, player, reach, road, sees, worth, yaku } from "../public/oni-core.js";
+import { COMMON, CHARM, CLASS, CUP, MARK, FAM, KIND, LIGHT, RED, TRAIT, WILD, bits, classOf, deal, def, facing, player, reach, road, sees, worth, yaku } from "../public/oni-core.js";
 import { brain, plays, run } from "../public/oni-cpu.js";
-import { LEVEL, STAGE, begin, charms, foe, gates, marks } from "../public/oni-trip.js";
+import { LEVEL, STAGE, begin, charms, early, foe, gates, marks } from "../public/oni-trip.js";
 import { CAST } from "../public/cast.js";
 import { Oni, LIFE } from "../src/oni.js";
 import { rng } from "../src/rng.js";
@@ -32,13 +32,13 @@ test("鬼札: お守りと札効果の説明が短く、読点を使わず、系
 
 test("鬼札: 罠のお守りが、相手の動きで効く", () => {
   const count = (b, koi) => { let hit = 0, n = 0, wrong = 0; for (let s = 1; s <= 60; s++) { const G = G2([], b, 999); play(G, rng(s), koi, (q) => { if (q.t === "zap" && q.fx.some((f) => b.includes(f.c))) { hit++; n += q.n; if (q.i !== 1 && q.by !== b[0]) wrong++; } }); } return [hit, n, wrong]; };
-  const [a, x] = count(["ana"], (q) => q.i === 0); assert.ok(a > 10); assert.equal(x, a * 8); const [b, y] = count(["dokuhai"]); assert.ok(b > 10); assert.equal(y, b * 6); const [c, z] = count(["shichu"]); assert.ok(c > 20 && z >= c * 2); const [d] = count(["kagami"]); assert.ok(d > 10);
+  const [a, x] = count(["ana"], (q) => q.i === 0); assert.ok(a > 10); assert.ok(x > a * 3 && x < a * 5, "1回目3、2回目から5"); const [b, y] = count(["dokuhai"]); assert.ok(b > 10); assert.equal(y, b * 6); const [c, z] = count(["shichu"]); assert.ok(c > 20 && z >= c * 2); const [d] = count(["kagami"]); assert.ok(d > 10);
   let live = 0; for (let s = 1; s <= 80; s++) { const G = G2([], ["migawari"], 1); play(G, rng(s), () => false, () => {}); if (G.over.win === 0) { assert.equal(G.p[1].ch.has("migawari"), false); assert.ok(G.p[1].life > 0 && G.p[1].life <= 10); live++; } } assert.ok(live > 10, "身代わりで1度だけ残る");
 });
 
 test("鬼札: 効いたお守りの知らせが、持っているものとそろっている", () => {
-  const all = Object.keys(CHARM), seen = new Set(), M = [brain(0.9, 6, 1), brain(0.9, 6, 1)]; for (let s = 1; s <= 240; s++) { const r = rng(s * 7), own = [0, 1].map(() => all.filter(() => r() < 0.3)), G = G2(own[0], own[1], 200); if (s % 2) for (const p of G.p) p.life = 90; if (s % 3 === 0) G.p[0].sore = 1; const g = deal(G, r); let a = g.next(); while (!a.done) { const q = a.value; if (q.ask) { a = g.next(M[q.i](G, q, r)); continue; } for (const f of q.fx || []) if (f.c) { assert.ok(own[f.i].includes(f.c), f.c); assert.ok(f.v, f.c + " の結果の文"); seen.add(f.c); } if (q.t === "agari") for (const [, , k] of [...q.w.plus, ...q.w.xs]) if (CHARM[k]) { assert.ok(own[q.i].includes(k)); seen.add(k); } a = g.next(); } }
-  const quiet = ["nozoki", "senri"], miss = all.filter((c) => !seen.has(c) && !quiet.includes(c)); assert.deepEqual(miss, [], "何も知らせないお守り");
+  const all = Object.keys(CHARM), seen = new Set(), M = [brain(0.9, 6, 1), brain(0.9, 6, 1)]; for (let s = 1; s <= 240; s++) { const r = rng(s * 7), own = [0, 1].map(() => all.filter(() => r() < 0.3)), G = G2(own[0], own[1], 200); for (const p of G.p) for (let k = 0; k < 9; k++) p.mk[Math.floor(r() * 48)] = "haku"; if (s % 2) for (const p of G.p) p.life = 90; if (s % 3 === 0) G.p[0].sore = 1; const g = deal(G, r); let a = g.next(); while (!a.done) { const q = a.value; if (q.ask) { a = g.next(M[q.i](G, q, r)); continue; } for (const f of q.fx || []) if (f.c) { assert.ok(own[f.i].includes(f.c), f.c); assert.ok(f.v, f.c + " の結果の文"); seen.add(f.c); } if (q.t === "agari") for (const [, , k] of [...q.w.plus, ...q.w.xs]) if (CHARM[k]) { assert.ok(own[q.i].includes(k)); seen.add(k); } a = g.next(); } }
+  const quiet = ["nozoki", "senri", "kasane"], miss = all.filter((c) => !seen.has(c) && !quiet.includes(c)); assert.deepEqual(miss, [], "何も知らせないお守り");
 });
 
 test("鬼札: 2人の対戦が最後まで決着し、伏せたお守りと手札が相手に届かない", () => {
@@ -133,12 +133,12 @@ test("鬼札: リーダー13人の持ち味", () => {
   assert.ok(runs("tanu", { life: 40 }, (G, E) => { let n = 0; E.forEach((q, k) => { if (me(q, "@tanu")) { n++; assert.equal(E[k - 1].t, "lay"); assert.equal(E[k - 2].t, "play"); assert.equal(q.life[0], E[k - 1].life[0] + 1); } }); return n; }) > 40);
   assert.ok(runs("kubi", {}, (G, E) => { const L = E.filter((q) => me(q, "@kubi")); assert.ok(L.length < 2); if (!L.length) return 0; assert.equal(L[0].hands[0], 3); return 1; }) > 20);
   assert.ok(runs("nue", { life: 999 }, (G, E) => { let n = 0; E.forEach((q, k) => { if (q.by === "@nue") { n++; const T = E.slice(0, k).findLast((x) => x.t === "take"); assert.equal(q.n, 1); assert.ok(T.L.slice(1).some((c) => KIND[c] === 1)); assert.equal(E.slice(0, k).findLast((x) => x.t === "draw" || x.t === "play").t, "draw"); } }); return n; }) > 40);
-  assert.ok(runs("hebi", {}, (G, E) => { const k = E.findIndex((q) => q.t === "agari" && q.i === 1); if (k < 0) return 0; assert.equal(E[k + 1].by, "@hebi"); assert.equal(E[k].life[1] - E[k + 1].life[1], 2); assert.equal(G.over.win, 1); return 1; }) > 10);
+  assert.ok(runs("hebi", {}, (G, E) => { const k = E.findIndex((q) => q.t === "agari" && q.i === 1); if (k < 0) return 0; assert.equal(E[k + 1].by, "@hebi"); assert.equal(E[k].life[1] - E[k + 1].life[1], 3); assert.equal(G.over.win, 1); return 1; }) > 10);
   const w = (id, cap, koi = 0, mk = {}) => { const G = G2(); Object.assign(G.p[0], { id, cap, koi, mk }); return worth(G, 0).pts; }; assert.equal(w("oni", RED, 1), 7); assert.equal(w("oni:1", RED), 7); assert.equal(w("nue", RED), 6); assert.equal(w("nue", RED, 0, { [RED[0]]: "haku" }), 9); assert.equal(w("kaji", RED, 0, { [RED[0]]: "haku" }), 10);
   // だたら: 雷・薬・金箔だけ1つ大きい。書いてある数字も合わせる
   const all = (m) => Object.fromEntries(Array.from({ length: 48 }, (_, c) => [c, m])), num = (id, m, t) => new Set(log(id, [], [], { mk: all(m), life: 500, max: 999, koi: () => true })[1].filter((q) => q.t === t && q.i === 0).map((q) => q.n)); assert.deepEqual([...num("kaji", "rai", "zap")], [4]); assert.deepEqual([...num("a", "rai", "zap")], [3]); assert.deepEqual([...num("kaji", "yakuso", "heal")], [4]); assert.deepEqual([...num("a", "yakuso", "heal")], [3]);
   assert.deepEqual(["rai", "yakuso", "haku", "bai", "nijo"].map((k) => def(k, "kaji:1").s), ["相手に4", "命+4", "+4文", "倍率+1", "2枚分"]); assert.equal(def("rai", "oni").t, "取るたび相手に3");
-  const z = (id, ch) => { const L = []; for (let s = 1; s <= 40; s++) { const G = G2(ch, [], 999); G.p[1].id = id; play(G, rng(s), (q) => q.i === 1, (q) => q.t === "zap" && L.push(q.n)); } return [...new Set(L)]; }; assert.deepEqual(z("biwa", ["ana"]), [7]); assert.deepEqual(z("b", ["ana"]), [8]); assert.deepEqual(z("biwa", ["kareki"]), [1]);
+  const z = (id, ch) => { const L = []; for (let s = 1; s <= 40; s++) { const G = G2(ch, id === "mino" ? ["mino"] : [], 999); G.p[1].id = id; play(G, rng(s), (q) => q.i === 1, (q) => q.t === "zap" && L.push(q.n)); } return [...new Set(L)]; }; assert.deepEqual(z("biwa", ["ana"]).sort(), [2, 4]); assert.deepEqual(z("b", ["ana"]).sort(), [3, 5]); assert.deepEqual(z("mino", ["ana"]).sort(), [2, 3]); assert.deepEqual(z("biwa", ["kareki"]), [1]);
   // 玉藻は引き直しがどちらも2回、百目は4つ
   const g = new Oni({ seats: [{}, {}], seed: 21 }); g.input(0, { t: "lead", id: "kitsune" }); g.input(1, { t: "lead", id: "moku" }); assert.deepEqual([0, 1].map((i) => g.intro(i).gift.ch.map((L) => L.length)), [[3, 3, 3], [4, 4]]); assert.equal(new Set(g.intro(1).gift.ch.flat()).size, 8);
   g.gift = null; g.offer(0); assert.deepEqual([0, 1].map((i) => g.intro(i).gift.mk.length), [3, 2]);
@@ -150,4 +150,36 @@ test("鬼札: 札効果は勝った側も負けた側も毎局もらえる", () 
 
 test("鬼札: 篝火は光を取った時だけ山札をもう1枚", () => {
   let n = 0; for (let s = 1; s <= 60; s++) { const [, E] = log("a", ["kagari"], [], { seed: s }); E.forEach((q, k) => { if (q.t === "yobi") { n++; assert.equal(q.i, 0); assert.ok(E.slice(0, k).findLast((x) => x.t === "take").L.some((c) => KIND[c] === 8)); } }); } assert.ok(n > 20);
+});
+
+
+test("鬼札: 13人が6クラスに分かれ、専用は系統4つに2つずつ", () => {
+  assert.deepEqual([...new Set(Object.keys(TRAIT).map(classOf))].sort(), Object.keys(CLASS).sort()); assert.equal(classOf("oni:1"), classOf("oni")); assert.equal(new Set(FAM).size, FAM.length);
+  for (const [k, q] of Object.entries(CLASS)) { const L = Object.values(CHARM).filter((c) => c.k === k); if (k === "igyo") { assert.equal(L.length, 0); continue; } assert.equal(q.ax.length, 4); for (const a of q.ax) assert.equal(L.filter((c) => c.f === a).length, 2, a); assert.equal(L.length, 8); assert.ok(L.some((c) => c.r === 3) && L.filter((c) => c.r === 1).length > 1); }
+  for (const c of Object.values(CHARM)) if (!c.k) assert.ok(COMMON.includes(c.f), c.n);
+});
+
+test("鬼札: 3つのうち1つが自分のクラスの専用。ほかのクラスの専用は奪った時だけ", () => {
+  const r = rng(77), all = new Set(); for (const me of Object.keys(TRAIT)) for (let n = 0; n < 150; n++) {
+    const mk = n % 2 ? { 3: "rai" } : {}, own = Object.keys(CHARM).filter((c) => !CHARM[c].k && r() < 0.1), T = { me, s: n % 6, ch: own, mk }, L = charms(T, r), S = L.filter((c) => CHARM[c].k); assert.equal(L.length, me === "moku" ? 4 : 3); assert.equal(S.length, 1); if (me === "nue") { all.add(CHARM[S[0]].k); if (!(n % 2)) assert.notEqual(CHARM[S[0]].k, "hori", "札効果が無いのに彫り師の専用"); } else assert.equal(CHARM[S[0]].k, classOf(me));
+    const st = charms(T, r, ["ana"]); assert.equal(st[0], "ana"); assert.equal(new Set(st).size, st.length); assert.ok(st.slice(1).every((c) => !CHARM[c].k || me === "nue" || CHARM[c].k === classOf(me)));
+  } assert.equal(all.size, 5, "異形はどのクラスも引ける");
+  // 専用や共通を取りつくしても止まらない
+  for (const me of ["oni", "nue"]) { const T = { me, s: 5, ch: [], mk: { 3: "rai" } }; for (let n = 0; n < 40; n++) { const L = charms(T, r); if (T.ch.length < 62) assert.equal(new Set(L).size, 3); T.ch.push(L[0]); } }
+});
+
+test("鬼札: 彫り師は1局目から札効果を1枚もらう", () => {
+  assert.ok(early("kaji") && early("biwa") && !early("oni")); const g = new Oni({ seats: [{}, {}], seed: 33 }); g.input(0, { t: "lead", id: "biwa" }); g.input(1, { t: "lead", id: "oni" }); const [a, b] = [0, 1].map((i) => g.intro(i).gift); assert.ok(a.mk.flat().every((q) => q.C.length === 1)); assert.equal(b.mk, null);
+  g.input(0, { t: "got", c: a.ch[0][0], m: 0 }); g.input(1, { t: "got", c: b.ch[0][0] }); assert.equal(g.ph, "play"); assert.equal(Object.keys(g.G.p[0].mk).length, 1); const r = rng(4); for (let n = 0; n < 40; n++) for (const [ch, k] of [[[], 0], [["kasane"], 1]]) for (const q of marks({ s: 5, mk: {}, ch }, r)) assert.equal(q.C.length, MARK[q.k].k + k);
+});
+
+test("鬼札: 新しい専用お守りの数字", () => {
+  const W = (ch, o = {}, foe = {}) => { const G = G2(ch); Object.assign(G.p[0], { cap: RED, ...o }); Object.assign(G.p[1], foe); return worth(G, 0); }, five = [2, 3, 6, 7];
+  assert.equal(W(["michi"]).pts, 6); assert.equal(W(["michi"], {}, { life: 59 }).pts, 10); assert.equal(W(["mukizu"], { life: 48 }).mul, 4); assert.equal(W(["mukizu"], { life: 47 }).mul, 1); assert.equal(W(["sente"], { hand: five }).pts, 10); assert.equal(W(["sente"], { hand: five.slice(1) }).pts, 6); assert.equal(W(["denko"], { hand: five }).mul, 4);
+  const mk = { 1: "rai", 5: "rai", 9: "rai", 40: "rai" }; assert.equal(W(["naire"], { mk }).pts, 9); assert.equal(W(["soshin"], { mk }).mul, 4); assert.equal(W(["soshin"], { mk: { 1: "rai", 5: "rai" } }).mul, 1);
+  const hit = (cap, d) => { const G = G2([], ["kyomon"]); Object.assign(G.p[1], { cap, mk }); return reach(G, 0, d).d; }; assert.equal(hit([1, 5], 11), 6); assert.equal(hit([1], 11), 11);
+  const sum = (ch, o, t, by) => { let n = 0, bad = 0; for (let s = 1; s <= 60; s++) for (const q of log("a", ch, [], { seed: s, life: 500, max: 999, ...o })[1]) if (q.t === t && q.i === 0 && q.fx.some((f) => f.c === by)) { n++; if (q.n < 1) bad++; } assert.equal(bad, 0); return n; };
+  const many = Object.fromEntries(Array.from({ length: 16 }, (_, k) => [k * 3, "haku"])), yes = { koi: (q) => q.i === 0 }; assert.ok(sum(["sumi"], { mk: many }, "zap", "sumi") > 40); assert.ok(sum(["gofu"], { mk: many }, "heal", "gofu") > 40); assert.ok(sum(["ochiba"], {}, "heal", "ochiba") > 40); assert.ok(sum(["chohatsu"], yes, "zap", "chohatsu") > 10); assert.ok(sum(["shoki"], {}, "zap", "shoki") > 40); assert.ok(sum(["nami"], yes, "yobi", "nami") > 5); assert.ok(sum(["shoki", "sasoi"], {}, "zap", "sasoi") > 40); assert.ok(sum(["goraiko"], yes, "koi", "goraiko") > 3);
+  const G = G2(["oki"], [], 30); G.p[0].max = 60; G.p[0].sore = 1; assert.equal(deal(G, rng(1)).next().value.fx.find((f) => f.c === "oki").v, "命+6"); assert.equal(G.p[0].life, 36); const N = G2(["oki"], [], 30); N.p[0].max = 60; assert.ok(!deal(N, rng(1)).next().value.fx.length);
+  for (let s = 1; s <= 40; s++) { const G = G2(["kokuin"]); G.p[0].mk = { 7: "rai", 30: "rai" }; deal(G, rng(s)).next(); assert.ok(G.p[0].hand.some((c) => G.p[0].mk[c])); assert.equal(G.p[0].hand.length, 8); }
 });

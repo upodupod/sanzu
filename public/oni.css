@@ -145,6 +145,8 @@ h2{font-size:30px;text-shadow:3px 3px 0 var(--red)}h3{font-size:19px}
 .where{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.where>div{display:grid;justify-items:center;gap:3px;font-size:12.5px;line-height:1.1;color:#e8c9a8}.where .mini{--u:1.25px}.where .in1{color:var(--gold)}
 #clock{position:absolute;z-index:34;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;font:400 calc(17*var(--u))/1 Fude,Goth;padding:calc(6*var(--u)) calc(12*var(--u));white-space:nowrap}
 h1{font-size:44px}
-/* お守りの一覧と、入口の4つ並びのボタン */
-.fams{display:flex;flex-wrap:wrap;gap:6px}.fams button{flex:1 0 calc(16.6% - 6px);min-height:44px;font:400 17px/1 Fude,Goth;color:#fff;background:#2a171d;white-space:nowrap}.fams button.on{background:var(--gold);color:#140a0e}
+/* お守りの一覧、クラスの印、入口の4つ並びのボタン */
+.fams{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.fams button{min-height:44px;font:400 18px/1 Fude,Goth;color:#fff;background:#2a171d;border-bottom:3px solid var(--c);white-space:nowrap}.fams button.on{background:var(--c);color:#140a0e}
+.cls{display:inline-block;font:400 15px/1 Fude,Goth;padding:5px 7px;margin:0 8px;vertical-align:2px;background:var(--c);color:#140a0e;text-shadow:none;white-space:nowrap}.trait .cls{margin-left:0}
+.faces button{border-bottom:4px solid var(--c)}
 .row.four{gap:6px}.row.four .btn{font-size:min(18px,4.4vw);padding-inline:2px;white-space:nowrap}

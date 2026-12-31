@@ -1,7 +1,7 @@
 // 鬼札: スマホ2台で1対1のこいこい。勝負は全部ここで進み、相手の手札と山札の中身は送らない
 import { CHARM, deal, def, player, sees } from "../public/oni-core.js";
 import { brain } from "../public/oni-cpu.js";
-import { LIKE, charms, choose, marks, redo } from "../public/oni-trip.js";
+import { LIKE, charms, choose, early, marks, redo } from "../public/oni-trip.js";
 import { rng } from "./rng.js";
 export const LIFE = [40, 60, 90]; // 命。短い・ふつう・長い
 const LEADERS = Object.keys(LIKE), LEAD = 60, THINK = 90, GIFT = 90; // 待つ秒数。過ぎたら代わりに決めて進める
@@ -17,7 +17,7 @@ export class Oni {
   }
   // 席 i から見た台の上。自分がいつも先。相手の手札と山札は枚数だけ
   view(i) {
-    const { G } = this, me = G.p[i], foe = G.p[1 - i], f = (p) => ({ cap: [...p.cap], life: p.life, x: p.x, xa: p.xa, xk: p.xk, koi: p.koi, base: p.base, n: p.hand.length });
+    const { G } = this, me = G.p[i], foe = G.p[1 - i], f = (p) => ({ cap: [...p.cap], life: p.life, x: p.x, by: p.by, koi: p.koi, base: p.base, n: p.hand.length });
     return { f: [...G.field], h: [...me.hand], d: G.deck.length, m: G.mult, c: G.carry || 0, p: [f(me), f(foe)], ...(me.ch.has("nozoki") && { o: [...foe.hand] }), ...(sees(G, i) && { top: G.deck[0] }) };
   }
   // 相手のお守りは、効いて表になったものだけ。残りは枚数
@@ -42,10 +42,10 @@ export class Oni {
     this.go(!!m.v);
   }
   meet() { if (this.who.every(Boolean)) { this.G.p.forEach((p, i) => (p.id = this.who[i])); this.both((i) => ({ t: "who", kit: this.kit(i) })); this.offer(-1); } }
-  // お守りを3つから1つ。2局目からは札効果も3つから1つ。2組めからは引き直し用
+  // お守りを3つから1つ。2局目からは札効果も3つから1つ。彫り師は1局目から。2組めからは引き直し用
   offer(win) {
-    this.ph = "gift"; this.due = this.t + GIFT; const s = Math.min(5, this.deals), three = (p) => { const T = { ch: [...p.ch], s, me: p.id }, L = []; for (let n = 0; n <= redo(p.id); n++) { const a = charms(T, this.r); L.push(a); T.ch.push(...a); } return L; };
-    this.gift = this.G.p.map((p, i) => ({ ch: three(p), mk: win >= 0 ? Array.from({ length: 1 + redo(p.id) }, () => marks({ s, mk: p.mk }, this.r)) : null, got: null })); this.both((i) => this.given(i));
+    this.ph = "gift"; this.due = this.t + GIFT; const s = Math.min(5, this.deals), three = (p) => { const T = { ch: [...p.ch], mk: p.mk, s, me: p.id }, L = []; for (let n = 0; n <= redo(p.id); n++) { const a = charms(T, this.r); L.push(a); T.ch.push(...a); } return L; };
+    this.gift = this.G.p.map((p, i) => ({ ch: three(p), mk: win >= 0 || early(p.id) ? Array.from({ length: 1 + redo(p.id) }, () => marks({ s, mk: p.mk, ch: [...p.ch] }, this.r, win < 0)) : null, got: null })); this.both((i) => this.given(i));
     this.seats.forEach((q, i) => q.cpu && this.pick(i)); this.settle();
   }
   pick(i) { const g = this.gift[i], p = this.G.p[i]; const L = g.ch.length > 2 && g.ch[0].every((c) => CHARM[c].r === 1) ? g.ch[1] : g.ch[0]; g.got = [g.pre || choose([...p.ch], L, this.r), g.mk && g.mk[0][Math.floor(this.r() * g.mk[0].length)]]; }
