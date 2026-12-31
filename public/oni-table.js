@@ -47,8 +47,11 @@ export const sideOf = (i) => (S.co ? S.co.panel(i) : side[i]);
 export function mini(c, cls = "") { const e = el("span", "mini " + cls), v = face(c, Math.round(Math.min(3, dpr) * 26)), k = el("canvas"); k.width = v.width; k.height = v.height; k.getContext("2d").drawImage(v, 0, 0); e.append(k); return e; }
 export function big(c, w, mk, id) { const e = el("div", "k" + (mk ? " mk" : "")), i = el("div", "in"), v = face(c, Math.round(w * dpr)), k = el("canvas"); k.width = v.width; k.height = v.height; k.getContext("2d").drawImage(v, 0, 0); e.style.cssText = `position:relative;width:${w}px;height:${w * 1.6}px`; i.append(k); if (mk) { e.style.setProperty("--mc", MG[mk][1]); i.append(band(mk, id)); } e.append(i); return e; }
 
+const fit = (iw, ih) => { const W = Math.min(iw, ih * 0.64, 560); return [W, Math.min(W / 360, ih / 634)]; }, grain = (bw) => Math.round(bw * Math.min(Math.min(3, devicePixelRatio || 1), 2.5));
+// 対局の前に札の絵を1枚ずつ用意しておく。始まりで止まらないように
+export function warm() { const w = grain(56 * fit(innerWidth, innerHeight)[1]); let c = -1; const go = () => { face(c, w); if (++c < 48) setTimeout(go, 30); }; setTimeout(go, 200); }
 export function size() {
-  const iw = innerWidth, ih = innerHeight; dpr = Math.min(3, devicePixelRatio || 1); const W = Math.min(iw, ih * 0.64, 560), u = Math.min(W / 360, ih / 634); Object.assign(L, { W, H: ih, u, ox: (iw - W) / 2 }); host.style.setProperty("--u", u + "px"); game.style.width = W + "px";
+  const iw = innerWidth, ih = innerHeight; dpr = Math.min(3, devicePixelRatio || 1); const [W, u] = fit(iw, ih); Object.assign(L, { W, H: ih, u, ox: (iw - W) / 2 }); host.style.setProperty("--u", u + "px"); game.style.width = W + "px";
   const sp = Math.max(0, ih - 634 * u), g = sp / 6; L.bw = 56 * u; L.bh = L.bw * 1.6; L.foe = { y: 0, h: 130 * u + g }; L.me = { h: 122 * u + g }; L.hy = ih - 6 * u - L.bh / 2 - Math.min(12 * u, g * 0.4); L.me.y = L.hy - L.bh / 2 - 30 * u - L.me.h - g * 0.3; L.ny = L.me.y - 42 * u; L.fy0 = L.foe.h + 12 * u; L.fy1 = L.ny - 28 * u;
   const fh = Math.min((L.fy1 - L.fy0 - 7 * u) / 2, 96 * u), fw = Math.min(fh / 1.6, (W - 12 * u - 25 * u) / 6); L.fw = fw; L.fh = fw * 1.6; L.fs = fw / L.bw;
   for (const c of [$("#bg"), $("#fx")]) { c.width = iw * Math.min(2, dpr); c.height = ih * Math.min(2, dpr); } bg();
@@ -73,7 +76,7 @@ export function bg() {
   g.save(); g.translate(0, L.me.y + 10 * u); g.rotate(-0.035); g.globalAlpha = 0.9; brush(g, -20, 18 * u, W + 60, 46 * u, S.mc || "#3a1520", 4, 0.3); g.restore();
 }
 // 札。裏と表の2枚を持つ
-function dress(k) { k.e.style.width = L.bw + "px"; k.e.style.height = L.bh + "px"; const w = Math.round(L.bw * Math.min(dpr, 2.5)); if (k.w === w) return; k.w = w; for (const [n, c] of [[k.f, k.c], [k.b, -1]]) { const v = face(c, w); n.width = v.width; n.height = v.height; n.getContext("2d").drawImage(v, 0, 0); } }
+function dress(k) { k.e.style.width = L.bw + "px"; k.e.style.height = L.bh + "px"; const w = grain(L.bw); if (k.w === w) return; k.w = w; for (const [n, c] of [[k.f, k.c], [k.b, -1]]) { const v = face(c, w); n.width = v.width; n.height = v.height; n.getContext("2d").drawImage(v, 0, 0); } }
 // 変わり札は、いるものだけ台に足す。使い終えた札は消す
 export function grow(ids) { const [x, y] = deckAt(); for (const c of ids) if (!K[c]) { K[c] = sheet(c); dress(K[c]); Q.append(K[c].e); put(c, x, y, L.fs, 0, 1, false, 0); } }
 export const wipe = (c) => { if (c > 47 && K[c]) { K[c].e.remove(); delete K[c]; } }, every = () => K.flatMap((k) => (k ? [k.c] : []));

@@ -7,7 +7,7 @@ import { CAST } from "./cast.js";
 import { skin } from "./skin.js";
 import { dress as ink, GOLD, RED } from "./punk.js";
 import { poster } from "./arena.js";
-import { $, L, MG, S, awake, banner, bare, bit, bolt, burst, call, can, clear, deckAt, el, emblem, fire, flash, fresh, hand, heart, host, hurry, labels, life, make, men, mini, node, ofudas, place, pop, sign, put, rays, ring, root, say, seat, seatMen, shake, size, slash, slots, spot, stain, styled, swap, thunder, tidy, under, wait, whose } from "./oni-table.js";
+import { $, L, MG, S, awake, banner, bare, bit, bolt, burst, call, can, clear, deckAt, el, emblem, fire, flash, fresh, hand, heart, host, hurry, labels, life, make, men, mini, node, ofudas, place, pop, sign, put, rays, ring, root, say, seat, seatMen, shake, size, slash, slots, spot, stain, styled, swap, thunder, tidy, under, wait, warm, whose } from "./oni-table.js";
 import { closer, near, nm, options } from "./oni-assist.js";
 import { feed } from "./oni-log.js";
 import { tell } from "./oni-story.js";
@@ -30,7 +30,7 @@ const read = async (ms) => { let f; await Promise.race([wait(ms), new Promise((o
 const stop = () => { if (S.quit) throw out; }, race = (p) => Promise.race([p, new Promise((_, no) => { quit = () => no(out); })]), nap = async (ms) => { await wait(ms); stop(); };
 function kill() { S.quit = true; ask?.off(); ask = null; quit?.(); hurry(); }
 export async function run(f) { const t = ++turn; Q = []; bell = null; kill(); await flow; if (t !== turn) return; S.quit = false; quit = null; told = {}; pace(); let done; flow = new Promise((ok) => (done = ok)); try { await fonts(); stop(); awake(true); return await f(); } catch (e) { if (e !== out) { console.error(e); throw e; } } finally { S.G = null; guide(""); clock(0); V.over.textContent = ""; $("#game").hidden = true; calmly(); done(); } }
-let prep; const fonts = () => (prep ||= Promise.all([styled, document.fonts.load("20px Fude", "鬼札"), document.fonts.load("20px Fude", "123"), document.fonts.load("700 20px Goth", "命")]).catch(() => {}).then(() => ink()));
+let prep; const fonts = () => (prep ||= Promise.all([styled, document.fonts.load("20px Fude", "鬼札"), document.fonts.load("20px Fude", "123"), document.fonts.load("700 20px Goth", "命")]).catch(() => {}).then(() => { ink(); warm(); }));
 
 // 山場。だれかがこいこいしている間と、命が残り少ない時は曲に太鼓が重なる
 export const post = (q) => { Q.push(q); bell?.(); }, queued = () => Q.length, halt = () => { turn++; kill(); link = null; awake(false); };
@@ -237,7 +237,9 @@ export const oni = (io) => ({
   over: (m) => new Promise((ok) => { Q.push({ ...m, t: "over", ok }); bell?.(); }), // 最後の一撃を見せ終えたら結果を出す
   // 部屋から見る一覧。charms はお守り、list は役
   async book(k) { host.dataset.book = 1; await fonts(); if (!host.dataset.book || S.on) return; size(); host.hidden = false; V.over.textContent = ""; V[k](null); }, unbook,
-  kinds: Object.keys(CHARM).length, early: () => !S.G, front: () => alone(home), saved: () => (P[lane] ? `${P[lane].s + 1}人目の最初から再開できる` : "ここまでの分は残らない"),
+  kinds: Object.keys(CHARM).length, early: () => !S.G, front: () => alone(home),
+  hint() { const d = D_.today(), r = P.drun?.day === d ? P.drun : null; return P.run ? `続き ${P.run.s + 1}人目` : !P.seen ? "" : r ? `今日の続き ${r.s + 1}人目` : P.day?.d === d ? `今日の記録 ${P.day.got}人抜き` : "今日の6人抜き 未挑戦"; }, // ロビーのボタンに添える一言
+  saved: () => (P[lane] ? `${P[lane].s + 1}人目の最初から再開できる` : "ここまでの分は残らない"),
   stop: halt, resume() {}, solo: alone,
   note(s) { if (S.on) pop(innerWidth / 2, 70, s, { size: 20, ms: 2600, up: 10 }); }, // 遊んでいる最中の知らせ
   who: (m, i) => (i !== seated && m.who[0] === m.who[1] ? m.who[i] + ":1" : m.who[i]), hue: (m, i) => (i !== seated && m.who[0] === m.who[1] ? skin(m.who[i] + ":1") : CAST[m.who[i]]).col, paint: (g, x, y, w, m) => poster(g, x, y, w, m.who[m.win]),

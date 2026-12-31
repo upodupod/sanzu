@@ -45,9 +45,9 @@ const bg = $("bg"), g = bg.getContext("2d"); let due = 0, touched = 0, laid = ""
 const nextDraw = (ms) => { clearTimeout(due); due = setTimeout(() => requestAnimationFrame(draw), ms - 12); };
 function draw(now) {
   if (inGame()) return; nextDraw(screen !== "home" ? 300 : eco.on || now - touched > 15000 ? 83 : 42);
-  const d = Math.min(2, devicePixelRatio || 1), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d), W = Math.min(innerWidth, 460);
+  const d = Math.min(2, devicePixelRatio || 1), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d), flat = innerHeight <= 520 && innerWidth >= 640, W = screen !== "home" ? innerWidth : flat ? innerWidth / 2 : Math.min(innerWidth, 460); // flat: 横向きのスマホ。左に絵、右に入力欄
   if (bg.width !== w || bg.height !== h) { bg.width = w; bg.height = h; } const k = [screen, w, h].join(); if (screen !== "home" && laid === k) return; laid = k;
-  g.setTransform(d, 0, 0, d, 0, 0); if (innerWidth > W) { g.fillStyle = INK; g.fillRect(0, 0, innerWidth, innerHeight); g.translate((innerWidth - W) / 2, 0); g.beginPath(); g.rect(0, 0, W, innerHeight); g.clip(); } scene(g, W, innerHeight, now / 1000, screen === "home");
+  g.setTransform(d, 0, 0, d, 0, 0); g.save(); if (innerWidth > W) { g.fillStyle = INK; g.fillRect(0, 0, innerWidth, innerHeight); g.translate(flat ? 0 : (innerWidth - W) / 2, 0); g.beginPath(); g.rect(0, 0, W, innerHeight); g.clip(); } scene(g, W, innerHeight, now / 1000, screen === "home"); g.restore();
 }
 
 // 音の切り替え
@@ -115,20 +115,21 @@ function render() {
   $("games").replaceChildren(...GAMES.map((q) => {
     const b = document.createElement("button"), add = (t, s) => b.append(Object.assign(document.createElement(t), { textContent: s })); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", q.id === pick);
     b.className = "big" + (q.co ? " wide" : ""); b.append(cover(q.id, q.co ? 352 : 176, q.co ? 84 : 116)); add("b", q.name); if (q.max) add("i", q.note || `${q.max}人用`); b.onclick = () => { if (pick !== q.id) { snd.wake(); snd.pick(); snd.pack(kit(q.id)); } pick = q.id; store(localStorage, "sanzu-pick", pick); render(); }; return b;
-  }), Object.assign(document.createElement("p"), { textContent: q.desc })); const goal = room.goals[pick]; $("goal").hidden = !goal; $("len").hidden = $("ground").hidden = $("books").hidden = pick !== "oni"; $("stage").hidden = $("size").hidden = pick !== "tama"; $("team").hidden = pick !== "tama"; $("rise").hidden = pick !== "tama" || n !== 4 || !room.duo; $("deep").hidden = !q.co; if (q.co) deeper(); $("wit").hidden = q.co || people === n; $("goalN").textContent = `${goal}${q.unit || "点"}`; const kept = q.co && mods[pick].saved(people); $("solo").hidden = !(kept || (q.solo && people < 2)); $("solo").replaceChildren(kept ? "続きから" : q.solo || "", ...(kept ? [Object.assign(document.createElement("small"), { textContent: kept.t })] : [])); $("less").disabled = goal <= 1; $("more").disabled = goal >= (q.top || 20);
+  }), Object.assign(document.createElement("p"), { textContent: q.desc })); const goal = room.goals[pick]; $("goal").hidden = !goal; $("len").hidden = $("ground").hidden = $("books").hidden = pick !== "oni"; $("stage").hidden = $("size").hidden = pick !== "tama"; $("team").hidden = pick !== "tama"; $("rise").hidden = pick !== "tama" || n !== 4 || !room.duo; $("deep").hidden = !q.co; if (q.co) deeper(); $("wit").hidden = q.co || people === n; $("goalN").textContent = `${goal}${q.unit || "点"}`; const kept = q.co && mods[pick].saved(people); $("solo").hidden = !(kept || (q.solo && people < 2)); const tag = kept ? kept.t : q.solo && mods[pick].hint(); $("solo").replaceChildren(kept ? "続きから" : q.solo || "", ...(tag ? [Object.assign(document.createElement("small"), { textContent: tag })] : [])); $("less").disabled = goal <= 1; $("more").disabled = goal >= (q.top || 20);
   seg("stage", [["rand", "ランダム"], ...Object.entries(STAGES).map(([k, s]) => [k, s.name])], room.stage); seg("size", SIZES.map((s, k) => [k, s.name]), room.size); seg("wit", [[0, "弱い"], [1, "ふつう"], [2, "強い"]], room.wit); seg("len", [[0, "短い"], [1, "ふつう"], [2, "長い"]], room.len);
   seg("ground", [["rand", "ランダム"], ...Object.entries(GROUND)], room.ground); [...$("ground").children].forEach((b, i) => { const id = Object.keys(GROUND)[i - 1], c = document.createElement("canvas"); c.width = 116; c.height = 100; const g = c.getContext("2d"); if (id) g.drawImage(thumb(id, 58, 50), 0, 0); else Object.keys(GROUND).forEach((k, n) => g.drawImage(thumb(k, 58, 50), 46, 0, 24, 100, n * 23.2, 0, 24, 100)); b.prepend(c); });
   // 2対2: 空席はCPUで埋まる。組分けは「戦う」のあと、毎試合
   seg("team", [[0, "個人戦"], [1, "2対2"]], room.duo ? 1 : 0, "duo"); seg("rise", [[1, "あり"], [0, "なし"]], room.rise);
   // 途中で抜けた人とあとから来た人。いまの試合が終わるまで部屋で待つ
   const busy = room.phase !== "lobby" && room.phase !== "over"; $("lobby").classList.toggle("busy", busy);
-  const over = q.max && people > q.max; $("start").disabled = busy || (n < 2 && !q.co) || over; $("start").textContent = busy ? "試合が終わるのを待つ" : q.co && !over ? (people < 2 ? "1人で行く" : "2人で行く") : over ? `${q.max}人まで遊べます` : n < 2 ? "友達を呼ぶかCPUを入れる" : "戦う";
+  const over = q.max && people > q.max; $("start").disabled = busy || over; $("start").textContent = busy ? "試合が終わるのを待つ" : q.co && !over ? (people < 2 ? "1人で行く" : "2人で行く") : over ? `${q.max}人まで遊べます` : lone() ? "CPUと戦う" : "戦う";
 }
 // 道連れの深さ。部屋を作った人のスマホが前の深さを覚えていれば、部屋に入った時に戻す
 let sunk = ""; const deeper = () => { const host = room.you === 0, set = (deep) => { snd.wake(); snd.tick(); send({ t: "set", deep }); }, last = mods.michi.deep.record().last; if (host && sunk !== code) { sunk = code; if (last && !room.deep) return void send({ t: "set", deep: last }); } mods.michi.deep.lobby($("deep"), room.deep || 0, host, set); };
+const lone = () => room.players.length < 2 && !GAMES.find((q) => q.id === pick).co; // 1人きり。押したら相手のCPUを1人入れて始める
 function seg(key, L, now, to = key) { $(key).replaceChildren(...L.map(([v, s]) => { const b = Object.assign(document.createElement("button"), { type: "button", textContent: s }); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", v === now); b.onclick = () => { snd.wake(); snd.tick(); if (v !== now) send({ t: "set", [to]: v }); }; return b; })); }
 for (const [k, d] of [["less", -1], ["more", 1]]) $(k).onclick = () => { snd.wake(); snd.tick(); send({ t: "set", d, game: pick }); };
-$("start").onclick = () => { snd.wake(); snd.sfx("lock"); send({ t: "start", game: pick }); };
+$("start").onclick = () => { snd.wake(); snd.sfx("lock"); if (lone()) send({ t: "cpu", on: true, n: room.players.length }); send({ t: "start", game: pick }); };
 // 1人用。友達が部屋に来たら画面の上で知らせる
 $("solo").onclick = () => { snd.wake(); snd.sfx("lock"); if (pick === "michi") return void send({ t: "start", game: pick, load: mods.michi.saved(room.players.filter((p) => !p.cpu).length)?.load(room.you) }); snd.pack("oni"); alone(1); show("oni"); mods.oni.solo(() => { alone(0); render(); }); };
 $("books").querySelector("small").textContent = `全${mods.oni.kinds}種`; $("feat").onclick = () => { snd.wake(); mods.oni.book("feats"); }; for (const b of $("books").children) b.onclick = () => { snd.wake(); mods.oni.book(b.dataset.k); };
