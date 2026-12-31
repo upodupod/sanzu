@@ -43,7 +43,7 @@ export function lobby(e, n, host, set, day, run) {
 
 /* ---- 妖怪帳 ---- */
 // 技の説明を、数の決まっていない場面でも読める文に
-export const plain = (k, two = true) => [["#枚", ""], ["命-#", "命が減る"], ["攻撃+# 当たるたび増える", "攻撃が上がる 当たるたび増える"], ["ずっと攻撃+#", "ずっと攻撃が上がる"], ["敵の命+#", "敵の命が戻る"], ["力-#", "力が減る"], ["#番つづく", "何番かつづく"], ["@", "札を出せなくなる"]].reduce((s, [a, b]) => s.replace(a, b), (!two && DO[k].s1) || DO[k].s);
+export const plain = (k, two = true) => [["#枚", ""], ["命-#", "命が減る"], ["攻撃+# 当たるたび増える", "攻撃が上がる 当たるたび増える"], ["ずっと攻撃+#", "ずっと攻撃が上がる"], ["敵の命+#", "敵の命が戻る"], ["力-#", "力が減る"], ["#番つづく", "何番かつづく"], ["@", "札を出せなくなる"], ["攻撃+#", "攻撃が上がる"]].reduce((s, [a, b]) => s.replace(a, b), (!two && DO[k].s1) || DO[k].s);
 // 会った妖怪の技とこう動く。まだ会っていない妖怪は影だけ
 export function yokai() {
   summon(); const r = record(), box = node("div", "yb"), top = node("div", "yt", `<h2>妖怪帳</h2>`), end = node("button", "", "とじる"), grid = node("div", "yg"), info = node("div", "yi"), L = Object.keys(FOE).sort((a, b) => BOSS.includes(a) - BOSS.includes(b)); end.type = "button"; end.onclick = () => box.remove(); top.append(end); let on = null;
