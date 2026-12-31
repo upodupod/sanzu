@@ -182,7 +182,6 @@ $("invite").onclick = async () => {
   try { await navigator.clipboard.writeText(url); b.textContent = "リンクをコピーしました"; } catch { b.textContent = url; }
   setTimeout(() => (b.textContent = "仲間を呼ぶ"), 2500);
 };
-addEventListener("pointerdown", () => snd.wake(), { passive: true });
 // 両手の親指で遊ぶので、指2本で画面を拡大させない。iPhoneは viewport の拡大禁止を無視するため、触った時点で止める
 // もう拡大している時だけは止めない。つまんで元に戻せるように
 const eye = window.visualViewport, big = () => eye?.scale > 1.01, hold = { passive: false }, nope = (e) => { if (e.cancelable) e.preventDefault(); }, field = (e, s = "#play") => e.target.closest?.(s) && !e.target.closest("#pick,#tray");
