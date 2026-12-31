@@ -273,3 +273,11 @@ test("魂撃ち 2対2: 組分けは毎試合。好きな方へ入り、始まる
   { const g = at([{}, {}, {}, {}]); g.input(3, { t: "side", k: 1 }); go(g, 30 * 21); assert.equal(g.ph, "class", "選ばない人がいても、時間が来たら始まる"); assert.equal(g.team[3], 1); two(g.team); }
   for (let s = 1; s < 9; s++) { const g = at(Array(4).fill({ cpu: true }), s); go(g); two(g.team); } assert.equal(at([{}, {}, {}]).ph, "class", "3人なら個人戦"); assert.equal(at([{}, {}, {}, { away: true }]).ph, "side");
 });
+
+test("魂撃ち: CPU「鬼」の段。CPUだけが強くなり、人と組んだCPUには付かない", async () => {
+  const { TOP, edge, tell } = await import("../public/tama-fiend.js"); for (let n = 2; n <= TOP; n++) { const a = edge(n - 1), b = edge(n); assert.ok(Object.keys(a).every((k) => b[k] >= a[k])); assert.ok(Object.keys(a).some((k) => b[k] > a[k]), `鬼${n}`); assert.ok(tell(n).length >= tell(n - 1).length); }
+  const mk = (seats, o) => Object.assign(new Tama({ seats, seed: 5, goal: 5, ...o }), bots.tama), cpu = { cpu: true, wit: 3, deep: 8 };
+  const g = mk([{ cpu: false }, { ...cpu }]); g.input(0, { t: "cls", c: "gun" }); for (let k = 0; k < 4000 && !g.f; k++) { g.drive(1 / 30); g.tick(1 / 30); } const sum = (c) => Object.values(c).reduce((a, n) => a + n, 0);
+  assert.equal(sum(g.c[0]), 0); assert.ok(sum(g.c[1]) >= 3); assert.equal(g.f.p[0].ou, 0); assert.equal(g.f.p[1].ou, 1); assert.equal(g.f.p[1].hp, g.f.p[1].max);
+  const t = mk([{ cpu: false }, { ...cpu }, { ...cpu }, { ...cpu }], { team: [0, 0, 1, 1] }); assert.deepEqual([0, 1, 2, 3].map((i) => t.fiend(i).gift), [0, 0, 3, 3]);
+});

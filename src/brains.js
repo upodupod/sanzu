@@ -40,11 +40,11 @@ export const tama = {
   drive(dt) { if (this.ph === "side") return;
     this.seats.forEach((seat, i) => {
       if (!seat.cpu) return; const u = this.u[i], b = (u.b ||= { w: 0, flip: 0, side: 1, ...CPU[seat.wit ?? 1], wait: 0.7 + this.r() * 1.6 });
-      if (this.ph === "class") { if (!this.cls[i] && (b.wait -= dt) <= 0) { const K = Object.keys(CLASS), F = K.filter((k) => !this.cls.includes(k)), L = F.length ? F : K; this.input(i, { t: "cls", c: L[Math.floor(this.r() * L.length)], k: Math.floor(Math.random() * 4), g: (seat.wit ?? 1) * 2 + Math.floor(Math.random() * 2) }); } return; }
+      if (this.ph === "class") { if (!this.cls[i] && (b.wait -= dt) <= 0) { const K = Object.keys(CLASS), F = K.filter((k) => !this.cls.includes(k)), L = F.length ? F : K; this.input(i, { t: "cls", c: L[Math.floor(this.r() * L.length)], k: Math.floor(Math.random() * 4), g: Math.min(6, (seat.wit ?? 1) * 2 + Math.floor(Math.random() * 2)) }); } return; }
       if (this.ph === "pick" && u.picks > 0) { if (b.n !== this.n * 9 + u.picks) { b.n = this.n * 9 + u.picks; b.wait = 0.8 + this.r() * 1.8; } if ((b.wait -= dt) <= 0) { const c = this.c[i], w = u.offer.map((k) => { const d = gain(c, k, this.menu[this.cls[i]]), up = (f) => f(d).length - f(c).length, on = combos(c).some((q) => c[`*${q}`] < 2 && COMBO[q].need.includes(k)); return (k[0] === "*" ? 1.2 : k[0] === "!" ? 1.4 : 0) + this.r() * 1.6 + (up(combos) > 0 ? 0.6 : 0) + (up(evos) > 0 ? 1.6 : 0) + (on ? 0.45 : 0) + (up(combos) + up(evos) > 0 || on ? b.wise || 0 : 0); }); this.input(i, { t: "pick", n: w.indexOf(Math.max(...w)) }); } }
       const p = this.f.p[i], ks = this.f.kills[i]; if (b.kn !== this.n) { b.kn = this.n; b.ks = 0; } if (ks > b.ks) { b.ks = ks; if (this.r() < 0.4) this.input(i, { t: "yell" }); } if (this.ph !== "fight" || !p.alive) return; if ((b.w -= dt) <= 0) { b.w = b.slow * (1 + this.r() * 0.66); if (this.r() < b.lazy) p.a = null; else this.think(p, b); }
     });
   },
 };
-// 強さ。弱い、ふつう、強い。反応の間隔(秒)、弾を避けたがる度合い、必殺でよける確率、奥義の使いそびれ、棒立ちになる確率
-export const CPU = [{ slow: 0.62, wary: 0.08, nerve: 0, late: 0.3, lazy: 0.3 }, { slow: 0.3, wary: 0.45, nerve: 0.05, late: 1, lazy: 0 }, { slow: 0.1, wary: 0.7, nerve: 0.4, late: 1.6, lazy: 0, wise: 1.6, look: 6 }];
+// 強さ。弱い、ふつう、強い、鬼。反応の間隔(秒)、弾を避けたがる度合い、必殺でよける確率、奥義の使いそびれ、棒立ちになる確率
+export const CPU = [{ slow: 0.62, wary: 0.08, nerve: 0, late: 0.3, lazy: 0.3 }, { slow: 0.3, wary: 0.45, nerve: 0.05, late: 1, lazy: 0 }, { slow: 0.1, wary: 0.7, nerve: 0.4, late: 1.6, lazy: 0, wise: 1.6, look: 6 }, { slow: 0.075, wary: 0.8, nerve: 0.55, late: 2.2, lazy: 0, wise: 2.4, look: 7 }];

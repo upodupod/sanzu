@@ -5,7 +5,7 @@ import { LIKE, charms, choose, early, marks, redo, take } from "../public/oni-tr
 import { rng } from "./rng.js";
 export const LIFE = [50, 70, 100]; // 命。短い・ふつう・長い
 const LEADERS = Object.keys(LIKE), LEAD = 60, THINK = 90, GIFT = 120; // 待つ秒数。過ぎたら代わりに決めて進める
-const WIT = [[0.45, 0.5], [0.8, 0.9], [1, 1]]; // CPUの強さ。うっかりの少なさと、こいこいの強気
+const WIT = [[0.45, 0.5], [0.8, 0.9], [1, 1], [1, 1]]; // CPUの強さ。うっかりの少なさと、こいこいの強気
 
 export class Oni {
   static id = "oni"; static fps = 10; static seats = 2; static hold = 180; // hold: 接続が切れた人を待つ秒数
