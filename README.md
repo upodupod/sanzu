@@ -253,7 +253,7 @@ npm test
 
 ### 敵
 
-道連れだけの妖怪16体。道の主は4体のうちどれか。
+道連れだけの妖怪16体。道の主は4体のうちどれか。はじめて会った時に技と「こう動く」を紹介。会った妖怪とたおした数はロビーの「妖怪帳」に残る。
 
 | 妖怪 | 技 | こう動く |
 |---|---|---|
@@ -327,7 +327,7 @@ npm run deploy
 - `public/michi.js` … 道連れの画面の進行。戦いの台は `michi-table.js`、地図は `michi-map.js`、秘宝選びと寄り道と結果は `michi-ui.js`。札と演出は鬼札と共通
 - `public/michi-event.js` `public/michi-scene.js` … 道連れの出来事26種の中身と絵
 - `public/yokai.js` `public/yokai2.js` … 道連れの妖怪16体の絵
-- `public/michi-deep.js` … 地獄の丁目の記録とロビーの選ぶ欄
+- `public/michi-deep.js` … 地獄の丁目の記録、ロビーの選ぶ欄、妖怪帳
 - `public/ahead.js` … スマホ側で先に動かし、通信の遅れを隠す計算
 - `public/tama-core.js` … 魂撃ちの攻撃と力の一覧、戦いの計算。サーバー、スマホの先読み、カードの見本で同じものを使う
 - `public/tama-place.js` … 魂撃ちの場所ごとの床の模様と灯籠流しや火の粉などの空気

@@ -25,23 +25,23 @@ export const DO = {
 };
 // n: 攻撃の強さ、x: いっしょに来る技、v: その数。home: 戦う場所
 export const FOE = {
-  susu: { hp: 0.95, home: "toba", t: "場の札を燃やす", x: "moeru", L: [{ n: 4, x: "moeru", v: 1 }, { n: 11 }, { n: 5, x: "moeru", v: 2 }, { n: 15 }] },
-  nui: { hp: 1, home: "yoko", t: "場の札を縫いとめる", x: "nuu", L: [{ n: 4, x: "nuu", v: 3 }, { n: 10 }, { n: 6, x: "nuu", v: 3 }, { n: 16 }] },
-  garan: { hp: 1.05, home: "sanzu", t: "鎧で受け止める", x: "yoroi", L: [{ n: 4 }, { n: 4, x: "yoroi", v: 12 }, { n: 17 }] },
-  gama: { hp: 0.9, home: "torii", t: "喰って命を戻す", x: "kuu", L: [{ n: 6 }, { n: 3, x: "kuu", v: 0.09 }, { n: 19 }] },
-  nama: { hp: 1, home: "sanzu", t: "取った札をゆすって落とす", x: "yure", L: [{ n: 5 }, { n: 4, x: "yure", v: 3 }, { n: 16 }] },
-  yume: { hp: 0.95, home: "torii", t: "悪夢の札を混ぜ 手を止める", x: "akumu", L: [{ n: 4, x: "akumu", v: 3 }, { n: 8 }, { n: 4, x: "shibari", v: 1 }, { n: 15 }] },
-  take: { hp: 0.95, home: "goku", t: "毒をばらまく", x: "doku", L: [{ n: 4, x: "doku", v: 3 }, { n: 10 }, { n: 5, x: "doku", v: 3 }, { n: 14 }] },
-  hibi: { hp: 1, home: "yoko", t: "放った力を鏡で返す", x: "hane", L: [{ n: 7, x: "hane", v: 5 }, { n: 10 }, { n: 8, x: "hane", v: 6 }, { n: 15 }] },
-  futa: { hp: 0.95, home: "toba", t: "手札をつまみ食い", x: "tsuma", L: [{ n: 5, x: "tsuma", v: 1 }, { n: 10 }, { n: 6, x: "tsuma", v: 1 }, { n: 15 }] },
-  kuruma: { hp: 1, home: "goku", t: "当たるたび勢いづく", x: "ikioi", L: [{ n: 5, x: "ikioi", v: 3 }, { n: 7, x: "ikioi", v: 3 }, { n: 10 }] },
-  busuma: { hp: 0.95, home: "torii", t: "奥義のたまりを吸う", x: "sui", L: [{ n: 5, x: "sui", v: 1 }, { n: 11 }, { n: 7 }, { n: 15 }] },
-  amano: { hp: 0.95, home: "yoko", t: "盾をあべこべにする", x: "saka", L: [{ n: 4, x: "saka", v: 1 }, { n: 9 }, { n: 13 }] },
-  watashi: { hp: 1.04, home: "sanzu", t: "札を奪い 力をためて振り下ろす", x: "ubau", L: [{ n: 6 }, { n: 4, x: "ubau", v: 1 }, { n: 4, x: "tameru", v: 1 }, { n: 11 }], R: [{ n: 8 }, { n: 5, x: "ubau", v: 1 }, { n: 4, x: "tameru", v: 1 }, { n: 13 }] },
-  nurari: { hp: 0.95, home: "toba", t: "偽札を混ぜ 2人の手札を入れかえる", x: "nise", L: [{ n: 5, x: "nise", v: 3 }, { n: 8 }, { n: 5, x: "kawari", v: 1 }, { n: 12 }], R: [{ n: 6, x: "nise", v: 3 }, { n: 7, x: "kawari", v: 1 }, { n: 12 }] },
+  susu: { hp: 0.95, home: "toba", t: "場の札を燃やす", how: "火の印の札を先に取る", x: "moeru", L: [{ n: 4, x: "moeru", v: 1 }, { n: 11 }, { n: 5, x: "moeru", v: 2 }, { n: 15 }] },
+  nui: { hp: 1, home: "yoko", t: "場の札を縫いとめる", how: "縫われる前に取る", x: "nuu", L: [{ n: 4, x: "nuu", v: 3 }, { n: 10 }, { n: 6, x: "nuu", v: 3 }, { n: 16 }] },
+  garan: { hp: 1.05, home: "sanzu", t: "鎧で受け止める", how: "鎧を着る番を0まで防ぐ", x: "yoroi", L: [{ n: 4 }, { n: 4, x: "yoroi", v: 12 }, { n: 17 }] },
+  gama: { hp: 0.9, home: "torii", t: "喰って命を戻す", how: "丸呑みの番を0まで防ぐ", x: "kuu", L: [{ n: 6 }, { n: 3, x: "kuu", v: 0.09 }, { n: 19 }] },
+  nama: { hp: 1, home: "sanzu", t: "取った札をゆすって落とす", how: "役ができたら欲ばらず放つ", x: "yure", L: [{ n: 5 }, { n: 4, x: "yure", v: 3 }, { n: 16 }] },
+  yume: { hp: 0.95, home: "torii", t: "悪夢の札を混ぜ 手を止める", how: "悪夢札が増える前に決める", x: "akumu", L: [{ n: 4, x: "akumu", v: 3 }, { n: 8 }, { n: 4, x: "shibari", v: 1 }, { n: 15 }] },
+  take: { hp: 0.95, home: "goku", t: "毒をばらまく", how: "毒の番を0まで防ぐ", x: "doku", L: [{ n: 4, x: "doku", v: 3 }, { n: 10 }, { n: 5, x: "doku", v: 3 }, { n: 14 }] },
+  hibi: { hp: 1, home: "yoko", t: "放った力を鏡で返す", how: "鏡の番に放たない。0まで防げば割れる", x: "hane", L: [{ n: 7, x: "hane", v: 5 }, { n: 10 }, { n: 8, x: "hane", v: 6 }, { n: 15 }] },
+  futa: { hp: 0.95, home: "toba", t: "手札をつまみ食い", how: "「食」の印の手札を先に出す", x: "tsuma", L: [{ n: 5, x: "tsuma", v: 1 }, { n: 10 }, { n: 6, x: "tsuma", v: 1 }, { n: 15 }] },
+  kuruma: { hp: 1, home: "goku", t: "当たるたび勢いづく", how: "0まで防いで勢いを止める", x: "ikioi", L: [{ n: 5, x: "ikioi", v: 3 }, { n: 7, x: "ikioi", v: 3 }, { n: 10 }] },
+  busuma: { hp: 0.95, home: "torii", t: "奥義のたまりを吸う", how: "奥義をためこまない", x: "sui", L: [{ n: 5, x: "sui", v: 1 }, { n: 11 }, { n: 7 }, { n: 15 }] },
+  amano: { hp: 0.95, home: "yoko", t: "盾をあべこべにする", how: "「逆」の番は印の札を避ける", x: "saka", L: [{ n: 4, x: "saka", v: 1 }, { n: 9 }, { n: 13 }] },
+  watashi: { hp: 1.04, home: "sanzu", t: "札を奪い 力をためて振り下ろす", how: "力ための次の番に盾の札を残す", x: "ubau", L: [{ n: 6 }, { n: 4, x: "ubau", v: 1 }, { n: 4, x: "tameru", v: 1 }, { n: 11 }], R: [{ n: 8 }, { n: 5, x: "ubau", v: 1 }, { n: 4, x: "tameru", v: 1 }, { n: 13 }] },
+  nurari: { hp: 0.95, home: "toba", t: "偽札を混ぜ 2人の手札を入れかえる", how: "大事な札から先に出す", x: "nise", L: [{ n: 5, x: "nise", v: 3 }, { n: 8 }, { n: 5, x: "kawari", v: 1 }, { n: 12 }], R: [{ n: 6, x: "nise", v: 3 }, { n: 7, x: "kawari", v: 1 }, { n: 12 }] },
   // tide: 何番放たなければ大波が来るか、wave: 大波の強さ
-  umi: { hp: 0.95, home: "sanzu", t: "潮が満ちれば大波 場の札もさらう", x: "nagasu", tide: 3, wave: 4.5, L: [{ n: 6 }, { n: 5, x: "nagasu", v: 1 }, { n: 10 }], R: [{ n: 7, x: "nagasu", v: 1 }, { n: 8 }, { n: 12 }] },
-  yama: { hp: 0.9, home: "goku", t: "お守りを封じ 包丁を研ぐ", x: "fuu", L: [{ n: 5, x: "fuu", v: 1 }, { n: 9 }, { n: 4, x: "togi", v: 1.2 }, { n: 11 }], R: [{ n: 6, x: "fuu", v: 1 }, { n: 10 }, { n: 5, x: "togi", v: 1.2 }, { n: 12 }] },
+  umi: { hp: 0.95, home: "sanzu", t: "潮が満ちれば大波 場の札もさらう", how: "3番たつ前に放つ", x: "nagasu", tide: 3, wave: 4.5, L: [{ n: 6 }, { n: 5, x: "nagasu", v: 1 }, { n: 10 }], R: [{ n: 7, x: "nagasu", v: 1 }, { n: 8 }, { n: 12 }] },
+  yama: { hp: 0.9, home: "goku", t: "お守りを封じ 包丁を研ぐ", how: "こまめに放ってお守りを取り戻す", x: "fuu", L: [{ n: 5, x: "fuu", v: 1 }, { n: 9 }, { n: 4, x: "togi", v: 1.2 }, { n: 11 }], R: [{ n: 6, x: "fuu", v: 1 }, { n: 10 }, { n: 5, x: "togi", v: 1.2 }, { n: 12 }] },
 };
 export const BOSS = ["watashi", "nurari", "umi", "yama"]; // 道の主。どれが待っているかは旅ごとに変わる
 // 変わり札。月のない札。手札なら好きな時に出せる。山札ならめくれた時に効く。番号は48から8つずつ

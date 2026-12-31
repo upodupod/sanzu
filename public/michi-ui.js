@@ -11,7 +11,7 @@ import * as V from "./oni-sheets.js";
 import { sfx } from "./sound.js";
 import { EVENT, apart, opts, words } from "./michi-event.js";
 import { scene } from "./michi-scene.js";
-import { badge, choose } from "./michi-deep.js";
+import { badge, choose, plain } from "./michi-deep.js";
 
 const blaze = (g, x, y, w, h, t, k) => { for (const [s, c] of [[1, "#c30d26"], [0.72, "#ff7a1a"], [0.42, "#ffd21f"]]) { const a = Math.sin(t * 5 + k) * w * 0.12, b = Math.sin(t * 7.3 + k * 2) * w * 0.1; g.fillStyle = c; g.beginPath(); g.moveTo(x - w * s, y); g.quadraticCurveTo(x - w * s * 1.1, y - h * s * 0.55, x + a * s, y - h * s * (1 + Math.sin(t * 6 + k) * 0.06)); g.quadraticCurveTo(x + w * s * 1.1 + b, y - h * s * 0.5, x + w * s, y); g.fill(); } };
 // 寄り道の絵
@@ -79,4 +79,9 @@ export function ending(m, me, names, send, got, host) {
   p.append(el("p", "tx", `${m.won ? `残りの命 <b>${m.left}</b>` : `<b>${m.step + 1}</b>段目まで登った`}　たおした敵 <b>${m.down}</b><br>最大の一撃 <b>${m.big}</b>${m.bn ? `（${m.bn}）` : ""}`)); if (m.rel?.length) { const r = el("div", "rr"); for (const k of m.rel) r.append(relic(k)); p.append(r); }
   if (got?.open) { const D = M.DEEP[got.open - 1], o = el("div", "dop", `<h3>${got.open}丁目が開いた</h3><p><i>${D.m}</i><b>${D.n}</b>${D.t}</p>`); p.append(o); setTimeout(() => o.isConnected && sfx("reveal"), 900); } else if (got?.seal) p.append(el("p", "tx", `${CAST[me.split(":")[0]].name}に踏破の印`));
   const on = got && host && m.deep < M.DEEPS, r = el("div", "row"), a = el("button", "btn", on ? `${m.deep + 1}丁目へ` : "もう一度"), b = el("button", "btn k", "部屋へ"); tap(a, () => { sfx("lock"); a.disabled = true; if (on) { choose(m.deep + 1); send({ t: "set", deep: m.deep + 1 }); } send({ t: "start", game: "michi" }); }); tap(b, () => { sfx("tick"); send({ t: "lobby" }); }); r.append(a, b); p.append(r); e.append(p);
+}
+// はじめて会う妖怪の紹介。技とこう動く、の2つだけ。押せばすぐ消える
+export async function greet(id, two) {
+  const F = M.FOE[id], X = [...(F.tide ? ["mizu"] : []), F.x].slice(0, 2), e = el("div", "nw"), p = el("div", "", `<small>はじめての妖怪</small><h2>${nmOf(id)}</h2>`); e.style.setProperty("--c", colOf(id)); for (const x of X) { const D = M.DO[x]; p.append(el("p", "ws", `<i style="background:${D.c}">${D.m}</i><span><b>${D.n}</b>${plain(x, two)}</span>`)); }
+  p.append(el("p", "wh", `<b>こう動く</b>${F.how}`), el("p", "wt2", "画面を押して先へ")); const f = el("div", "wf"); f.append(faceNode(id, 116, 116, 1, colOf(id))); e.append(f, p); $("#game").parentNode.append(e); sfx("reveal"); await Promise.race([wait(5200), new Promise((ok) => setTimeout(() => tap(e, () => { sfx("tick"); ok(); }), 250))]); e.animate([{ opacity: 1 }, { opacity: 0 }], 140).onfinish = () => e.remove();
 }
