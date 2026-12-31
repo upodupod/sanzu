@@ -5,7 +5,7 @@ import { COMMON, CHARM, CLASS, CUP, GROUND, HOME, MARK, KIND, LIGHT, RED, TOP, T
 import { brain, plays, run } from "../public/oni-cpu.js";
 import * as F from "../public/feat.js";
 import { RULE, brag, daily, dice, open } from "../public/oni-day.js";
-import { LEVEL, STAGE, begin, charms, choose, early, foe, gates, marks, pocket, redo, take } from "../public/oni-trip.js";
+import { DEPTH, HELL, LEVEL, STAGE, begin, charms, choose, early, foe, gates, marks, pocket, redo, take } from "../public/oni-trip.js";
 import { CAST } from "../public/cast.js";
 import { tell } from "../public/oni-story.js";
 import { LOOP, SFX } from "../public/audio/table.js";
@@ -253,4 +253,12 @@ test("鬼札: 戦闘ログ。取った札は全部のり、命の増減がつな
       for (const R of D.rows) for (const [k, x, y] of R.l) { assert.equal(x, at[k]); at[k] = y; } assert.deepEqual(at, G.p.map((p) => p.life)); if (!G.over.zap) assert.equal(D.end.i, G.over.win); for (const s of D.rows.flatMap((x) => x.s)) if (s.e) assert.ok(def(s.e)?.n, s.e);
     }
   }
+});
+test("鬼札: 地獄。深いほど決まりが重なり、相手の強さと品ぞろえに効く", () => {
+  assert.equal(DEPTH, 8); assert.equal(begin("oni", "futsu").deep, undefined); const at = (d) => begin("oni", "futsu", d), many = (T, f) => Array.from({ length: 60 }, (_, s) => f({ ...T, s: s % 6 }, rng(s + 1)));
+  for (let d = 1; d <= DEPTH; d++) { const T = at(d); assert.equal(T.deep, d); HELL.forEach((h, i) => { for (const [k, v] of Object.entries(h.set)) if (i < d) assert.equal(T[k], v, h.n); else assert.equal(T[k], k === "life" || k === "max" ? (d > 3 ? 38 : 45) : undefined, h.n); }); }
+  const men = (d) => many(at(d), (T, r) => foe("oni", T.s, "futsu", r, T)), a = men(0), b = men(DEPTH);
+  a.forEach((A, i) => { const B = b[i]; assert.ok(B.life > A.life); assert.equal(B.ch.length, A.ch.length + 1); assert.equal(Object.keys(A.mk).length, 0); assert.ok(Object.keys(B.mk).length); for (const c of B.ch) if (CHARM[c].v) assert.equal(B.lv[c], Math.min(TOP, STAGE[i % 6].lv + 1)); });
+  assert.ok(many(at(5), (T, r) => charms(T, r).length).every((n) => n === 5)); assert.ok(many(at(6), (T, r) => charms(T, r).length).every((n) => n === 4));
+  const G = { n: 1, turn: 0, mult: 1, carry: 0, field: [], deck: [], p: [player("oni", 45, [], {}), player("kapa", 45, [], {})] }; G.p[1].edge = 1; deal(G, rng(2)).next(); G.p[1].cap = [...RED]; G.p[0].cap = [...RED]; assert.equal(worth(G, 1).mul, worth(G, 0).mul + 1);
 });

@@ -141,10 +141,11 @@ export const TRAIT = {
 export const classOf = (id) => TRAIT[id.split(":")[0]]?.k || "";
 export const is = (p, id) => p.id === id || p.id.startsWith(id + ":");
 // 名前と説明。id は持ち主のリーダー。だたらだけ札効果の数字が1つ大きい
+const EDGE = { n: "地獄の主", s: "倍率+1", t: "倍率2から始まる" };
 export const MORE = {}; // 道連れの間だけ入る、説明つきの持ち物(秘宝)
 export const MODE = { co: 0 }; // co: 道連れの間は1。リーダーの持ち味の代わりに奥義を使う
 const POW = ["rai", "yakuso", "haku"], pow = (p) => (is(p, "kaji") ? 4 : 3);
-export const def = (k, id = "", lv = 1) => { if (k[0] === "@") return TRAIT[k.slice(1)]; if (CHARM[k]) return { ...CHARM[k], t: say(k, lv) }; if (MORE[k]) return MORE[k]; const M = MARK[k]; return !MODE.co && POW.includes(k) && is({ id }, "kaji") ? { ...M, s: M.s.replace("3", "4"), t: M.t.replace("3", "4") } : M; };
+export const def = (k, id = "", lv = 1) => { if (k[0] === "@") return TRAIT[k.slice(1)] || EDGE; if (CHARM[k]) return { ...CHARM[k], t: say(k, lv) }; if (MORE[k]) return MORE[k]; const M = MARK[k]; return !MODE.co && POW.includes(k) && is({ id }, "kaji") ? { ...M, s: M.s.replace("3", "4"), t: M.t.replace("3", "4") } : M; };
 const own = (p, k) => (k[0] === "@" ? is(p, k.slice(1)) : p.ch.has(k)), tag = (i, k, v, b) => ({ i, [k[0] === "@" ? "l" : CHARM[k] ? "c" : "m"]: k, v, ...(b && { b: 1 }) });
 // 山札が上から何枚見えるか
 export const sees = (G, i) => Math.min(G.deck.length, num(G.p[i], "senri"));
@@ -225,7 +226,7 @@ const sting = (p, i, fx) => { if (!p.st.cut && p.life && p.ch.has("gekirin")) fx
 const fill = (p, i, n, fx) => { const v = Math.max(0, Math.min(n, p.max - p.life)); p.life += v; if (n > 0 && !p.st.heal) { p.st.heal = 1; if (p.ch.has("waki")) fx.push(tag(i, "waki", "この局+5文")); } return v; };
 export function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export function setup(G, r) {
-  for (const p of G.p) { p.cap = []; p.x = 0; p.by = {}; p.tmp = {}; p.st = fresh(); p.st.sore = p.sore ? 1 : 0; if (p.sore && p.ch.has("kaeri")) lift(p, "kaeri", num(p, "kaeri")); if (p.ch.has("nenrin")) p.g.nenrin = (p.g.nenrin || 0) + 1; p.up = p.sore && p.ch.has("oki"); p.sore = 0; p.koi = 0; p.base = 0; p.told = new Set(); } G.mult = 1 + (G.carry || 0) + (G.lead || 0); G.over = null;
+  for (const p of G.p) { p.cap = []; p.x = p.edge || 0; p.by = p.edge ? { "@edge": p.edge } : {}; p.tmp = {}; p.st = fresh(); p.st.sore = p.sore ? 1 : 0; if (p.sore && p.ch.has("kaeri")) lift(p, "kaeri", num(p, "kaeri")); if (p.ch.has("nenrin")) p.g.nenrin = (p.g.nenrin || 0) + 1; p.up = p.sore && p.ch.has("oki"); p.sore = 0; p.koi = 0; p.base = 0; p.told = new Set(); } G.mult = 1 + (G.carry || 0) + (G.lead || 0); G.over = null;
   for (;;) {
     const d = shuffle(Array.from({ length: 48 }, (_, i) => i), r); if (G.fix) { d.length = 0; d.push(...G.fix); }
     const pull = (f) => { const k = d.findIndex(f); return k < 0 ? [] : d.splice(k, 1); };
