@@ -20,7 +20,7 @@ export const CLASS = {
 };
 // 奥義。need: たまるまでの傷の量(体力の倍率をかける)。戦をまたいで持ち越す。n: 数、d: 1発の傷(体力の倍率をかける)、T: 予告の秒
 // 戦が進んだ時の体力の伸び。近くで斬り合う骸ほどゆるやか
-export const GROW = { gun: -0.154, kama: -0.217, bomb: -0.075, rei: 0.242, ten: -0.189, tanu: 0.272, hebi: -0.021, kaji: 0.144, moku: 0.232, kapa: 0.149, biwa: -0.227, kubi: -0.182, nue: -0.007 };
+export const GROW = { gun: -0.154, kama: -0.217, bomb: -0.075, rei: 0.242, ten: -0.189, tanu: 0.2, hebi: -0.021, kaji: 0.144, moku: 0.232, kapa: 0.149, biwa: -0.227, kubi: -0.182, nue: -0.007 };
 export const ULT = { need: 215, back: 0.45, gun: { n: 9, d: 11.5, v: 6.6, h: 3.1 }, kama: { d: 58, T: 0.55, w: 1.35 }, bomb: { n: 14, d: 15.5, r: 1.25, T: 0.68 }, rei: { d: 13, r: 2.7, t: 3.4, arm: 0.4, men: 4 }, ten: { n: 3, d: 7, r: 0.8, v: 3.7, h: 1.5, t: 3.2, tick: 0.36 } };
 // 名前がそのまま説明になるようにする。max は重ねられる枚数、cls が無いものは全クラス共通
 const of = (cls, o) => Object.fromEntries(Object.entries(o).map(([k, [name, max]]) => [k, { name, max, cls }]));

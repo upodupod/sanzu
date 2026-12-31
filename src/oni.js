@@ -3,7 +3,7 @@ import { CHARM, deal, def, gain, player, sees } from "../public/oni-core.js";
 import { brain } from "../public/oni-cpu.js";
 import { LIKE, charms, choose, early, marks, redo, take } from "../public/oni-trip.js";
 import { rng } from "./rng.js";
-export const LIFE = [55, 80, 120]; // 命。短い・ふつう・長い
+export const LIFE = [50, 70, 100]; // 命。短い・ふつう・長い
 const LEADERS = Object.keys(LIKE), LEAD = 60, THINK = 90, GIFT = 120; // 待つ秒数。過ぎたら代わりに決めて進める
 const WIT = [[0.45, 0.5], [0.8, 0.9], [1, 1]]; // CPUの強さ。うっかりの少なさと、こいこいの強気
 
@@ -18,7 +18,7 @@ export class Oni {
   // 席 i から見た台の上。自分がいつも先。相手の手札と山札は枚数だけ
   view(i) {
     const { G } = this, me = G.p[i], foe = G.p[1 - i], f = (p) => ({ cap: [...p.cap], life: p.life, x: p.x, by: p.by, koi: p.koi, base: p.base, n: p.hand.length, st: { ...p.st }, g: { ...p.g }, tmp: { ...p.tmp } });
-    return { f: [...G.field], h: [...me.hand], d: G.deck.length, m: G.mult, c: G.carry || 0, out: [...(G.out || [])], p: [f(me), f(foe)], ...(me.ch.has("nozoki") && { o: [...foe.hand] }), ...(sees(G, i) && { top: G.deck.slice(0, sees(G, i)) }) };
+    return { f: [...G.field], h: [...me.hand], d: G.deck.length, m: G.mult, c: G.carry || 0, p: [f(me), f(foe)], ...(me.ch.has("nozoki") && { o: [...foe.hand] }), ...(sees(G, i) && { top: G.deck.slice(0, sees(G, i)) }) };
   }
   // 相手のお守りは、効いて表になったものだけ。残りは枚数
   kit(i) { const L = [i, 1 - i].map((k) => this.G.p[k]), up = [...L[1].ch].filter((c) => this.seen[1 - i].has(c)); return { ch: [[...L[0].ch], up], lv: [{ ...L[0].lv }, Object.fromEntries(up.map((c) => [c, L[1].lv[c] || 1]))], hid: L[1].ch.size - up.length, mk: L.map((p) => ({ ...p.mk })), who: [this.who[i], this.who[1 - i]], max: this.max, n: this.deals }; }
@@ -64,7 +64,7 @@ export class Oni {
       const T = this.tally[q.i], hit = q.t === "agari" ? q.d : q.t === "zap" ? q.n : 0; if (q.t === "koi") T.koi++; if (q.t === "agari") T.win++; if (T && hit > T.big) { T.big = hit; T.bn = q.w ? q.w.L.map((y) => y.n).slice(0, 2).join("・") : def(q.by).n; } this.show(q); a = this.g.next();
     }
     const o = this.G.over, dead = this.G.p.findIndex((p) => !p.life); if (dead >= 0) return this.end(1 - dead);
-    if (o.win >= 0) this.G.turn = o.win; this.both((i) => ({ t: "end", win: o.win < 0 ? -1 : o.win === i ? 0 : 1, d: o.d, w: o.w })); if (o.win < 0) this.start(); else this.offer(o.win);
+    if (o.win >= 0) this.G.turn = o.win; this.both((i) => ({ t: "end", win: o.win < 0 ? -1 : o.win === i ? 0 : 1, d: o.d, w: o.w, over: o.over })); if (o.win < 0) this.start(); else this.offer(o.win);
   }
   // 出来事を、それぞれの席から見た形で送る
   show(q) {
@@ -72,7 +72,7 @@ export class Oni {
     this.both((i) => { const side = (k) => (k === undefined ? undefined : k === i ? 0 : 1), foe = q.i !== i; return { ...q, i: side(q.i), fx: (q.fx || []).filter((f) => f.i === i || !f.me).map((f) => ({ ...f, i: side(f.i) })), ...(q.t === "yaku" && foe && { w: { L: q.w.L, sum: q.w.sum } }), hid: this.kit(i).hid, up: this.kit(i).lv[1], v: this.view(i) }; });
   }
   end(win, give) {
-    const T = this.tally, G = this.G; this.ph = "end"; const name = (i) => (T[i].big >= 40 ? "一撃必殺" : T[i].koi >= 4 ? "勝負師" : T[i].win >= 4 ? "役者" : "");
+    const T = this.tally, G = this.G; this.ph = "end"; const name = (i) => (T[i].big * 2 >= this.max ? "一撃必殺" : T[i].koi >= 4 ? "勝負師" : T[i].win >= 4 ? "役者" : "");
     this.over = { win, give: !!give, who: this.who, rank: [win, 1 - win].map((i) => ({ i, v: i !== win && !give ? 0 : G.p[i].life, sub: T[i].bn ? `最大の一撃 ${T[i].bn}` : "", title: name(i) })), stats: [["最大の一撃", T.map((q) => q.big)], ["上がり", T.map((q) => q.win)], ["こいこい", T.map((q) => q.koi)]] };
   }
   drive() { const q = this.ask; if (q && this.ph === "play" && this.seats[q.i].cpu) this.act(this.mind); }

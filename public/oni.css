@@ -19,7 +19,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .life::before{content:"";position:absolute;inset:calc(-4*var(--u));background:var(--ink);clip-path:polygon(50% 0,100% 26%,92% 78%,50% 100%,8% 78%,0 26%)}
 .life b{position:relative;z-index:1;font:400 calc(28*var(--u))/1 Fude,Goth;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.55)}
 .life.low b{color:#ffd21f;animation:low .5s 6 alternate}@keyframes low{to{transform:scale(1.18)}}
-.side.on .hero{filter:drop-shadow(0 0 calc(7*var(--u)) rgba(255,210,31,.75))}
+/* どちらの番か。番の側は明るく光り、待つ側は暗い */
+.side::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .2s;background:linear-gradient(90deg,rgba(255,205,31,.5),transparent 62%)}.side.foe::before{background:linear-gradient(270deg,rgba(255,30,60,.6),transparent 62%)}.side.on::before{opacity:1}
+.side .hero{transition:filter .2s}.side.off .hero{filter:brightness(.4) saturate(.7)}
+.tn{display:none;font:400 calc(15*var(--u))/1 Fude,Goth;color:#140a0e;background:var(--gold);padding:calc(6*var(--u)) calc(6*var(--u)) calc(5*var(--u)) calc(7*var(--u));clip-path:polygon(5% 0,100% 0,95% 100%,0 100%)}.foe .tn{color:#fff;background:var(--red)}
+.side.on .tn{display:block;animation:tn .32s cubic-bezier(.2,.9,.3,1)}.side.on .nm{display:none}@keyframes tn{0%{transform:scale(2.1) rotate(-7deg);opacity:0}60%{transform:scale(.94);opacity:1}}
+#cards.wait .k.hd canvas{filter:brightness(.42)}#cards.wait .k.hd .st{opacity:.5}
 .ofuda{position:absolute;text-align:left}.ofuda .of{position:absolute;top:0}
 .of{position:relative;flex:none;display:grid;place-items:center;width:calc(22*var(--u));height:calc(30*var(--u));background:var(--f,#fff);color:#140a0e;font:400 calc(16*var(--u))/1 Fude,Goth;clip-path:polygon(0 12%,50% 0,100% 12%,100% 100%,0 100%)}
 .of.back{background:repeating-linear-gradient(45deg,#4a0f1c 0 4px,#6b1526 4px 8px);color:#ffd9a8}.of.mark{color:#fff;clip-path:circle(49%);width:calc(26*var(--u));height:calc(26*var(--u))}.of.mark::after{display:none}.of.none{visibility:hidden;width:0;height:1px}
@@ -30,7 +35,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .lab span.go b{color:var(--gold)}.lab span b.w{font-size:calc(11.5*var(--u));line-height:calc(14*var(--u));letter-spacing:-.06em}
 .now{position:absolute;font:400 calc(16*var(--u))/1 Fude,Goth;white-space:nowrap;background:var(--gold);color:#140a0e;padding:calc(5*var(--u)) calc(11*var(--u));clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}
 .now:empty,.warn:empty{display:none}
-.now small{font:700 calc(12*var(--u))/1 Goth}
+.now{display:flex;align-items:center;gap:calc(4*var(--u));font-size:calc(20*var(--u));padding:calc(3*var(--u)) calc(9*var(--u))}.now.x{background:#2a171d;color:#ffe6c0;font-size:calc(16*var(--u));padding-block:calc(5*var(--u))}
+.now small{font:700 calc(11.5*var(--u))/1 Goth}.foe .now:not(.x){background:#0b0507;color:#fff;box-shadow:none}.foe .now.hot,.foe .now.kill{background:var(--red);animation:low .5s infinite alternate}.me .now:not(.x){background:#0b0507;color:var(--gold)}.me .now.kill:not(.x){background:var(--pap);color:#c30d26}
 .warn{position:absolute;z-index:7;font-size:calc(13*var(--u));line-height:1;background:var(--red);color:#fff;padding:calc(5*var(--u)) calc(10*var(--u));clip-path:polygon(4% 0,100% 0,96% 100%,0 100%);white-space:nowrap}
 .bub.hold{animation:none;font-size:calc(15*var(--u));transform:rotate(-2deg)}
 .bub{position:absolute;z-index:32;background:#fff;color:#140a0e;font:400 calc(17*var(--u))/1.2 Fude,Goth;padding:calc(8*var(--u)) calc(13*var(--u));clip-path:polygon(3% 8%,100% 0,97% 92%,0 100%);animation:bub 1.7s forwards;white-space:nowrap}
@@ -67,12 +73,20 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .call::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,var(--k) calc(7*var(--u)),#0b0507 calc(7*var(--u)));clip-path:polygon(0 0,100% 4%,97.5% 100%,0 96%)}.call.up::before{background:linear-gradient(90deg,var(--k) calc(7*var(--u)),#6b0a1c calc(7*var(--u)))}
 .call .of{margin-left:calc(3*var(--u));width:calc(29*var(--u));height:calc(39*var(--u));font-size:calc(21*var(--u))}.call .of.mark{width:calc(32*var(--u));height:calc(32*var(--u))}.call.up .of{animation:flip .4s}@keyframes flip{from{transform:rotateY(180deg) scale(1.6)}}
 .call>div{flex:1}.call b{display:block;font:400 calc(18*var(--u))/1.1 Fude,Goth;color:#fff}.call p{font-size:calc(13*var(--u));line-height:1.3;color:#ffe9cf}.call em{font:400 calc(21*var(--u))/1 Fude,Goth;color:var(--gold);white-space:nowrap}
-/* 上がりの計算。1つずつ足していく */
+/* 小さな知らせ。印と数字だけ */
+.bits{position:absolute;z-index:6;display:flex;flex-direction:column;gap:calc(2*var(--u));pointer-events:none}.bits.foe{align-items:flex-end}.bit{display:flex;align-items:center;gap:calc(5*var(--u));background:rgba(11,5,7,.9);padding:calc(2*var(--u)) calc(8*var(--u)) calc(2*var(--u)) calc(4*var(--u));font:400 calc(14*var(--u))/1 Fude,Goth;color:var(--gold);white-space:nowrap}.bit .of{width:calc(17*var(--u));height:calc(22*var(--u));font-size:calc(12*var(--u));padding:0}.bit .pp,.it .pp{display:none}.bit.at{position:absolute}
+.bit .of.mark,.it .of.mark{width:calc(20*var(--u));height:calc(20*var(--u))}
+/* 局の始めの板と、上がりで足したもの */
+.dawn{position:absolute;left:0;right:0;top:39%;transform:translateY(-50%);display:grid;gap:calc(8*var(--u));padding:calc(12*var(--u)) calc(10*var(--u));background:rgba(11,5,7,.94);border:calc(4*var(--u)) solid var(--red);border-width:calc(4*var(--u)) 0}.dawn .r{display:flex;align-items:center;gap:calc(8*var(--u));width:min(100%,calc(350*var(--u)));margin:0 auto}.dawn .r>b{flex:none;width:calc(44*var(--u));text-align:center;font:400 calc(16*var(--u))/1 Fude,Goth;color:#140a0e;background:var(--gold);padding:calc(6*var(--u)) 0}.dawn .foe>b{background:var(--red);color:#fff}.dawn .w{display:flex;flex-wrap:wrap;gap:calc(5*var(--u))}
+.it{display:flex;align-items:center;gap:calc(5*var(--u));background:#2a171d;padding:calc(3*var(--u)) calc(8*var(--u)) calc(3*var(--u)) calc(4*var(--u));font:700 calc(12*var(--u))/1.15 Goth;color:#ffe9cf;white-space:nowrap;animation:it .16s ease-out both}@keyframes it{from{transform:scale(1.5);opacity:0}}.it .of{width:calc(20*var(--u));height:calc(27*var(--u));font-size:calc(14*var(--u));padding:0}.it em{margin-left:calc(5*var(--u));font:400 calc(16*var(--u))/1 Fude,Goth;color:var(--gold)}.it.x{background:#4a1020}.it.bad em{color:#ff8a9a}.it.up{background:#7a1022;box-shadow:0 0 0 calc(1.5*var(--u)) #ff8a9a}
+.tally .ad{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(4*var(--u));width:min(96vw,calc(352*var(--u)))}.tally .cap{font:400 calc(16*var(--u))/1 Fude,Goth;color:#140a0e;background:var(--pap);padding:calc(6*var(--u)) calc(12*var(--u))}.tally .cap b{font-weight:400;font-size:1.5em;color:#c30d26}
+.pop small{display:block;font:400 .46em/1 Fude,Goth;text-align:center;-webkit-text-stroke-width:calc(5*var(--u))}
+.ln.log em{flex:none;margin-left:auto;font:400 19px/1.1 Fude,Goth;color:var(--gold);text-align:right;white-space:nowrap}.ln.log em.bad{color:#ff8a9a}.ln.log em small{display:block;font:700 12px/1.3 Goth;color:#e8c9a8}.ln.log>div{flex:1;min-width:0}.ln.log.foe{background:linear-gradient(90deg,rgba(238,18,48,.22),transparent)}
+/* 上がりの計算 */
 .tally{position:absolute;left:0;right:0;top:38%;display:grid;justify-items:center;gap:calc(7*var(--u));padding:calc(14*var(--u)) 0 calc(16*var(--u));isolation:isolate;transform:translateY(-50%)}
 .tally::before{content:"";position:absolute;inset:0 -4%;z-index:-1;background:#0b0507;border:calc(5*var(--u)) solid var(--tc,var(--gold));border-width:calc(5*var(--u)) 0;transform:rotate(-2.5deg)}
 .tally h4{font:400 calc(24*var(--u))/1 Fude,Goth;color:var(--tc,var(--gold))}.tally .ys{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(5*var(--u))}.tally .ys span{background:var(--gold);color:#140a0e;font:400 calc(17*var(--u))/1 Fude,Goth;padding:calc(6*var(--u)) calc(9*var(--u))}
 .tally .n{font:400 calc(27*var(--u))/1 Fude,Goth;color:#fff;display:flex;align-items:baseline;gap:calc(7*var(--u))}.tally .n b{font-weight:400;font-size:calc(42*var(--u));display:inline-block}.tally .n .o{color:var(--gold);font-size:calc(64*var(--u))}
-.tally .slot{display:grid;height:calc(55*var(--u));width:calc(320*var(--u));max-width:100%}.tally .slot .call{grid-area:1/1;max-width:100%}
 #bList,#bMenu,#bCharm{position:absolute;white-space:nowrap;min-width:44px;height:44px;font:400 calc(19*var(--u))/1 Fude,Goth;color:#fff}
 #bList::before,#bCharm::before{content:"";position:absolute;inset:5px 2px;background:var(--red);transform:skewX(-10deg);z-index:-1}#bList,#bMenu,#bCharm{z-index:2}#bCharm::before{background:var(--pap)}#bCharm{font-size:calc(15*var(--u));color:#140a0e;padding:0 calc(5*var(--u))}
 /* 右上の「設定」。左上の「退出」(style.css の #exit)と同じ形 */
