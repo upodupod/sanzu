@@ -31,8 +31,13 @@ export class Rig {
   turn(x, y, r, sx, sy) { const [a, b, c, d, e, f] = this.m, C = Math.cos(r), S = Math.sin(r); return [(a * C + c * S) * sx, (b * C + d * S) * sx, (c * C - a * S) * sy, (d * C - b * S) * sy, a * x + c * y + e, b * x + d * y + f]; }
   // 中のものを、まとめて動かす
   at(x, y, r, fn, sx = 1, sy = sx) { const m = this.m; this.m = this.turn(x, y, r, sx, sy); fn(); this.m = m; }
-  sprite(name, arg = "") { const k = `${this.wear}|${name}|${arg}`; let s = store.get(k); if (!s) store.set(k, (s = bake(this.wear, this.kit.art[name], arg))); return s; }
-  put(name, x = 0, y = 0, r = 0, sx = 1, sy = sx, arg = "") { this.L.push([this.turn(x, y, r, sx, sy), this.sprite(name, arg), this.how[name + arg] || this.how[name] || 0]); }
+  sprite(name, arg = "") { const k = `${this.wear}|${name}|${arg}`; let s = store.get(k); if (!s) { if (this.few !== undefined && this.few-- <= 0) return null; store.set(k, (s = bake(this.wear, this.kit.art[name], arg))); } return s; }
+  put(name, x = 0, y = 0, r = 0, sx = 1, sy = sx, arg = "") { const s = this.sprite(name, arg); if (s) this.L.push([this.turn(x, y, r, sx, sy), s, this.how[name + arg] || this.how[name] || 0]); }
+  // 部品の絵を、1回に1枚ずつ先に作る。pose(): 体を組む。few: いま作っていい枚数。足りない部品は飛ばす
+  *warm(pose) {
+    const need = []; for (;;) { this.few = 1; pose(); const short = this.few < 0, made = this.few < 1; this.few = undefined; if (!short) { need.push(...this.L); if (made) yield; break; } yield; }
+    const col = this.col; for (const [, s, d] of need) if (s) { for (const how of d === 1 ? ["白"] : [col, "白"]) if (!s.alt.has(how)) { other(s, how); yield; } if (d > 1) for (const how of ["", "白"]) if (!s.alt.has(`込${col}${how}`)) { whole(s, col, how, d === 3); yield; } }
+  }
   // うねるひも。d: 道、lays: [太さ, 色, 点線]を太い順に。先頭の太さに墨とふちが付く
   cord(d, lays) { this.L.push([this.m, null, typeof d === "string" ? P(d) : d, lays]); }
   // ふちの付かない絵

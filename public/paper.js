@@ -71,6 +71,7 @@ export class Pen {
   m(d, x, y, r, col, a = 0.5, mode = "multiply", q = 1) { this.in(d, (g) => { g.translate(x, y); g.scale(1, q); const k = g.createRadialGradient(0, 0, 0, 0, 0, r); k.addColorStop(0, this.dye ? this.dye(col) : col); k.addColorStop(1, mode === "multiply" ? "#fff" : "transparent"); g.globalAlpha = a; g.fillStyle = k; g.fillRect(-r, -r, r * 2, r * 2); }, mode); }
   // 形の変わらない部品は、1回だけ描いて紙にしておき、動かして貼る。fn の中に、時間で変わるものを入れないこと
   part(k, x, y, r, fn, sx = 1, sy = 1) {
+    if (this.only && !this.only.includes(k)) return; // only: この部品だけ描く
     const { g, bank: B, z } = this, key = this.rim ? k + "ふち" : k; let c = B.get(key);
     if (!c) { const t = small(), pen = (e) => { const p = new Pen(e, this.dye); p.rim = this.rim; p.bank = null; e.lineJoin = e.lineCap = "round"; e.lineWidth = g.lineWidth; e.strokeStyle = g.strokeStyle; return p; }; t.setTransform(1, 0, 0, 1, 0, 0); t.clearRect(0, 0, 120, 120); t.setTransform(0.25, 0, 0, 0.25, 60, 60); fn(pen(t)); const d = t.getImageData(0, 0, 120, 120).data; let x0 = 120, y0 = 120, x1 = 0, y1 = 0; for (let n = 3; n < d.length; n += 4) if (d[n]) { const q = (n >> 2) % 120, u = Math.floor(n / 480); x0 = Math.min(x0, q); x1 = Math.max(x1, q); y0 = Math.min(y0, u); y1 = Math.max(y1, u); }
       const X = (x0 - 61) * 4, Y = (y0 - 61) * 4, w = Math.max(4, (x1 - x0 + 3) * 4), h = Math.max(4, (y1 - y0 + 3) * 4), v = Object.assign(document.createElement("canvas"), { width: Math.ceil(w * z), height: Math.ceil(h * z) }), e = v.getContext("2d"); e.setTransform(z, 0, 0, z, -X * z, -Y * z); fn(pen(e)); c = { v, X, Y, w: v.width / z, h: v.height / z }; B.set(key, c); }
@@ -78,6 +79,13 @@ export class Pen {
   }
   at(x, y, r, fn, sx = 1, sy = sx) { const { g } = this; g.save(); g.translate(x, y); if (r) g.rotate(r); if (sx !== 1 || sy !== 1) g.scale(sx, sy); fn(); g.restore(); }
   glow(x, y, r, col, a = 1) { if (this.rim) return; const { g } = this; g.save(); g.globalCompositeOperation = "lighter"; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, this.dye ? this.dye(col) : col); q.addColorStop(1, "transparent"); g.globalAlpha = a; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); }
+}
+// 描かない筆。布や髪だけを先へ進める時と、部品を1枚ずつ先に作る時に使う。few: 作ってよい枚数、made: 作ったか
+const nil = () => new Proxy({ lineWidth: 1, strokeStyle: INK }, { get: (o, k) => (k in o ? o[k] : () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, width: 0, addColorStop() {} })) });
+export class Dry extends Pen {
+  constructor(dye, few = 0) { super(nil(), dye); this.few = few; this.made = false; this.bank = new Map(); }
+  f() {} d() {} l() {} s() {} t() {} in() {} x() {} h() {} m() {} glow() {}
+  part(k, ...a) { if (!this.few || this.bank.has(this.rim ? k + "ふち" : k)) return; this.few--; this.made = true; super.part(k, ...a); }
 }
 // 炎。kは大きさ
 export const fire = (p, x, y, s, t, cols) => (p.blaze ? p.blaze(x, y, s, t, cols) : cols.forEach((c, i) => { const k = 1 - i * 0.3, w = s * k, q = new Path2D(), f = (n) => Math.sin(t * 13 + n * 2.1 + i) * s * 0.14; q.moveTo(x - w * 0.62, y); q.bezierCurveTo(x - w * 0.8, y - w * 0.7, x - w * 0.2 + f(1), y - w * 0.9, x + f(2), y - w * (1.75 + 0.2 * Math.sin(t * 17 + i))); q.bezierCurveTo(x + w * 0.3 + f(3), y - w * 0.9, x + w * 0.8, y - w * 0.6, x + w * 0.62, y); q.bezierCurveTo(x + w * 0.4, y + w * 0.5, x - w * 0.4, y + w * 0.5, x - w * 0.62, y); i ? p.d(q, c) : p.f(q, c, 0); }));
