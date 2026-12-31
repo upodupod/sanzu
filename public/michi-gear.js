@@ -22,6 +22,10 @@ export const DO = {
   mizu: { n: "満ち潮", m: "潮", c: "#3fd0ff", s: "放たないまま3番たてば大波", ok: "放てば潮が引く" },
   fuu: { n: "お守り封じ", m: "封", c: "#ff8ab0", s: "お守りが1人1つ効かなくなる", ok: "放てば戻る" },
   togi: { n: "包丁研ぎ", m: "研", c: "#dfe6f2", s: "この戦いの間ずっと攻撃+#", ok: "長引くほど危ない" },
+  yomu: { n: "読心", m: "読", c: "#8fa4ff", s: "印の手札を出すたび攻撃+#", ok: "印のない札を出す。0まで防いだあとなら何を出してもよい" },
+  kabe: { n: "壁塗り", m: "壁", c: "#e8d6b4", s: "壁を#枚立てる 壁がある間は放つ力が半分", ok: "「崩」の印のタネか光を取れば1枚ずつ崩れる" },
+  maku: { n: "巻きとり", m: "巻", c: "#ffd21f", s: "こいこいしても倍率が上がらない", ok: "敵の攻撃を1回0まで防げばほどける" },
+  baka: { n: "月化かし", m: "化", c: "#ff7ad0", s: "印の手札が別の月に化ける 絵と役は元のまま", ok: "先に出せば化けない。化けた月に合う札があれば得" },
 };
 // n: 攻撃の強さ、x: いっしょに来る技、v: その数。home: 戦う場所
 export const FOE = {
@@ -42,6 +46,10 @@ export const FOE = {
   // tide: 何番放たなければ大波が来るか、wave: 大波の強さ
   umi: { hp: 0.95, home: "sanzu", t: "潮が満ちれば大波 場の札もさらう", how: "3番たつ前に放つ", x: "nagasu", tide: 3, wave: 4.5, L: [{ n: 6 }, { n: 5, x: "nagasu", v: 1 }, { n: 10 }], R: [{ n: 7, x: "nagasu", v: 1 }, { n: 8 }, { n: 12 }] },
   yama: { hp: 0.9, home: "goku", t: "お守りを封じ 包丁を研ぐ", how: "こまめに放ってお守りを取り戻す", x: "fuu", L: [{ n: 5, x: "fuu", v: 1 }, { n: 9 }, { n: 4, x: "togi", v: 1.2 }, { n: 11 }], R: [{ n: 6, x: "fuu", v: 1 }, { n: 10 }, { n: 5, x: "togi", v: 1.2 }, { n: 12 }] },
+  satori: { hp: 0.95, home: "torii", t: "手札の心を読む", how: "「読」の印の手札を出さない", x: "yomu", L: [{ n: 6, x: "yomu", v: 3 }, { n: 9 }, { n: 7, x: "yomu", v: 3 }, { n: 13 }] },
+  nuri: { hp: 0.9, home: "yoko", t: "壁を立てて力を半分にする", how: "タネか光を取って壁を崩してから放つ", x: "kabe", L: [{ n: 5, x: "kabe", v: 2 }, { n: 9 }, { n: 15 }] },
+  momen: { hp: 0.95, home: "sanzu", t: "倍率の札を巻きとる", how: "0まで防いで巻きをほどく", x: "maku", L: [{ n: 5, x: "maku", v: 1 }, { n: 9 }, { n: 7 }, { n: 15 }] },
+  mata: { hp: 0.95, home: "toba", t: "手札の月を化かす", how: "化ける前に出すか 化けた月で合わせる", x: "baka", L: [{ n: 5, x: "baka", v: 1 }, { n: 10 }, { n: 6, x: "baka", v: 1 }, { n: 15 }] },
 };
 export const BOSS = ["watashi", "nurari", "umi", "yama"]; // 道の主。どれが待っているかは旅ごとに変わる
 // 変わり札。月のない札。手札なら好きな時に出せる。山札ならめくれた時に効く。番号は48から8つずつ
@@ -76,6 +84,10 @@ export const YOKAI = {
   yama: { name: "山姥", en: "YAMANBA", kana: "やまんば", col: "#ff5a3c" },
   watashi: { name: "渡し守", en: "WATASHIMORI", kana: "わたしもり", col: "#2fe0b0" },
   nurari: { name: "ぬらりひょん", en: "NURARIHYON", kana: "ぬらりひょん", col: "#ff9a3c" },
+  satori: { name: "さとり", en: "SATORI", kana: "さとり", col: "#8fa4ff" },
+  nuri: { name: "塗り壁", en: "NURIKABE", kana: "ぬりかべ", col: "#e8d6b4" },
+  momen: { name: "一反木綿", en: "ITTAN-MOMEN", kana: "いったんもめん", col: "#ffd21f" },
+  mata: { name: "猫又", en: "NEKOMATA", kana: "ねこまた", col: "#ff7ad0" },
 };
 // 秘宝。2人で1つずつ持つ。r: レア度、two: 2人の時だけ出る、b: 代償
 export const RELIC = {

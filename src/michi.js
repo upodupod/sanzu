@@ -28,7 +28,7 @@ export class Michi {
   // 席 i から見た戦い。k0: 受け取った手の番号
   view(i) {
     const G = this.G, s = M.sees(G, i), one = (p) => ({ h: [...p.hand], left: p.left, x: p.x, by: { ...p.by }, st: { ...p.st }, g: { ...p.g }, ch: [...p.ch], u: p.u, held: p.held, out: p.out, ...(p.seal?.length && { seal: [...p.seal] }) });
-    return { k0: this.ack[i], f: [...G.field], d: G.deck.length, ka: G.deck.filter((c) => c > 47).sort((a, b) => a - b), w: [...G.web], cap: [...G.cap], keep: [...G.keep], gone: [...G.gone], tmp: { ...G.tmp }, m: G.mult, c: G.carry, k: G.koi, n: G.n, life: G.life, foe: { ...G.foe }, a: this.act(i), wall: G.wall, hush: G.hush, doku: G.doku, bead: G.bead, p: this.pair(i, G.p).map(one), wish: this.pair(i, this.wish), ...(s && { top: G.deck.slice(0, s) }) };
+    return { k0: this.ack[i], f: [...G.field], d: G.deck.length, ka: G.deck.filter((c) => c > 47).sort((a, b) => a - b), w: [...G.web], cap: [...G.cap], keep: [...G.keep], gone: [...G.gone], tmp: { ...G.tmp }, ...(Object.keys(G.bake).length && { bake: { ...G.bake } }), m: G.mult, c: G.carry, k: G.koi, n: G.n, life: G.life, foe: { ...G.foe }, a: this.act(i), wall: G.wall, hush: G.hush, doku: G.doku, bead: G.bead, p: this.pair(i, G.p).map(one), wish: this.pair(i, this.wish), ...(s && { top: G.deck.slice(0, s) }) };
   }
   intro(i) {
     this.q[i] = []; const p = { me: i, n: this.on.length, ph: this.ph, kit: this.kit(i), set: this.T.p.map((q) => !!q.id) }; if (this.ph === "gift") p.now = this.given(i); if (this.ph === "trove") p.now = this.found(i); if (this.ph === "road") p.now = this.forked(i); if (this.ph === "stop") p.now = this.stopped(i);
