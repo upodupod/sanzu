@@ -17,7 +17,7 @@ const store = (s, k, v) => { try { return v === undefined ? s.getItem(k) : s.set
 const GAMES = [
   { id: "tama", el: "play", name: "魂撃ち", desc: "動き回って撃ち合う。1戦ごとに強くなる。" },
   { id: "oni", el: "oni", name: "鬼札", desc: "花札で命を削り合う。1局ごとにお守りで育つ。", max: 2, solo: "1人で6人抜き" },
-  { id: "michi", el: "oni", name: "道連れ", desc: "花札で敵をたおして進む協力の道。1人でも行ける。", max: 2, co: 1, note: "協力 試作" },
+  { id: "michi", el: "oni", name: "道連れ", desc: "2人で組んで花札で妖怪をたおす旅。1人でも行ける。", max: 2, co: 1, note: "協力 試作" },
 ];
 
 let ws, code = null, room = { players: [], cast: [], you: 0, seat: -1, phase: "lobby" }, tries = 0, pick = GAMES.find((q) => q.id === store(localStorage, "sanzu-pick"))?.id || "tama", screen = "", lock;

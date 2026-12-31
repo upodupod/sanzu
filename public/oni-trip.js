@@ -15,7 +15,7 @@ export const take = (T) => (T.ch.length || early(T.me) ? 2 : 3); // 最初は3�
 // 育てられるお守りを持っていれば、1つは必ず並ぶ。from: 倒した相手のお守り(1人用だけ)。not: 引き直しの前に並んだもの
 export const RARE = 0.35;
 export function charms(T, r, from = [], not = []) {
-  const have = new Set(T.ch), lv = T.lv || {}, no = new Set(not), full = (c) => have.has(c) && (!CHARM[c].v || (lv[c] || 1) >= TOP), mine = only(T), out = [], n = T.me === "moku" ? 6 : 5;
+  const have = new Set(T.ch), lv = T.lv || {}, no = new Set(not), full = (c) => have.has(c) && (!CHARM[c].v || (lv[c] || 1) >= TOP), mine = only(T), out = [], n = T.me === "moku" && !T.co ? 6 : 5;
   const put = (c) => { if (c) { no.add(c); out.push(c); } return !!c; }, one = (ok) => put(draw(keys.filter((c) => !no.has(c) && !full(c) && ok(c)), r, T.s)), grow = (ok) => (c) => !!CHARM[c].v && ok(c);
   put(pick(from.filter((c) => !full(c) && !no.has(c)), r)); if (r() < RARE) { const own = r() < 0.65; one((c) => !CHARM[c].v && (own ? mine(c) : common(c))); }
   if (!out.some((c) => have.has(c))) put(pick(T.ch.filter((c) => !full(c) && !no.has(c)), r));

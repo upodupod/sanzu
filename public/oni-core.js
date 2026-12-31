@@ -139,8 +139,10 @@ export const TRAIT = {
 export const classOf = (id) => TRAIT[id.split(":")[0]]?.k || "";
 export const is = (p, id) => p.id === id || p.id.startsWith(id + ":");
 // 名前と説明。id は持ち主のリーダー。だたらだけ札効果の数字が1つ大きい
+export const MORE = {}; // 道連れの間だけ入る、説明つきの持ち物(秘宝)
+export const MODE = { co: 0 }; // co: 道連れの間は1。リーダーの持ち味の代わりに奥義を使う
 const POW = ["rai", "yakuso", "haku"], pow = (p) => (is(p, "kaji") ? 4 : 3);
-export const def = (k, id = "", lv = 1) => { if (k[0] === "@") return TRAIT[k.slice(1)]; if (CHARM[k]) return { ...CHARM[k], t: say(k, lv) }; const M = MARK[k]; return POW.includes(k) && is({ id }, "kaji") ? { ...M, s: M.s.replace("3", "4"), t: M.t.replace("3", "4") } : M; };
+export const def = (k, id = "", lv = 1) => { if (k[0] === "@") return TRAIT[k.slice(1)]; if (CHARM[k]) return { ...CHARM[k], t: say(k, lv) }; if (MORE[k]) return MORE[k]; const M = MARK[k]; return !MODE.co && POW.includes(k) && is({ id }, "kaji") ? { ...M, s: M.s.replace("3", "4"), t: M.t.replace("3", "4") } : M; };
 const own = (p, k) => (k[0] === "@" ? is(p, k.slice(1)) : p.ch.has(k)), tag = (i, k, v, b) => ({ i, [k[0] === "@" ? "l" : CHARM[k] ? "c" : "m"]: k, v, ...(b && { b: 1 }) });
 // 山札が上から何枚見えるか
 export const sees = (G, i) => Math.min(G.deck.length, num(G.p[i], "senri"));

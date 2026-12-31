@@ -182,6 +182,8 @@ const tengu = {
   },
 };
 const WHO = { oni, kitsune, mukuro, kumo, tengu, ...WHO2 };
+// リーダーではない者の絵を足す。正面を向いているので、踏みこみは前後の大きさで見せる
+export const enlist = (art, aim) => { for (const k in art) if (!WHO[k]) { WHO[k] = Object.assign(art[k], { front: 1 }); AIM[k] = aim[k]; } };
 
 // 動き。act で始め、draw のたびに進む
 const LONG = { atk: 0.42, guard: 0.6, hurt: 0.45, cast: 0.6, ult: 0.95, win: 9e9, die: 9e9 };
@@ -213,7 +215,7 @@ export class Fighter {
       if (rim) { e.globalCompositeOperation = "destination-over"; pose(); p.rim = rim + rimw; p.bank = bank(this.id + z + p.rim); e.lineWidth = rimw; e.strokeStyle = rim; WHO[this.cls].draw(p, v, this.R, t, 0); }
       if (drop) { const b = (shadow ||= document.createElement("canvas")), u = b.getContext("2d"), z9 = Math.round(9 * m), w2 = w >> 1, h2 = h >> 1; if (b.width < w2 || b.height < h2) { b.width = Math.max(w2, b.width); b.height = Math.max(h2, b.height); } u.globalCompositeOperation = "copy"; u.drawImage(c, 0, 0, w2, h2); u.globalCompositeOperation = "source-in"; u.fillStyle = drop; u.fillRect(0, 0, w2, h2); e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = "destination-over"; e.drawImage(b, 0, 0, w2, h2, flip ? -z9 : z9, z9, w, h); }
     }
-    g.save(); g.translate(x, y); g.scale(flip ? -s : s, s); g.drawImage(c, -310 + q.dx * 0.7, -476 + q.dy, W, H); g.restore();
+    g.save(); g.translate(x, y); if (WHO[this.cls].front) { const k = s * (1 + q.dx * 0.005); g.scale(k, k); g.drawImage(c, -310, -476 + q.dy + Math.max(0, q.dx) * 0.7, W, H); } else { g.scale(flip ? -s : s, s); g.drawImage(c, -310 + q.dx * 0.7, -476 + q.dy, W, H); } g.restore();
   }
 }
 let shadow, pace = 1 / 25;
@@ -228,6 +230,7 @@ const fits = new Map(); function shade(w, h) { const k = w * 9999 + h; let c = f
 let dots; function screen() { if (dots) return dots; const c = (dots = Object.assign(document.createElement("canvas"), { width: 1320, height: 1080 })), g = c.getContext("2d"); g.fillStyle = "rgba(20,0,16,.34)"; for (let y = 0; y < 1090; y += 11) for (let x = (y / 11) % 2 ? 0 : 5.5; x < 1330; x += 11) { const k = Math.max(0, Math.min(1, ((640 - x) / 1000) + (y - 540) / 900)); if (k > 0.04) { g.beginPath(); g.arc(x, y, 7.4 * Math.sqrt(k), 0, 7); g.fill(); } } return c; }
 // 顔のあたりを切り抜いた絵。選ぶ画面の札や、名前の横に使う
 const faces = new Map(), AIM = { oni: [6, -256, 1], kitsune: [8, -246, 1], mukuro: [6, -262, 0.86], kumo: [8, -240, 1], tengu: [16, -254, 0.94], ...AIM2 };
+export const aimOf = (id) => AIM[kin(id)] || [6, -250, 1]; // 顔のまんなかと、切り抜く時の大きさ
 const nameOf = (...a) => a.join();
 function* bake(id, w, h, zoom, bg) { const k = nameOf(id, w, h, zoom, bg); if (faces.has(k)) return; const d = Math.min(2, globalThis.devicePixelRatio || 1), c = Object.assign(document.createElement("canvas"), { width: w * d, height: h * d }), g = c.getContext("2d"), f = new Fighter(id), [x, y, z] = AIM[kin(id)] || [6, -250, 1], s = (Math.min(w, h) / 105) * zoom * z; f.t = 2; const tmp = document.createElement("canvas").getContext("2d"); for (let i = 0; i < 30; i++) { if (i % 5 === 4) yield; f.draw(tmp, 0, 0, 0.25, false, 0.034, { rim: null, drop: null }); } g.scale(d, d); if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } yield; f.draw(g, w / 2 - x * s, h * 0.56 - y * s, s, false, 0, { rimw: 9 }); if (!faces.has(k)) faces.set(k, c); }
 export function face(id, w, h, zoom = 1, bg = null) { const k = nameOf(id, w, h, zoom, bg); if (!faces.has(k)) for (const _ of bake(id, w, h, zoom, bg)); return faces.get(k); }
