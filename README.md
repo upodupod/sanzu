@@ -343,6 +343,7 @@ npm run deploy
 - `public/oni-core.js` … 鬼札の札・役・お守り・札効果と1局の流れ。サーバーと1人用で同じものを使う
 - `public/oni-cpu.js` `public/oni-trip.js` `public/oni-day.js` … 鬼札のCPUの考え方、6人抜きの道中、今日の6人抜き
 - `public/oni-play.js` `public/oni-table.js` `public/oni-fx.js` `public/oni-sheets.js` `public/oni-assist.js` `public/oni.css` … 鬼札の画面。進行、台、見せ場の演出、重ねて出す画面、役の補助
+- `public/strike.js` … 鬼札と道連れの一撃。リーダー13人で形が違う。敵は3本の爪あと
 - `public/oni-cards.js` `public/fuda/` … 花札48枚と変わり札8種。絵は `fuda/`、枠と月の数字は `oni-cards.js`
 - `public/oni-stage.js` `public/scene/stage.js` … ステージ5つの絵。灯りや水面の動きは上に重ねる別の層
 - `public/oni-story.js` `public/oni-log.js` … 戦闘ログの記録と見せ方
