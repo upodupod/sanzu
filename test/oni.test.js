@@ -1,10 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { COMMON, CHARM, CLASS, CUP, MARK, KIND, LIGHT, RED, TOP, TRAIT, WILD, bits, classOf, deal, def, facing, gain, player, reach, road, say, sees, worth, yaku } from "../public/oni-core.js";
+import { COMMON, CHARM, CLASS, CUP, GROUND, HOME, MARK, KIND, LIGHT, RED, TOP, TRAIT, WILD, bits, classOf, deal, def, facing, gain, player, reach, road, say, sees, worth, yaku } from "../public/oni-core.js";
 import { brain, plays, run } from "../public/oni-cpu.js";
 import { LEVEL, STAGE, begin, charms, choose, early, foe, gates, marks, pocket, redo, take } from "../public/oni-trip.js";
 import { CAST } from "../public/cast.js";
+import { tell } from "../public/oni-story.js";
+import { LOOP, SFX } from "../public/audio/table.js";
 import { Oni, LIFE } from "../src/oni.js";
 import { rng } from "../src/rng.js";
 
@@ -213,4 +215,26 @@ test("鬼札: 局をまたいで残るお守り。蠱毒、質入れ、湧き水
   } assert.ok(brew > 10 && pawn > 5 && copy > 40 && steal > 60, [brew, pawn, copy, steal].join());
   const W = G2(["waki", "onsen"], [], 60); deal(W, rng(3)).next(); assert.equal(W.p[0].st.heal, 1); W.p[0].cap = RED; assert.equal(worth(W, 0).pts, 11); const R = G2(["kaeri"]); R.p[0].sore = 1; R.p[0].lv = { kaeri: 2 }; deal(R, rng(3)).next(); assert.equal(R.p[0].x, 2);
   const U = G2(["uke"]); U.p[0].sore = 1; deal(U, rng(3)).next(); assert.equal(U.p[0].st.sore, 1); U.p[0].cap = RED; assert.equal(worth(U, 0).pts, 10); deal(U, rng(4)).next(); assert.equal(U.p[0].st.sore, 0);
+});
+
+test("鬼札: ステージ。13人全員に縄張り、ステージごとに絵と曲。ランダムは前と別の所", () => {
+  const K = Object.keys(GROUND), art = readFileSync(new URL("../public/oni-stage.js", import.meta.url), "utf8"); assert.equal(K.length, 5); assert.deepEqual(Object.keys(HOME).sort(), Object.keys(TRAIT).sort()); assert.deepEqual([...new Set(Object.values(HOME))].sort(), [...K].sort());
+  for (const k of K) { assert.equal(LOOP[k].length, 3, k); assert.ok(readFileSync(new URL(`../public/audio/${k}.mp3`, import.meta.url)).length > 3e5); assert.match(art, new RegExp(`^  ${k}: \\{`, "m")); }
+  const seats = [{ cpu: false }, { cpu: false }], at = (o) => new Oni({ seats, seed: 7, ...o }).ground; assert.equal(at({ ground: "yoko" }), "yoko"); for (const bad of ["x", "__proto__", 3, undefined]) assert.ok(K.includes(at({ ground: bad })));
+  for (const was of K) for (let seed = 1; seed < 40; seed++) assert.notEqual(new Oni({ seats, seed, was }).ground, was);
+});
+test("音: 画面で鳴らす効果音は、その時に読んである束の中にある", () => {
+  const src = (f) => readFileSync(new URL("../public/" + f, import.meta.url), "utf8"), keys = (f) => [...src(f).matchAll(/\bsfx\(((?:[^()]|\([^()]*\))*)\)/g)].flatMap((m) => [...m[1].split("{")[0].matchAll(/"([a-z_0-9]+)"(?! *\+)/g)].map((q) => q[1])).filter((k) => k !== "ten" && k !== "rai" && k !== "mie"); let n = 0;
+  for (const [F, p] of [[["oni-play.js", "oni-fx.js", "oni-sheets.js"], "oni"], [["tama.js"], "tama"], [["app.js", "arena.js", "camp.js"], null]]) for (const f of F) for (const k of keys(f)) { n++; assert.ok(SFX.base[k] || SFX[p]?.[k], `${f} の ${k}`); }
+  assert.ok(n > 80); for (const L of Object.values(SFX)) for (const V of Object.values(L)) for (const [a, l] of V) assert.ok(a > 0.1 && l > 0.05);
+});
+test("鬼札: 戦闘ログ。取った札は全部のり、命の増減がつながり、決着が残る", () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const r = rng(seed), G = { n: 1, turn: 0, mult: 1, carry: 0, field: [], deck: [], p: [0, 1].map((i) => { const ch = all.filter(() => r() < 0.16); return player(["oni", "kapa"][i], 60, ch, { [Math.floor(r() * 48)]: "rai", [Math.floor(r() * 48)]: "yakuso" }, up(r, ch)); }) }, mind = brain(0.6, 8, 0.8); G.hp = [60, 60];
+    for (; G.n < 5 && G.p.every((p) => p.life); G.n++) {
+      const life0 = G.p.map((p) => p.life), took = [], g = deal(G, r); let a = g.next(); while (!a.done) { const q = a.value; let ans; if (q.ask) ans = mind(G, q, r); else { tell(G, q); if (q.t === "take") took.push(...q.L); } a = g.next(ans); }
+      const D = G.story.at(-1), at = [...life0]; assert.equal(G.story.length, G.n); assert.equal(D.n, G.n); assert.deepEqual(D.rows.flatMap((x) => x.s).filter((s) => s.T).flatMap((s) => [s.c, ...s.T]), took);
+      for (const R of D.rows) for (const [k, x, y] of R.l) { assert.equal(x, at[k]); at[k] = y; } assert.deepEqual(at, G.p.map((p) => p.life)); if (!G.over.zap) assert.equal(D.end.i, G.over.win); for (const s of D.rows.flatMap((x) => x.s)) if (s.e) assert.ok(def(s.e)?.n, s.e);
+    }
+  }
 });

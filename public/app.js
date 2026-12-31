@@ -7,6 +7,7 @@ import { GRADE, NEED, SKIN, again, log, look, mark, rec, wins, won } from "./ski
 import * as snd from "./sound.js";
 import { tama, SIZES, STAGES } from "./tama.js";
 import { oni } from "./oni-play.js";
+import { GROUND, thumb } from "./oni-stage.js";
 import * as how from "./howto.js";
 
 const $ = (id) => document.getElementById(id);
@@ -28,7 +29,7 @@ const inGame = () => screen && screen !== "home" && screen !== "lobby";
 function show(s) {
   if (screen === s) return; const from = screen; screen = s; mods.oni.unbook();
   for (const k of ["home", "lobby", "play", "oni"]) $(k).hidden = k !== s;
-  const g = inGame(); if (!g) snd.music("menu"); $("bg").hidden = g; if (!g) $("result").hidden = true; if (!g) { mods[now]?.stop(); now = null; requestAnimationFrame(draw); }
+  const g = inGame(); if (!g) snd.music("menu"); if (s === "lobby") snd.pack(pick); $("bg").hidden = g; if (!g) $("result").hidden = true; if (!g) { mods[now]?.stop(); now = null; requestAnimationFrame(draw); }
   $("exit").hidden = !g; $("bye").hidden = true;
   if (g) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); else { lock?.release?.(); lock = null; }
 }
@@ -86,8 +87,8 @@ function veil(s, noQuit) { $("wait").hidden = !s; $("waitText").textContent = s;
 
 function on(m) {
   if (m.t === "room") { const was = room.paused; room = m; render(); if (was && !m.paused) mods[now]?.resume(); }
-  else if (m.t === "teach") { if (solo) { alone(0); show("lobby"); } snd.ready("select"); $("result").hidden = true; const old = store(localStorage, `sanzu-how-${m.game}`); if (old) send({ t: "ok" }); teach(m.game, old ? "wait" : "go"); }
-  else if (m.t === "begin") { alone(0); shutHow(); const q = GAMES.find((x) => x.id === m.game); if (now !== m.game) mods[now]?.stop(); now = pick = m.game; $("result").hidden = $("bye").hidden = true; show(q.el); $("exit").hidden = false; mods[now].begin(m); }
+  else if (m.t === "teach") { if (solo) { alone(0); show("lobby"); } snd.ready("select"); snd.pack(m.game); $("result").hidden = true; const old = store(localStorage, `sanzu-how-${m.game}`); if (old) send({ t: "ok" }); teach(m.game, old ? "wait" : "go"); }
+  else if (m.t === "begin") { alone(0); shutHow(); const q = GAMES.find((x) => x.id === m.game); if (now !== m.game) mods[now]?.stop(); now = pick = m.game; snd.pack(now); $("result").hidden = $("bye").hidden = true; show(q.el); $("exit").hidden = false; mods[now].begin(m); }
   else if (m.t === "news") news(`${m.name}が抜けた`, m.cpu ? "続きはCPUが代わる" : "");
   else if (m.t === "s") mods[now]?.snap(m);
   else if (m.t === "over" && now) { $("exit").hidden = $("bye").hidden = true; const g = now, p = mods[g].over(m), fin = () => now === g && room.phase === "over" && result(m); p?.then ? p.then(fin) : fin(); } // 最後の一撃を見せ終わるまで待つゲームもある
@@ -108,9 +109,10 @@ function render() {
   const q = GAMES.find((q) => q.id === pick), people = room.players.filter((p) => !p.cpu).length;
   $("games").replaceChildren(...GAMES.map((q, k) => {
     const b = document.createElement("button"), add = (t, s) => b.append(Object.assign(document.createElement(t), { textContent: s })); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", q.id === pick);
-    if (k < 2) { b.className = "big"; b.append(cover(q.id, GAMES.length > 1 ? 176 : 352, 116)); } add("b", q.name); if (q.max) add("i", `${q.max}人用`); b.onclick = () => { if (pick !== q.id) { snd.wake(); snd.card(); } pick = q.id; store(localStorage, "sanzu-pick", pick); render(); }; return b;
-  }), Object.assign(document.createElement("p"), { textContent: q.desc })); const goal = room.goals[pick]; $("goal").hidden = !goal; $("len").hidden = $("books").hidden = pick !== "oni"; $("stage").hidden = $("size").hidden = pick !== "tama"; $("team").hidden = pick !== "tama"; $("rise").hidden = pick !== "tama" || n !== 4 || !room.duo; $("wit").hidden = people === n; $("goalN").textContent = `${goal}${q.unit || "点"}`; $("solo").hidden = !q.solo || people > 1; $("solo").textContent = q.solo || ""; $("less").disabled = goal <= 1; $("more").disabled = goal >= (q.top || 20);
+    if (k < 2) { b.className = "big"; b.append(cover(q.id, GAMES.length > 1 ? 176 : 352, 116)); } add("b", q.name); if (q.max) add("i", `${q.max}人用`); b.onclick = () => { if (pick !== q.id) { snd.wake(); snd.pick(); snd.pack(q.id); } pick = q.id; store(localStorage, "sanzu-pick", pick); render(); }; return b;
+  }), Object.assign(document.createElement("p"), { textContent: q.desc })); const goal = room.goals[pick]; $("goal").hidden = !goal; $("len").hidden = $("ground").hidden = $("books").hidden = pick !== "oni"; $("stage").hidden = $("size").hidden = pick !== "tama"; $("team").hidden = pick !== "tama"; $("rise").hidden = pick !== "tama" || n !== 4 || !room.duo; $("wit").hidden = people === n; $("goalN").textContent = `${goal}${q.unit || "点"}`; $("solo").hidden = !q.solo || people > 1; $("solo").textContent = q.solo || ""; $("less").disabled = goal <= 1; $("more").disabled = goal >= (q.top || 20);
   seg("stage", [["rand", "ランダム"], ...Object.entries(STAGES).map(([k, s]) => [k, s.name])], room.stage); seg("size", SIZES.map((s, k) => [k, s.name]), room.size); seg("wit", [[0, "弱い"], [1, "ふつう"], [2, "強い"]], room.wit); seg("len", [[0, "短い"], [1, "ふつう"], [2, "長い"]], room.len);
+  seg("ground", [["rand", "ランダム"], ...Object.entries(GROUND)], room.ground); [...$("ground").children].forEach((b, i) => { const id = Object.keys(GROUND)[i - 1], c = document.createElement("canvas"); c.width = 116; c.height = 100; const g = c.getContext("2d"); if (id) g.drawImage(thumb(id, 58, 50), 0, 0); else Object.keys(GROUND).forEach((k, n) => g.drawImage(thumb(k, 58, 50), 46, 0, 24, 100, n * 23.2, 0, 24, 100)); b.prepend(c); });
   // 2対2: 空席はCPUで埋まる。組分けは「戦う」のあと、毎試合
   seg("team", [[0, "個人戦"], [1, "2対2"]], room.duo ? 1 : 0, "duo"); seg("rise", [[1, "あり"], [0, "なし"]], room.rise);
   // 途中で抜けた人とあとから来た人。いまの試合が終わるまで部屋で待つ
@@ -121,7 +123,7 @@ function seg(key, L, now, to = key) { $(key).replaceChildren(...L.map(([v, s]) =
 for (const [k, d] of [["less", -1], ["more", 1]]) $(k).onclick = () => { snd.wake(); snd.tick(); send({ t: "set", d, game: pick }); };
 $("start").onclick = () => { snd.wake(); snd.sfx("lock"); send({ t: "start", game: pick }); };
 // 1人用。友達が部屋に来たら画面の上で知らせる
-$("solo").onclick = () => { snd.wake(); snd.sfx("lock"); alone(1); show("oni"); mods.oni.solo(() => { alone(0); render(); }); };
+$("solo").onclick = () => { snd.wake(); snd.sfx("lock"); snd.pack("oni"); alone(1); show("oni"); mods.oni.solo(() => { alone(0); render(); }); };
 $("books").querySelector("small").textContent = `全${mods.oni.kinds}種`; for (const b of $("books").children) b.onclick = () => { snd.wake(); mods.oni.book(b.dataset.k); };
 // 途中退出。どの画面でも左上の「退出」から。続きがどうなるかを1行で見せて、押し間違いは「続ける」で戻る
 $("exit").onclick = () => {

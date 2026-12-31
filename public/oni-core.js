@@ -8,6 +8,10 @@ export const RED = [1, 5, 9], BLUE = [21, 33, 37], KUSA = [13, 17, 25], ISC = [2
 export const nameOf = (c) => NAME[c] || PLANT[month(c)] + (KIND[c] === TAN ? (RED.includes(c) ? "に赤短" : BLUE.includes(c) ? "に青短" : "に短冊") : "のカス");
 export const KN = { 1: "カス", 2: "短冊", 4: "タネ", 8: "光" };
 
+// ステージ。絵は oni-stage.js、曲は audio/ の同じ名前のファイル。HOME: 6人抜きで相手が待つ場所
+export const GROUND = { toba: "賭場", sanzu: "三途の川", yoko: "横丁", torii: "千本鳥居", goku: "地獄" };
+export const HOME = { oni: "goku", kitsune: "torii", mukuro: "sanzu", kumo: "yoko", tengu: "torii", tanu: "toba", hebi: "goku", kaji: "goku", moku: "yoko", kapa: "sanzu", biwa: "sanzu", kubi: "yoko", nue: "torii" };
+
 // クラス。リーダーごとに1つ。異形だけはどのクラスの専用も引ける
 export const CLASS = {
   baku: { n: "博徒", t: "こいこいで伸ばす" },

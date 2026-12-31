@@ -1,5 +1,5 @@
 // 鬼札: スマホ2台で1対1のこいこい。勝負は全部ここで進み、相手の手札と山札の中身は送らない
-import { CHARM, deal, def, gain, player, sees } from "../public/oni-core.js";
+import { CHARM, GROUND, deal, def, gain, player, sees } from "../public/oni-core.js";
 import { brain } from "../public/oni-cpu.js";
 import { LIKE, charms, choose, early, marks, redo, take } from "../public/oni-trip.js";
 import { rng } from "./rng.js";
@@ -10,7 +10,8 @@ const WIT = [[0.45, 0.5], [0.8, 0.9], [1, 1]]; // CPUの強さ。うっかりの
 export class Oni {
   static id = "oni"; static fps = 10; static seats = 2; static hold = 180; // hold: 接続が切れた人を待つ秒数
   wait = 0; over = null; ph = "lead"; t = 0; due = LEAD; n = 0; ask = null; gift = null; deals = 0;
-  constructor({ seats, seed, len = 1, wit = 1 }) {
+  constructor({ seats, seed, len = 1, wit = 1, ground = "rand", was }) {
+    const L = Object.keys(GROUND).filter((k) => k !== was); this.ground = Object.hasOwn(GROUND, ground) ? ground : L[seed % L.length]; // ランダムなら前の試合と別のステージ
     this.seats = seats; this.r = rng(seed); this.max = LIFE[len] || LIFE[1]; this.who = [null, null]; this.q = [[], []]; this.said = [-9, -9]; this.seen = [new Set(), new Set()];
     this.G = { turn: this.r() < 0.5 ? 0 : 1, mult: 1, carry: 0, field: [], deck: [], p: [player("", this.max), player("", this.max)] }; this.tally = [0, 1].map(() => ({ big: 0, bn: "", win: 0, koi: 0 }));
     const [sk, bo] = WIT[wit] || WIT[1]; this.mind = brain(sk, 40, bo); this.sub = brain(0.9, 24, 0.7); seats.forEach((s, i) => { if (s.cpu) this.who[i] = LEADERS[Math.floor(this.r() * LEADERS.length)]; });
@@ -27,7 +28,7 @@ export class Oni {
   asked(i) { const q = this.ask, mine = q.i === i, left = Math.max(1, Math.round(this.due - this.t)); return { t: "ask", a: q.ask, i: mine ? 0 : 1, n: this.n, left, v: this.view(i), ...(mine && { c: q.c, h: q.h, hand: q.hand, w: q.w }) }; }
   given(i) { const g = this.gift[i]; return { t: "gift", ch: g.ch, n: g.n, mk: g.mk, done: !!g.got, left: Math.max(1, Math.round(this.due - this.t)) }; }
   frame(i) { const q = this.q[i]; if (!q.length) return null; this.q[i] = []; return { q }; }
-  intro(i) { this.q[i] = []; return { me: i, ph: this.ph, set: this.who.map((w) => !!w), kit: this.kit(i), v: this.view(i), left: Math.max(1, Math.round(this.due - this.t)), ...(this.ph === "gift" && { gift: this.given(i) }), ...(this.ph === "play" && this.ask && { ask: this.asked(i) }) }; }
+  intro(i) { this.q[i] = []; return { me: i, ph: this.ph, ground: this.ground, set: this.who.map((w) => !!w), kit: this.kit(i), v: this.view(i), left: Math.max(1, Math.round(this.due - this.t)), ...(this.ph === "gift" && { gift: this.given(i) }), ...(this.ph === "play" && this.ask && { ask: this.asked(i) }) }; }
 
   input(i, m) {
     if (this.over) return;

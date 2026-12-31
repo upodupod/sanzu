@@ -116,9 +116,20 @@
 - 相手のお守りは裏向きで枚数だけ見える。効いた瞬間に表になる。名前と効果の説明が出るのは初めての1回だけ。2回目からは小さな印と数字
 - 局の始めに効くお守りは2人分を1枚の板にまとめて表示
 - 「覗き見」「千里眼」のように最後まで気づかれないものもある
-- 1局の終わりに点の内訳。「強化」の「この局の記録」で何がいつ効いたかを読み返せる
+- 場のすぐ下の帯に、いちばん新しい番の動き。どの札を取ったか、何が効いたかを次の一手まで出しておく。相手が動かした札は白く縁取り
+- 「ログ」に試合ぜんぶの記録。局ごとに1手ずつ、取った札・効いたお守り・命の増減。もう1枚の見出しは局ごとに効いたものの合計
+- 動きの速さは「ゆっくり」「ふつう」「はやい」。点の計算と局の始めの板は画面を押して先へ
+- 1局の終わりに点の内訳
 - だれかのこいこい中と、命が残り少ない時は曲に太鼓が重なり、画面のふちが赤く光る
 - 考える時間は1手90秒。切断したら3分まで待ち、戻れば続きから
+
+### ステージ
+
+賭場・三途の川・横丁・千本鳥居・地獄の5つ。背景の絵と曲がそれぞれ違う。強さには関係しない。
+
+- 2人の時は部屋で選ぶ。「ランダム」は前の試合と別のステージ
+- 6人抜きは相手の縄張りへ乗りこむ。最後の相手だけ決戦の曲
+- お守りや次の相手を選ぶ間もステージの曲が奥でこもって続き、対局に戻ると開ける
 
 ### はじめての人に
 
@@ -208,6 +219,8 @@ npm run deploy
 - `public/oni-cpu.js` `public/oni-trip.js` … 鬼札のCPUの考え方と6人抜きの道中
 - `public/oni-play.js` `public/oni-table.js` `public/oni-fx.js` `public/oni-sheets.js` `public/oni-assist.js` `public/oni.css` … 鬼札の画面。進行、台、見せ場の演出、重ねて出す画面、役の補助
 - `public/oni-cards.js` … 花札48枚の絵
+- `public/oni-stage.js` … ステージ5つの絵。遠景と床を別々に描くので、あとから片方だけ動かせる
+- `public/oni-story.js` `public/oni-log.js` … 戦闘ログの記録と見せ方
 - `public/ahead.js` … スマホ側で先に動かし、通信の遅れを隠す計算
 - `public/tama-core.js` … 魂撃ちの攻撃と力の一覧、戦いの計算。サーバー、スマホの先読み、カードの見本で同じものを使う
 - `public/tama-place.js` … 魂撃ちの場所ごとの床の模様と灯籠流しや火の粉などの空気
@@ -218,7 +231,7 @@ npm run deploy
 - `public/arena.js` … リーダー選択、VS、勝利画面
 - `public/camp.js` … 2対2の組分けの画面と組の色・旗
 - `public/punk.js` … 筆・墨しぶき・網点・斜めの板など、見た目の部品
-- `public/sound.js` `public/audio/` … 曲と効果音。効果音は1つのファイルにまとめ、場所を `table.js` に書いてある
+- `public/sound.js` `public/audio/` … 曲と効果音。ロビー・リーダー選び・ステージごとに別の曲。効果音は共通とゲームごとの3つにまとめ、場所を `table.js` に書いてある
 - `src/maps.js` … 魂撃ちの場所づくり。どの角から始めても同じ条件になるよう対称に作る
 - `public/tama-art.js` `public/tama-demo.js` … 魂撃ちの絵と攻撃や力の見本
 - `public/tama-grow.js` … 魂撃ちの力を選ぶ画面
@@ -234,6 +247,7 @@ npm run deploy
 
 - 楽器: FluidR3 GM SoundFont（Frank Wen、CC BY 3.0）。[midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) で変換されたものを並べ、加工して曲にした。低音や風の音などの電子音は自作
 - 効果音と実況の声: [Kenney](https://kenney.nl) の Voiceover Pack: Fighter、Impact Sounds、RPG Audio、Foley Sounds、Sci-Fi Sounds、Casino Audio、Interface Sounds（CC0）と[Sonic Pi](https://github.com/sonic-pi-net/sonic-pi) のサンプル（CC0）
+- 打楽器と金物: [VCSL](https://github.com/sgossner/VCSL)（Versilian Community Sample Library、CC0）
 - 書体: Reggae One と Zen Kaku Gothic New（どちらも SIL Open Font License 1.1）。ライセンス文は `public/fonts/` にあります
 
 ゲームの中では `credits.html` に同じ内容があります。
