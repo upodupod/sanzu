@@ -252,6 +252,9 @@ test("魂撃ち: 反応。凍った敵は火と爆発で砕け、毒の敵は火
   { const f = make([0, 0, 1, 1]), [a, , q, z] = f.p; q.po = 8; const hp = z.hp; f.touch(q, 1, a, 0, 1, 1); assert.equal(count(f, "flare"), 1); assert.ok(z.hp < hp, "となりにも燃え移る"); assert.equal(q.po, 0); assert.equal(f.p[1].hp, f.p[1].max); }
   { const f = make([0, 0, 1, 1]), [a, b] = f.p; f.fire(4, 4, 0.5, 3, a); f.fire(4, 9, 0.5, 3, f.p[2]); f.blast(4, 4.4, 1.5, 1, b, 1, 2, "gale"); f.blast(4, 9, 1.5, 1, b, 1, 2, "gale"); assert.ok(f.pools[0].r > 0.8 && f.pools[0].t > 3.9, "味方の火が広がる"); assert.equal(f.pools[1].r, 0.5, "敵の火はそのまま"); const r = f.pools[0].r; f.blast(4, 4, 1.5, 1, b, 1, 2, "gale"); assert.equal(f.pools[0].r, r, "広がるのは1回"); }
 });
+test("魂撃ち: 閉じきった霧の傷は命の割合で増え、命がいくら多くても55秒までに倒れる", () => {
+  for (const hp of [130, 7000]) { const f = new Field({ w: 11, h: 15, graves: [], who: [{ cls: "gun", cards: [] }, { cls: "bomb", cards: [] }], spots: [[2, 2], [9, 13]], rnd: dice(3) }); for (const p of f.p) p.hp = p.max = hp; while (f.p.every((p) => p.alive) && f.t < 80) { for (const p of f.p) p.cd = 9; f.step(1 / 60); } assert.ok(f.t > 20 && f.t < 55, `${hp}: ${f.t}`); }
+});
 test("魂撃ち: 続けて凍らされても1.2秒で解け、そのあと1秒は凍らない", () => {
   const f = new Field({ w: 11, h: 15, graves: [], who: [{ cls: "gun", cards: [] }, { cls: "bomb", cards: [] }], spots: [[2, 2], [9, 13]], rnd: dice(3) }), p = f.p[0]; let run = 0, most = 0, free = 0; for (let k = 0; k < 300; k++) { p.ice = 0.5; f.step(1 / 60); if (p.ice > 0) { most = Math.max(most, (run += 1 / 60)); free = 0; } else { run = 0; free += 1 / 60; assert.ok(free < 1.1); } } assert.ok(most > 1 && most <= 1.25, `${most}`);
 });
