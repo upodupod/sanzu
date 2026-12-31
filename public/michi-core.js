@@ -1,7 +1,7 @@
 // 道連れ(試作): 2人か1人で道を進む。敵は花札を打たず、次の行動を予告する。画面は持たない
 // 札の取り方と役は oni-core.js と同じ。取った札と命は2人で1つ、手札とお守りは1人ずつ。放つ時は2人の力を足す
 import { CHARM, CUP, HIKARI, ISC, KASU, KIND, MARK, MODE, MORE, ODD, PLANT, TAN, TANE, TOP, TRAIT, WILD, bits, fresh, grabs, inked, lvOf, mkOf, month, shuffle, yaku } from "./oni-core.js";
-import { ALONE, BOSS, DEEP, DEEPS, DO, FOE, KA, RELIC, ULT, addKa, kaOf, nth } from "./michi-gear.js";
+import { BOSS, DEEP, DEEPS, DO, FOE, KA, RELIC, ULT, addKa, kaOf, nth } from "./michi-gear.js";
 export { BOSS, DEEP, DEEPS, DO, FOE, KA, RELIC, ULT, kaOf, nth };
 
 ODD.splice(0, 9, ...Object.values(KA)); // 変わり札の名前と効きめを、札の名前を出す所へ渡す
@@ -32,7 +32,7 @@ export const grown = (p, k) => (GROW.includes(k) ? num(p, k) * times(p, k) : k =
 const tag = (i, k, v, b) => ({ i, [CHARM[k] ? "c" : RELIC[k] ? "r" : "m"]: k, v, ...(b && { b: 1 }) }), kinOf = (id) => id.split(":")[0];
 
 // 敵の強さ。PACE: 地図の1段ごとの伸び(hp は up 倍ずつ、at は more ずつ)、CHIEF: 道の主、HARD: 強敵、SOLO: 1人の時。ease は1丁ごとの攻撃の手かげん
-export const PACE = { hp: 145, up: 1.32, at: 1.08, more: 0.12 }, CHIEF = { hp: 3400, at: 2.5 }, SOLO = { hp: 0.236, at: 0.75, ease: 0.014 };
+export const PACE = { hp: 131, up: 1.32, at: 1.04, more: 0.115 }, CHIEF = { hp: 3060, at: 2.4 }, SOLO = { hp: 0.255, at: 0.775, ease: 0.014 };
 export const HARD = { hp: 1.35, at: 1.2 };
 export const RAGE = 0.25, RAGED = 0.4; // こいこい1回ごとの敵の攻撃の増え方。RAGED: 7丁目から
 const WILDER = 1.2, RISE = 0.25, COAT = 6; // 8丁目からの本気の攻撃、10丁目で立ち上がる主の命、6丁目からの鎧
@@ -81,12 +81,14 @@ export function plot(f) {
 // 10丁目の主。たおれても一度だけ立ち上がる
 export const undying = (G) => G.deep >= 10 && BOSS.includes(G.foe.id) && !G.foe.risen;
 function* rise(G) { const f = G.foe; f.risen = 1; f.life = Math.round(f.max * RISE); yield { t: "rise" }; }
+// 長い戦い。道の主は20番、ほかは12番を過ぎると、攻撃が番ごとに1割ずつ増える。立ち上がった主は10番ぶん待つ
+export const late = (G) => Math.max(0, G.round - (BOSS.includes(G.foe.id) ? 20 : 12) - (G.foe.risen ? 10 : 0));
 // 次の行動を決めて予告する。防ぐ札は、誰かが取れる種類の中から毎番変わる。燃える札と縫われる札はここで決まる
 export function* plan(G) {
-  const f = G.foe, F = FOE[f.id], mad = (F.R || G.deep >= 8) && f.life * 2 <= f.max, r = G.r, A = on(G); if (mad && !f.mad) { f.mad = 1; if (F.R) f.k = 0; yield { t: "rage" }; } const L = plot(f); G.round++; G.hits = 0;
+  const f = G.foe, F = FOE[f.id], mad = (F.R || G.deep >= 8) && f.life * 2 <= f.max, r = G.r, A = on(G); if (mad && !f.mad) { f.mad = 1; if (F.R) f.k = 0; yield { t: "rage" }; } const L = plot(f); G.round++; G.hits = 0; if (late(G) === 1) yield { t: "late" };
   // 1人が出せる枚数。縛られた人は出せない
   const nap = G.nap; G.nap = null; for (const i of A) { const p = G.p[i], held = nap?.i === i; p.left = Math.min(A.length < 2 ? (held ? 1 : 2) : held ? 0 : 1, p.hand.length); p.held = held ? 1 : 0; }
-  const m = L[f.k++ % L.length], by = skip(G), can = [KASU, TAN, TANE, HIKARI].filter((b) => b !== G.act?.k && reachable(G, b)), k = can.length ? can[Math.floor(r() * can.length)] : TAN; let n = Math.round(m.n * f.at * (1 + fury(G) * G.koi)) * (f.wind ? 2 : 1) + (f.rush || 0) + (f.edge || 0); f.wind = 0; if (G.rel.has("men")) n += 2; const was = n; if (G.wall) { G.wall--; n = Math.ceil(n / 2); } if (by) n = 0;
+  const m = L[f.k++ % L.length], by = skip(G), can = [KASU, TAN, TANE, HIKARI].filter((b) => b !== G.act?.k && reachable(G, b)), k = can.length ? can[Math.floor(r() * can.length)] : TAN; let n = Math.round(m.n * f.at * (1 + fury(G) * G.koi + late(G) / 10)) * (f.wind ? 2 : 1) + (f.rush || 0) + (f.edge || 0); f.wind = 0; if (G.rel.has("men")) n += 2; const was = n; if (G.wall) { G.wall--; n = Math.ceil(n / 2); } if (by) n = 0;
   const a = (G.act = { n, was: by ? 0 : was, k, per: CUT[k] + (G.rel.has("kawara") ? 1 : 0) - (G.deep >= 9 ? 1 : 0), ...(by ? { by } : G.flip && { rev: 1 }) }); G.flip = 0; if (G.hush) G.hush--; else if (m.x && !by) arm(G, a, m);
   yield { t: "plan", a: { ...a } };
 }
@@ -229,24 +231,24 @@ export function states(G) {
   const S = [], f = G.foe, add = (side, x, m, v, t, good) => S.push({ side, x, m, v, t, ...(good && { good: 1 }) });
   if (G.web.some((c) => G.field.includes(c))) add(0, "nuu", "糸", G.web.filter((c) => G.field.includes(c)).length, "縫われた札 この番だけ取れない"); if (G.doku) add(0, "doku", "毒", G.doku, `敵の番のたび命-${POISON} あと${G.doku}番`); for (const i of on(G)) if (G.p[i].held) add(0, "shibari", "縛", "", on(G).length < 2 ? "この番 出せるのは1枚だけ" : "この番 札を出せない", 0), (S.at(-1).i = i);
   if (G.wall) add(0, "wall", "城", G.wall, `敵の攻撃が半分 この番のあと${G.wall}番`, 1); if (G.hush) add(0, "hush", "経", G.hush, `敵の技が起きない この番のあと${G.hush}番`, 1); if (G.bead) add(0, "bead", "珠", G.bead, `敵の技をあと${G.bead}回打ち消す`, 1);
-  if (f.bone) add(1, "yoroi", "鎧", f.bone, `次に放つ力-${f.bone}`); if (G.koi) add(1, "rage", "怒", "+" + Math.round(G.koi * fury(G) * 100) + "%", `こいこい${G.koi}回で攻撃+${Math.round(G.koi * fury(G) * 100)}%`); if (f.rush) add(1, "ikioi", "轢", "+" + f.rush, `攻撃+${f.rush} 放つか0まで防げば止まる`); if (f.edge) add(1, "togi", "研", "+" + f.edge, `攻撃+${f.edge} この戦いの間つづく`); if (FOE[f.id].tide) add(1, "mizu", "潮", `${f.tide || 0}/${FOE[f.id].tide}`, `放たないまま${FOE[f.id].tide}番たてば大波で命-${surge(G)}`); for (const i of on(G)) if (G.p[i].seal?.length) add(0, "fuu", "封", G.p[i].seal.length, `${G.p[i].seal.map((c) => CHARM[c].n).join("と")}が効かない 放てば戻る`), (S.at(-1).i = i); if (undying(G)) add(1, "rise", "甦", "", "たおしても一度だけ立ち上がる"); if (f.wind) add(1, "tameru", "溜", "×2", "次の攻撃が2倍"); return S;
+  if (f.bone) add(1, "yoroi", "鎧", f.bone, `次に放つ力-${f.bone}`); if (G.koi) add(1, "rage", "怒", "+" + Math.round(G.koi * fury(G) * 100) + "%", `こいこい${G.koi}回で攻撃+${Math.round(G.koi * fury(G) * 100)}%`); if (late(G)) add(1, "late", "焦", `+${late(G) * 10}%`, `長い戦いに焦れて攻撃+${late(G) * 10}% 番ごとに増える`); if (f.rush) add(1, "ikioi", "轢", "+" + f.rush, `攻撃+${f.rush} 放つか0まで防げば止まる`); if (f.edge) add(1, "togi", "研", "+" + f.edge, `攻撃+${f.edge} この戦いの間つづく`); if (FOE[f.id].tide) add(1, "mizu", "潮", `${f.tide || 0}/${FOE[f.id].tide}`, `放たないまま${FOE[f.id].tide}番たてば大波で命-${surge(G)}`); for (const i of on(G)) if (G.p[i].seal?.length) add(0, "fuu", "封", G.p[i].seal.length, `${G.p[i].seal.map((c) => CHARM[c].n).join("と")}が効かない 放てば戻る`), (S.at(-1).i = i); if (undying(G)) add(1, "rise", "甦", "", "たおしても一度だけ立ち上がる"); if (f.wind) add(1, "tameru", "溜", "×2", "次の攻撃が2倍"); return S;
 }
 /* ---- 奥義 ---- */
-export const need = (G, i) => Math.round(ULT[kinOf(G.p[i].id)].c * (on(G).length < 2 ? ALONE : 1)) - (G.rel.has("taiko") ? 3 : 0);
+export const need = (G, i) => ULT[kinOf(G.p[i].id)][on(G).length < 2 ? "s" : "c"] - (G.rel.has("taiko") ? 3 : 0);
 export const canUlt = (G, i) => !G.over && !!G.act && !G.p[i].out && G.p[i].u >= need(G, i);
 export function* ult(G, i) {
   const p = G.p[i], id = kinOf(p.id), r = G.r, a = G.act, months = (L) => new Set(L.map(month)); p.u = 0; const q = { t: "ult", i, id };
-  if (id === "oni") G.mult += 2; if (G.rel.has("kozuchi")) { G.mult++; q.fx = [tag(i, "kozuchi", "倍率+1")]; }
-  if (id === "mukuro") { G.wall = 2; a.n = Math.ceil(a.n / 2); } if (id === "tanu") { a.n = 0; delete a.x; a.by = "tanu"; } if (id === "biwa") { delete a.x; delete a.to; G.hush = 2; }
+  if (id === "oni") G.mult += 3; if (id === "kubi") G.mult++; if (G.rel.has("kozuchi")) { G.mult++; q.fx = [tag(i, "kozuchi", "倍率+1")]; }
+  if (id === "mukuro") { G.wall = 2; a.n = Math.ceil(a.n / 2); } if (id === "kumo") a.n = Math.ceil(a.n / 2); if (id === "tanu") { a.n = 0; delete a.x; a.by = "tanu"; } if (id === "biwa") { delete a.x; delete a.to; G.hush = 2; }
   if (id === "tengu") { const N = G.deck.splice(0, 2); q.new = N; p.hand = [...p.hand, ...N].sort((x, y) => x - y); p.left = Math.min(p.hand.length, p.left + 2); }
   // カスと、山札のタネ・短冊・光を入れ替える。すぐ取れる月を先に選ぶ
   const trade = (from, n, M) => { const G1 = shuffle([...G.deck.filter((c) => KIND[c] > KASU)], r).sort((x, y) => (M.has(month(y)) ? 10 : 0) + best(y) - (M.has(month(x)) ? 10 : 0) - best(x)), L = from.filter((c) => KIND[c] === KASU).slice(0, Math.min(n, G1.length)), N = []; for (const c of G1) { if (N.length === L.length) break; const F = [...G.field.filter((x) => !L.includes(x)), ...N]; if (id === "kitsune" && F.filter((x) => month(x) === month(c)).length > 2) continue; N.push(c); } L.length = N.length; for (const c of N) G.deck.splice(G.deck.indexOf(c), 1, L[N.indexOf(c)]); q.L = L; q.N = N; };
-  if (id === "kitsune") { trade(G.field.filter((c) => !G.web.includes(c)), 9, months(on(G).flatMap((j) => G.p[j].hand))); G.field = [...G.field.filter((c) => !q.L.includes(c)), ...q.N]; } if (id === "kubi") { trade(p.hand, 9, months(G.field)); q.new = G.deck.splice(0, 1); p.hand = [...p.hand.filter((c) => !q.L.includes(c)), ...q.N, ...q.new].sort((x, y) => x - y); }
+  if (id === "kitsune") { trade(G.field.filter((c) => !G.web.includes(c)), 9, months(on(G).flatMap((j) => G.p[j].hand))); G.field = [...G.field.filter((c) => !q.L.includes(c)), ...q.N]; } if (id === "kubi") { trade(p.hand, 9, months(G.field)); q.new = G.deck.splice(0, 2); p.hand = [...p.hand.filter((c) => !q.L.includes(c)), ...q.N, ...q.new].sort((x, y) => x - y); }
   if (id === "kaji") { const L = on(G).flatMap((j) => G.p[j].hand).filter((c) => c < 48 && !mkOf(p, c)); for (const c of L) G.tmp[c] = "haku"; q.ink = Object.fromEntries(L.map((c) => [c, "haku"])); }
-  if (id === "nue") { const ok = (L) => shuffle(L.filter((c) => KIND[c] === KASU && !mkOf(p, c)), r), L = [...ok(G.cap), ...ok(p.hand), ...ok(G.field)].slice(0, 8); q.ink = {}; L.forEach((c, k) => (G.tmp[c] = q.ink[c] = k % 2 ? "kage" : "musubi")); }
+  if (id === "nue") { const ok = (L) => shuffle(L.filter((c) => KIND[c] === KASU && !mkOf(p, c)), r), L = [...ok(G.cap), ...ok(p.hand), ...ok(G.field)].slice(0, 10); q.ink = {}; L.forEach((c, k) => (G.tmp[c] = q.ink[c] = k % 2 ? "kage" : "musubi")); }
   yield q;
-  if (id === "hebi") yield* zap(G, i, Math.ceil(G.foe.max * 0.15), "hebi"); if (id === "kapa") { G.doku = 0; const fx = [], v = fill(G, 10, fx); yield { t: "heal", i, n: v, fx }; } if (id === "biwa") { const fx = [], v = fill(G, 6, fx); if (v) yield { t: "heal", i, n: v, fx }; }
-  if (id === "kumo") for (let n = 0; n < 2 && G.field.length && !G.over; n++) { const c = G.field.length > 1 ? yield { ask: "pick", i, c: -1, n, h: [...G.field] } : G.field[0]; G.field = G.field.filter((x) => x !== c); G.web = G.web.filter((x) => x !== c); yield* seize(G, i, c, [], false); }
+  if (id === "hebi") yield* zap(G, i, Math.ceil(G.foe.max * 0.15), "hebi"); if (id === "kapa") { G.doku = 0; const fx = [], v = fill(G, 10, fx); yield { t: "heal", i, n: v, fx }; } if (id === "biwa") { const fx = [], v = fill(G, 7, fx); if (v) yield { t: "heal", i, n: v, fx }; }
+  if (id === "kumo") for (let n = 0; n < ULT.kumo.ask && G.field.length && !G.over; n++) { const c = G.field.length > 1 ? yield { ask: "pick", i, c: -1, n, h: [...G.field] } : G.field[0]; G.field = G.field.filter((x) => x !== c); G.web = G.web.filter((x) => x !== c); yield* seize(G, i, c, [], false); }
   if (id === "moku") for (let n = 0; n < 3 && G.deck.length && !G.over; n++) { const k = G.deck.findIndex((d) => catches(G, d, i, false).length), d = G.deck.splice(Math.max(0, k), 1)[0]; yield { t: "draw", i, c: d }; yield* (d < 48 ? drop(G, i, d, false) : spell(G, i, d)); }
   if (!G.over) yield* cry(G, i);
 }

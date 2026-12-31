@@ -146,3 +146,9 @@ test("道連れ: 会った妖怪とたおした数の記録、実績の条件、
   assert.deepEqual(ok(0, false), ["ka1", "hitori"]); assert.deepEqual(ok(5, true), ["ka1", "futari", "c5"]); BOSS.forEach(D.slay); assert.deepEqual(ok(10, true), ["ka1", "futari", "nushi", "c5", "c10"]); for (const k of [...ok(10, true), ...ok(0), D.cho(), "hana", "mamo"]) assert.ok(FEAT[k], k);
   assert.equal(D.record().top, 0); assert.equal(D.clear(0, "oni").open, 1); assert.ok(!D.clear(0, "oni").open); assert.equal(D.record().top, 1); box["sanzu-michi-deep"] = "{こわれた"; assert.equal(D.record().top, 0);
 });
+test("道連れ: 長い戦いは敵が焦れて、攻撃が番ごとに増える", () => {
+  for (const [id, n] of [["susu", 12], ["umi", 20]]) { const T = R.start(2, 0); T.p.forEach((p, i) => (p.id = ["kitsune", "kapa"][i])); T.step = 3; const G = M.battle(T, R.beast(T, 3, { id, k: "foe" }), rng(3)); run(M.open(G)); G.round = n - 1; assert.ok(!kinds(run(M.plan(G))).includes("late")); assert.equal(M.late(G), 0); assert.ok(!M.states(G).some((s) => s.x === "late")); assert.ok(kinds(run(M.plan(G))).includes("late")); assert.equal(M.states(G).find((s) => s.x === "late").v, "+10%"); assert.ok(!kinds(run(M.plan(G))).includes("late")); assert.equal(M.late(G), 2); }
+});
+test("道連れ: 奥義に要る札はリーダーごと。1人の旅は多め", () => {
+  for (const id of R.LEADERS) for (const n of [1, 2]) { const T = R.start(n); T.p.forEach((p) => (p.id = id)); const G = M.battle(T, R.beast(T, 0, { id: "susu", k: "foe" }), rng(3)), U = M.ULT[id]; assert.equal(M.need(G, 0), n < 2 ? U.s : U.c); assert.ok(U.s > U.c && U.c > 8, id); }
+});
