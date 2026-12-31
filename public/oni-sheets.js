@@ -107,7 +107,7 @@ export function charms(G, id = G?.p[0].id) {
 // 実績と、そのごほうびの札の裏
 let tab = "oni";
 export function feats() {
-  const e = open("", true), p = el("div", "pan"), s = el("div", "scr"), F = el("div", "fams"), U = el("div", "ura"), tx = el("p", "tx un"), D = F_.got(), all = Object.keys(F_.FEAT), dpr = Math.min(3, devicePixelRatio || 1); p.style.maxHeight = "96%"; s.style.flex = "1";
+  const e = open("", true), p = el("div", "pan fe"), s = el("div", "scr"), F = el("div", "fams"), U = el("div", "ura"), tx = el("p", "tx un"), D = F_.got(), all = Object.keys(F_.FEAT), dpr = Math.min(3, devicePixelRatio || 1); p.style.maxHeight = "96%"; s.style.flex = "1";
   const ura = (b, w) => { const c = el("canvas"), v = face(-1, Math.round(w * dpr), b); c.width = v.width; c.height = v.height; c.getContext("2d").drawImage(v, 0, 0); return c; };
   const why = (b) => { const k = F_.WHERE[b], q = F_.FEAT[k]; return b === "oni" ? "はじめから使える" : q ? `${F_.GAME[q.g]} ${q.t}` : `実績を${k}個 あと${Math.max(0, k - F_.count())}個`; };
   const say = (b) => (tx.innerHTML = `<b>${BACK[b].n}</b><i>${b === F_.worn() ? "使用中" : F_.has(b) ? "使える" : "もらい方"}</i>${why(b)}`);
@@ -145,7 +145,7 @@ function diary(G) {
 }
 // 戦闘ログ。流れは1手ずつ、もう片方は効いたお守りと札効果の合計
 export function log(G, i = 0) {
-  const e = open("", true), p = el("div", "pan"), s = el("div", "scr"), g = el("div", "seg"), b = el("button", "btn", "とじる"); p.style.maxHeight = "94%"; s.style.flex = "1"; ["流れ", "効いたもの"].forEach((n, k) => { const q = el("button", k === i ? "on" : "", n); tap(q, () => { if (k !== i) { shut(e); log(G, k); } }); g.append(q); });
+  const e = open("", true), p = el("div", "pan one"), s = el("div", "scr"), g = el("div", "seg"), b = el("button", "btn", "とじる"); p.style.maxHeight = "94%"; s.style.flex = "1"; ["流れ", "効いたもの"].forEach((n, k) => { const q = el("button", k === i ? "on" : "", n); tap(q, () => { if (k !== i) { shut(e); log(G, k); } }); g.append(q); });
   s.append(...(i ? diary(G) : G.story?.length ? pages(G) : [el("p", "tx dim", "まだ何も起きていない")])); tap(b, () => { sfx("tick"); shut(e); }); p.append(el("h2", "", "戦闘ログ"), g, s, b); e.append(p); sfx("pick");
 }
 export function kit(G, i = 0) {
