@@ -48,7 +48,7 @@ export function bar(G) {
   const n = $("#near"); n.textContent = ""; if (P.help) { const N = near(G, 0, 3); if (!N.length) n.append(el("div", "nr", `<div class="t">役の一覧<em>札を取ったら進みぐあいが出る</em></div>`)); for (const q of N) { const d = el("div", "nr l" + q.left, `<div class="t">${nm(q)}<em>あと${q.left}枚</em></div>`); if (q.ids && q.ids.length < 4) { const m = el("div", "m"); for (const c of q.ids) m.append(mini(c, q.have.includes(c) ? "" : q.gone.includes(c) ? "x" : "no")); d.append(m); } else if (N.length < 3 || !q.ids) d.append(el("div", "m", `<span style="font:400 ${15 * L.u}px Fude">${q.have.length || q.count}/${q.need}</span>`)); n.append(d); } } else n.append(el("div", "nr", `<div class="t">役の一覧</div>`));
 }
 const tip = (h) => ($("#tip").innerHTML = h || "");
-let gd = null; function guide(h) { gd?.remove(); gd = null; if (!h) return; gd = el("div", "guide", h); gd.style.top = Math.max(6 * L.u, 48) + "px"; $("#app").append(gd); }
+let gd = null; function guide(h) { gd?.remove(); gd = null; if (!h) return; gd = el("div", "guide", h); gd.style.top = (L.wide && h === KOI ? 5 : Math.max(6 * L.u, 48)) + "px"; if (L.wide) { gd.style.left = L.ox + L.lx + L.lw / 2 + "px"; gd.style.width = L.lw * 0.98 + "px"; } $("#app").append(gd); } // 横持ちでは左の列に出す。場の札を隠さない
 // 重ねた画面の上へ吹き出しを移す
 function pin() { const o = V.over.lastElementChild; if (gd && o) o.append(gd); }
 // 自分の番は残り15秒から数える。相手の番は8秒待ったら出す
