@@ -166,11 +166,12 @@ const SPAN = { petal: [0.6, 0.6], spark: [0.16, 0.24], ember: [0.45, 0.6], wisp:
 export function burst(x, y, col, n = 14, v = 260, kind = "ink") { kick(); if (calm) n = Math.min(5, n); const [d0, d1] = SPAN[kind] || [0.3, 0.45]; for (let i = 0; i < n && bits_.length < 260; i++) { const a = Math.random() * 6.283, q = v * (0.35 + Math.random()); bits_.push({ x, y, vx: Math.cos(a) * q, vy: Math.sin(a) * q - 60, r: (kind === "ink" ? 2 + Math.random() * 6 : kind === "petal" ? 4 + Math.random() * 4 : kind === "spark" ? 2 + Math.random() * 2.5 : 3 + Math.random() * 5) * L.u, t: 0, d: d0 + Math.random() * d1, col: Array.isArray(col) ? col[i % col.length] : col, kind, a: Math.random() * 6, w: (Math.random() - 0.5) * 16 }); } }
 export const ring = (x, y, col, r = 70, w = 10) => kick(bits_.push({ x, y, t: 0, d: 0.36, col, kind: "ring", R: r * L.u, w: w * L.u }));
 export const slash = (x, y, a, len, col, w = 12) => kick(bits_.push({ x, y, t: 0, d: 0.26, a, len: len * L.u, col, kind: "slash", w: w * L.u }));
-export const rays = (x, y, col, r = 180, al = 0.6) => calm || kick(bits_.push({ x, y, t: 0, d: 0.42, col, kind: "rays", R: r * L.u, al, a: Math.random() * 6 }));
+export const rays = (x, y, col, r = 180, al = 0.6) => calm || kick(bits_.unshift({ x, y, t: 0, d: 0.42, col, kind: "rays", R: r * L.u, al, a: Math.random() * 6 }));
 export const line = (x, y, a, col, len = 0) => calm || kick(bits_.push({ x, y, t: 0, d: len ? 0.22 : 0.34, col, kind: "line", a, len: len ? len * L.u : 0 })); // 画面を断ち切る一筋。len を入れたら短い傷
 export const thunder = (x0, y0, x1, y1, col) => new Promise((ok) => kick(bits_.push({ x: x0, y: y0, x1, y1, t: 0, d: 0.26 / S.fast, col, kind: "thunder", ok })));
 export const bolt = (x0, y0, x1, y1, col, d = 0.24) => new Promise((ok) => kick(bits_.push({ x: x0, y: y0, x1, y1, t: 0, d: d / S.fast, col, kind: "bolt", ok })));
-export const flash = (col = "#fff", a = 0.5) => { if (!calm) kick(), bits_.push({ t: 0, d: 0.2, col, kind: "flash", al: a, x: 0, y: 0 }); };
+export const flash = (col = "#fff", a = 0.5) => { if (!calm) kick(), bits_.unshift({ t: 0, d: 0.2, col, kind: "flash", al: a, x: 0, y: 0 }); };
+export const drawn = (f, d) => kick(bits_.push({ t: 0, d: d / S.fast, col: "#fff", kind: "draw", f })); // 自分で描く演出。f(g, k)
 let shk = 0; export const shake = (v = 1) => { if (!calm) shk = Math.max(shk, v), kick(); };
 function spark(dt) {
   if (shk > 0) { shk = Math.max(0, shk - dt * 3.4); const q = shk * shk * 11 * L.u; game.style.marginLeft = (Math.random() - 0.5) * q + "px"; game.style.marginTop = (Math.random() - 0.5) * q + "px"; if (!shk) game.style.marginLeft = game.style.marginTop = ""; }
@@ -185,6 +186,7 @@ function spark(dt) {
     else if (b.kind === "petal") { b.vx *= 1 - 2.4 * dt; b.vy += (150 - b.vy * 1.6) * dt; b.x += (b.vx + Math.sin(b.t * 7 + b.a) * 40) * dt; b.y += b.vy * dt; b.a += b.w * 0.25 * dt; g.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.scale(1, 0.3 + 0.7 * Math.abs(Math.cos(b.t * 6 + b.w))); g.beginPath(); g.moveTo(-b.r, 0); g.quadraticCurveTo(0, -b.r, b.r, 0); g.quadraticCurveTo(0, b.r, -b.r, 0); g.fill(); g.restore(); }
     else if (b.kind === "spark") { const q = 1 - 3 * dt; b.vx *= q; b.vy *= q; b.x += b.vx * dt; b.y += b.vy * dt; g.lineWidth = b.r * (1 - k); g.beginPath(); g.moveTo(b.x, b.y); g.lineTo(b.x - b.vx * 0.05, b.y - b.vy * 0.05); g.stroke(); }
     else if (b.kind === "ember" || b.kind === "wisp") { const q = 1 - 2 * dt; b.vx = b.vx * q + Math.sin(b.t * 9 + b.a) * 14; b.vy = b.vy * q - (b.kind === "wisp" ? 150 : 260) * dt; b.x += b.vx * dt; b.y += b.vy * dt; g.globalAlpha = 1 - k * k; g.beginPath(); g.arc(b.x, b.y, b.r * (b.kind === "wisp" ? 0.9 + k : 0.75) * (1 - k), 0, 7); g.fill(); }
+    else if (b.kind === "draw") b.f(g, k);
     else if (b.kind === "flash") { g.globalAlpha = b.al * (1 - k); g.fillRect(0, 0, innerWidth, innerHeight); }
     else { b.vy += 520 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.w * dt; const r = b.r * (1 - k * k); if (b.kind === "ink") { g.beginPath(); g.arc(b.x, b.y, r, 0, 7); g.fill(); } else { g.save(); g.translate(b.x, b.y); g.rotate(b.a); g.fillRect(-r, -r * 0.45, r * 2, r * 0.9); g.restore(); } } return true; }); g.globalAlpha = 1;
 }

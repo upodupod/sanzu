@@ -12,7 +12,7 @@ import { closer, near, nm, options } from "./oni-assist.js";
 import { feed } from "./oni-log.js";
 import { tell } from "./oni-story.js";
 import * as V from "./oni-sheets.js";
-import { burn, crush, glow, impact, koiban, petals, tone, volley, yakuban } from "./oni-fx.js";
+import { burn, crush, glow, impact, koiban, land, petals, tone, volley, yakuban } from "./oni-fx.js";
 import * as F_ from "./feat.js";
 import { heat, music, ready, sfx } from "./sound.js";
 
@@ -142,7 +142,7 @@ async function show(G, q) {
   if (q.t === "yaku") { const was = G.prev?.[i] || new Map(), N = q.w.L.filter((y) => (was.get(y.k) || 0) < y.pts); if (G.prev) G.prev[i] = new Map(q.w.L.map((y) => [y.k, y.pts])); for (const f of q.fx || []) open(G, f.i, f.c); const t = (N.length ? N : q.w.L).map((y) => y.n).slice(0, 2).join("・"); hud(G); men[i].act("cast"); guide(""); const M = N.length ? N : q.w.L, ids = [...new Set(M.flatMap((y) => y.ids.slice(-5)))].slice(0, 5), more = M.reduce((a, y) => a + y.pts - (was.get(y.k) || 0), 0); await yakuban(G, i, t, i ? "相手の役 " + q.w.sum + "文" : "", ids, more >= 8 ? 3 : more >= 4 ? 2 : 1); stop(); return omen(G, q.fx); }
   if (q.t === "koi") { const m = G.mult + G.p[i].x; if (!i) info.koi++; men[i].act("cast"); hud(G); await koiban(i, m); if (i && !link) say(1, one(CAST[G.p[1].id].yell)); stop(); await omen(G, q.fx); G.p.forEach((p, i) => life(i, p.life, p.max)); return; }
   if (q.t === "agari") {
-    const w = q.w, heavy = q.d >= 25 ? 2 : 1; guide(""); G.prev = null; if (!i && !G.co) F_.hit(F_.agari({ w, koi: G.p[0].koi, left: G.p[0].hand.length })); const shut = await tally(G, i, w, q); log(); men[i].act(heavy > 1 ? "ult" : "atk"); sfx(heavy > 1 ? "kiwami" : "swing"); shut(); if (heavy > 1) await nap(140); await volley(i, [...new Set(w.L.flatMap((y) => y.ids.slice(-5)))].slice(0, 6), heavy > 1); stop();
+    const w = q.w, heavy = q.d >= 25 ? 2 : 1; guide(""); G.prev = null; if (!i && !G.co) F_.hit(F_.agari({ w, koi: G.p[0].koi, left: G.p[0].hand.length })); const shut = await tally(G, i, w, q); log(); men[i].act(heavy > 1 ? "ult" : "atk"); sfx(heavy > 1 ? "kiwami" : "swing"); shut(); if (heavy > 1) await nap(140); await volley(i, [...new Set(w.L.flatMap((y) => y.ids.slice(-5)))].slice(0, 6), heavy > 1); if (q.d) { const [x, y] = heart(1 - i); await land(G.p[i].id, x + (i ? 52 : -34) * L.u, y - 44 * L.u, q.d); } stop();
     if (q.d) hurt(G, 1 - i, q.d, { heavy }); else { men[1 - i].act("cast"); sfx("block"); } best(i, q.d, w.L.map((y) => y.n).slice(0, 2).join("・")); await nap(heavy > 1 ? 480 : 260); place(G); await omen(G, q.fx); life(i, G.p[i].life, G.p[i].max); life(1 - i, G.p[1 - i].life, G.p[1 - i].max); await nap(260); return;
   }
   if (q.t === "nagare") { sfx("nagare"); await banner("流れ", "次の局は倍率+1から", "k", 900); return; }
