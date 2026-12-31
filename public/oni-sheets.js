@@ -125,12 +125,12 @@ export function gate(T, L) {
 // お守りが多い相手。名前と命を1行にまとめ、それでも足りなければお守りは絵だけ。押して説明
 function snug(n, floor, F) {
   const over = () => n.getBoundingClientRect().bottom > floor; if (!over()) return; n.classList.add("wide"); if (!over()) return;
-  n.querySelectorAll(".ch").forEach((e) => e.remove()); const r = el("span", "icons"); r.append(...F.ch.map((k) => ofu(k, "span", F.lv?.[k] || 1)), el("em", "", "お守りの説明")); tap(r, () => { sfx("pick"); worn(F); }); n.append(r);
+  n.querySelectorAll(".ch").forEach((e) => e.remove()); const r = el("span", "icons"); r.append(...F.ch.map((k) => ofu(k, "span", F.lv?.[k] || 1)), el("em", "", "お守りの説明")); tap(r, () => { sfx("pick"); worn(F, () => n.closest(".gate").click()); }); n.append(r);
 }
 // 相手1人の持ち味とお守り
-function worn(F) {
-  const e = open("", true), p = el("div", "pan"), s = el("div", "scr"), b = el("button", "btn", "とじる"); p.style.maxHeight = "94%"; s.style.flex = "1"; s.append(el("p", "tx", facing(TRAIT[F.id].t, 1))); for (const k of F.ch) { const lv = F.lv?.[k] || 1, d = el("div", "ln"); d.append(ofu(k, "span", lv), el("div", "", `<b>${CHARM[k].n}${rank(CHARM[k].r, "s")}</b><p>${facing(say(k, lv), 1)}</p>${fee(CHARM[k], 1)}`)); s.append(d); }
-  tap(b, () => { sfx("tick"); shut(e); }); p.append(el("h2", "", CAST[F.id].name), s, b); e.append(p);
+function worn(F, go) {
+  const e = open("", true), p = el("div", "pan"), s = el("div", "scr"), r = el("div", "row"), a = el("button", "btn", "戦う"), b = el("button", "btn k", "とじる"); p.style.maxHeight = "94%"; s.style.flex = "1"; s.append(el("p", "tx", facing(TRAIT[F.id].t, 1))); for (const k of F.ch) { const lv = F.lv?.[k] || 1, d = el("div", "ln"); d.append(ofu(k, "span", lv), el("div", "", `<b>${CHARM[k].n}${rank(CHARM[k].r, "s")}</b><p>${facing(say(k, lv), 1)}</p>${fee(CHARM[k], 1)}`)); s.append(d); }
+  tap(a, () => { shut(e); go(); }); tap(b, () => { sfx("tick"); shut(e); }); r.append(b, a); p.append(el("h2", "", CAST[F.id].name), s, r); e.append(p);
 }
 // 2人の強化。相手のお守りは表になったものだけ。札効果は、その札がいまどこにあるかも
 const spotOf = (G, c) => { const [a, b] = G.p; if (G.co) return a.hand.includes(c) ? ["手札", 1] : G.field.includes(c) ? ["場", 1] : a.cap.includes(c) ? ["取った"] : G.gone.includes(c) ? ["もう無い"] : ["まだ"]; return a.hand.includes(c) ? ["手札", 1] : G.field?.includes(c) ? ["場", 1] : a.cap.includes(c) ? ["自分が取った"] : b?.cap.includes(c) ? ["相手が取った"] : a.ch.has("nozoki") && b?.hand.includes(c) ? ["相手の手札"] : ["まだ"]; };
