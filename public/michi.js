@@ -40,7 +40,7 @@ function sync(v) {
 }
 // 山札と手札にいる変わり札を台に足す
 const summonOdd = () => node(0) && grow([...G.deck, ...G.p.flatMap((p) => p.hand)].filter((c) => c > 47));
-function alone() { G.p.length = 2; men[2] = null; S.co.layout(); bg(); }
+function alone() { G.p.length = 2; men[2] = null; S.co.layout(); }
 const act = (i, a) => men[i]?.act(a), from = (i) => T.seatAt(i);
 
 /* ---- 見せ方 ---- */
