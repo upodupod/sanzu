@@ -61,7 +61,7 @@ export function lead(P, left, go1 = "これで勝負", hold = "相手を待っ�
   return new Promise((ok) => {
     const e = open("front"), a = el("div", "pan"), b = el("div", "pan"); let me = P.me; const M = stand(e, me), nm = el("div", "logo n", CAST[me].name), says = (id) => `${TRAIT[id].t}<br>${clan(id)}${CLASS[classOf(id)].t}`, tr = el("p", "tx trait", says(me)); a.append(nm); e.append(a);
     b.append(el("h2", "", "リーダーを選べ"), faces(me, (id) => { me = id; nm.textContent = CAST[id].name; tr.innerHTML = says(id); M.show(id); M.act("atk"); }), beside(tr, () => me));
-    const go = el("button", "btn", go1); go.style.minHeight = "66px"; const T0 = performance.now(), id = setInterval(() => { const n = Math.ceil(left - (performance.now() - T0) / 1000); if (!go.isConnected) return clearInterval(id); if (n < 16 && !go.disabled) go.innerHTML = go1 + "<small>あと" + Math.max(0, n) + "秒</small>"; if (n < 3 && !go.disabled) go.click(); }, 500);
+    const go = el("button", "btn", go1); go.style.minHeight = "66px"; const T0 = performance.now(), id = setInterval(() => { const n = Math.ceil(left - (performance.now() - T0) / 1000); if (!go.isConnected) return clearInterval(id); if (go.disabled && n < 1e3) go.innerHTML = hold + "<small>あと" + Math.max(0, n) + "秒</small>"; if (n < 16 && !go.disabled) go.innerHTML = go1 + "<small>あと" + Math.max(0, n) + "秒</small>"; if (n < 3 && !go.disabled) go.click(); }, 500);
     tap(go, () => { if (go.disabled) return; go.disabled = true; go.textContent = hold; sfx("lock"); M.act("ult"); P.me = me; ok(me); }); b.append(go); e.append(b);
   });
 }
