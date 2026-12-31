@@ -80,6 +80,13 @@ export class Pen {
   at(x, y, r, fn, sx = 1, sy = sx) { const { g } = this; g.save(); g.translate(x, y); if (r) g.rotate(r); if (sx !== 1 || sy !== 1) g.scale(sx, sy); fn(); g.restore(); }
   glow(x, y, r, col, a = 1) { if (this.rim) return; const { g } = this; g.save(); g.globalCompositeOperation = "lighter"; const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, this.dye ? this.dye(col) : col); q.addColorStop(1, "transparent"); g.globalAlpha = a; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore(); }
 }
+// 描かない筆。布や髪だけを先へ進める時と、部品を1枚ずつ先に作る時に使う。few: 作ってよい枚数、made: 作ったか
+const nil = () => new Proxy({ lineWidth: 1, strokeStyle: INK }, { get: (o, k) => (k in o ? o[k] : () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0, width: 0, addColorStop() {} })) });
+export class Dry extends Pen {
+  constructor(dye, few = 0) { super(nil(), dye); this.few = few; this.made = false; this.bank = new Map(); }
+  f() {} d() {} l() {} s() {} t() {} in() {} x() {} h() {} m() {} glow() {}
+  part(k, ...a) { if (!this.few || this.bank.has(this.rim ? k + "ふち" : k)) return; this.few--; this.made = true; super.part(k, ...a); }
+}
 // 炎。kは大きさ
 export const fire = (p, x, y, s, t, cols) => (p.blaze ? p.blaze(x, y, s, t, cols) : cols.forEach((c, i) => { const k = 1 - i * 0.3, w = s * k, q = new Path2D(), f = (n) => Math.sin(t * 13 + n * 2.1 + i) * s * 0.14; q.moveTo(x - w * 0.62, y); q.bezierCurveTo(x - w * 0.8, y - w * 0.7, x - w * 0.2 + f(1), y - w * 0.9, x + f(2), y - w * (1.75 + 0.2 * Math.sin(t * 17 + i))); q.bezierCurveTo(x + w * 0.3 + f(3), y - w * 0.9, x + w * 0.8, y - w * 0.6, x + w * 0.62, y); q.bezierCurveTo(x + w * 0.4, y + w * 0.5, x - w * 0.4, y + w * 0.5, x - w * 0.62, y); i ? p.d(q, c) : p.f(q, c, 0); }));
 // まる
