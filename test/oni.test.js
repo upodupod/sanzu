@@ -1,11 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { COMMON, CHARM, CLASS, CUP, GROUND, HOME, MARK, KIND, LIGHT, RED, TOP, TRAIT, WILD, bits, classOf, deal, def, facing, gain, player, reach, road, say, sees, worth, yaku } from "../public/oni-core.js";
+import { COMMON, CHARM, CLASS, CUP, GROUND, HOME, MARK, KIND, LIGHT, RED, TOP, TRAIT, WILD, bet, bits, classOf, deal, def, echo, facing, gain, player, reach, road, say, sees, worth, yaku } from "../public/oni-core.js";
 import { brain, plays, run } from "../public/oni-cpu.js";
 import * as F from "../public/feat.js";
 import { RULE, brag, daily, dice, open } from "../public/oni-day.js";
-import { DEPTH, HELL, LEVEL, STAGE, begin, charms, choose, early, foe, gates, marks, pocket, redo, take } from "../public/oni-trip.js";
+import { DEPTH, HELL, LEVEL, STAGE, begin, charms, choose, early, foe, gates, marks, nth, pocket, redo, take } from "../public/oni-trip.js";
 import { CAST } from "../public/cast.js";
 import { tell } from "../public/oni-story.js";
 import { LOOP, SFX } from "../public/audio/table.js";
@@ -261,4 +261,24 @@ test("鬼札: 地獄。深いほど決まりが重なり、相手の強さと品
   a.forEach((A, i) => { const B = b[i]; assert.ok(B.life > A.life); assert.equal(B.ch.length, A.ch.length + 1); assert.equal(Object.keys(A.mk).length, 0); assert.ok(Object.keys(B.mk).length); for (const c of B.ch) if (CHARM[c].v) assert.equal(B.lv[c], Math.min(TOP, STAGE[i % 6].lv + 1)); });
   assert.ok(many(at(5), (T, r) => charms(T, r).length).every((n) => n === 5)); assert.ok(many(at(6), (T, r) => charms(T, r).length).every((n) => n === 4));
   const G = { n: 1, turn: 0, mult: 1, carry: 0, field: [], deck: [], p: [player("oni", 45, [], {}), player("kapa", 45, [], {})] }; G.p[1].edge = 1; deal(G, rng(2)).next(); G.p[1].cap = [...RED]; G.p[0].cap = [...RED]; assert.equal(worth(G, 1).mul, worth(G, 0).mul + 1);
+});
+test("鬼札: 書いてある数字と実際の痛みが合う", () => {
+  // 絡新婦の2も「上がり以外の痛み」。芳一と蓑笠で軽くなる。命2の相手には1しか届かず、表示も1
+  const start = (o, life = 60, ch = []) => { const G = G2([], ch, life); G.p[0].id = "kumo"; G.p[1].id = o; const q = deal(G, rng(3)).next().value; return [life - G.p[1].life, q.fx.filter((f) => f.l === "@kumo" || /^痛み/.test(f.v)).map((f) => f.v)]; };
+  assert.deepEqual(start("b"), [2, ["相手に2"]]); assert.deepEqual(start("biwa"), [1, ["相手に2", "痛み-1"]]); assert.deepEqual(start("b", 60, ["mino"]), [1, ["相手に2", "痛み-1"]]); assert.deepEqual(start("b", 2), [1, ["相手に1"]]); assert.deepEqual(start("b", 1), [0, []]);
+  // 半分の上限で止まった痛みは、止まった後の数を出す
+  let n = 0; for (let s = 1; s <= 80; s++) { const G = G2(["mie", "ana"], [], 60); G.p[0].edge = 30; play(G, rng(s), (q) => q.i === 0, (q) => { if (q.t !== "zap") return; const v = q.fx.reduce((a, f) => a + (/^相手に/.test(f.v) ? +f.v.slice(3) : /^痛み-/.test(f.v) ? +f.v.slice(2) : 0), 0); assert.equal(v, q.n); assert.ok(q.n <= 30); if (q.n === 30) n++; }); } assert.ok(n > 5);
+  // 質入れ: 二重の付いたカスは2枚ぶん。台の枚数の表示と同じ
+  const p = player("a", 60, ["shichi"], { 2: "nijo" }); p.cap = [2, 3, 6]; assert.equal(yaku(p).nk, 4); assert.equal(bet(p).shichi, 2);
+});
+test("鬼札: 上がりの後に続く痛みの予告が、実際と同じ", () => {
+  let n = 0; for (let s = 1; s <= 400; s++) { const r = rng(s), some = () => ["kagami", "mino", "kodoku", "kareki", "nekoso", "ushi", "migawari", "niou"].filter(() => r() < 0.5), G = G2(some(), some(), 70); G.p.forEach((p, i) => { p.id = ["hebi", "biwa", "oni", "kumo"][Math.floor(r() * 4)] + (i ? ":1" : ""); p.life = 5 + Math.floor(r() * 60); p.mk = { 1: "rai", 5: "rai", 30: "rai" }; }); let want = null, got = [];
+    play(G, r, (q) => { want = echo(G, q.i, reach(G, q.i, q.w.dmg)); got = []; return false; }, (q) => want && q.t === "zap" && got.push([q.i, q.by, q.n])); if (!want) continue; if (!G.p.every((p) => p.life)) want.length = Math.min(want.length, got.length); assert.deepEqual(got, want); n += got.length; } assert.ok(n > 60);
+});
+test("鬼札: 札効果が48枚ぜんぶに付いても選ぶ番が止まらない", () => {
+  const g = new Oni({ seats: [{}, {}], seed: 5 }); g.input(0, { t: "lead", id: "biwa" }); g.input(1, { t: "lead", id: "oni" }); g.gift = null; for (const p of g.G.p) for (let c = 0; c < 48; c++) p.mk[c] = "rai"; g.frame(0); g.offer(0); assert.deepEqual(g.gift.map((q) => q.mk), [null, null]); assert.equal(g.frame(0).q.at(-1).t, "gift"); for (const i of [0, 1]) g.input(i, { t: "got", c: g.intro(i).gift.ch[0].slice(0, g.intro(i).gift.n) }); assert.equal(g.ph, "play");
+});
+test("鬼札: 今日の決まりの文と中身が合う。地獄の決まりとは混ざらない", () => {
+  let n = 0; for (let d = 1; d <= 28; d++) for (let m = 1; m <= 12; m++) { const T = open(20270000 + m * 100 + d); if (T.rule !== "sumi") continue; n++; assert.equal(Object.keys(T.mk).length, 12); assert.ok(gates(T, rng(d)).every((F) => ["kaji", "biwa"].includes(F.id) || !Object.keys(F.mk).length)); } assert.ok(n > 30); assert.match(RULE.sumi.n, /12枚/);
+  assert.equal(nth({ s: 2 }), 3); assert.equal(nth({ s: 2, loot: ["yaku"] }), 4);
 });

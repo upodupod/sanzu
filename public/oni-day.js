@@ -4,10 +4,10 @@ import { LEVEL, LIKE, begin, marks, only } from "./oni-trip.js";
 // 今日の決まり。n: 看板に出す言葉、set: 始まりの持ち物に足すもの
 export const RULE = {
   bai: { n: "倍率2から始まる", set: { lead: 1 } }, // 自分も相手も
-  mitsu: { n: "お守りを1つ多くもらえる", set: { more: 1, foe: 1 } },
+  mitsu: { n: "お守りがどちらも1つ多い", set: { more: 1, foe: 1 } },
   han: { n: "命がどちらも半分", set: { cut: 0.5 } },
   kiwa: { n: "極のお守りが出やすい", set: { lux: 1 } },
-  sumi: { n: "最初から札効果つき12枚", set: { ink: 4 } },
+  sumi: { n: "最初から札効果つき12枚", set: { seal: 12 } }, // 名前を ink にしない。地獄の「相手の全員に札効果」と混ざる
   semi: { n: "命20から 勝つたび20回復", set: { hp: 20, heal: 20 } },
   gem: { n: "最初から極のお守りを1つ", set: { gem: 1 } },
   tsuyo: { n: "相手のお守りが2つ多い", set: { foe: 2, heal: 14 } },
@@ -20,7 +20,7 @@ export const daily = (d) => { const n = count(d), ids = Object.keys(LIKE), ks = 
 export function open(d) {
   const q = daily(d), R = RULE[q.k].set, T = Object.assign(begin(q.me, "futsu"), { day: d, rule: q.k }, R), r = dice(d, 99); T.max = Math.round(LEVEL.futsu.me * (R.cut || 1)); T.life = R.hp || T.max;
   if (R.gem) { const mine = only(T), L = Object.keys(CHARM).filter((c) => CHARM[c].r === 3 && (!CHARM[c].k || mine(c))); T.ch.push(L[Math.floor(r() * L.length)]); if (CHARM[T.ch[0]].v) T.lv[T.ch[0]] = 1; }
-  for (let i = 0; i < (R.ink || 0); i++) { const m = marks(T, r)[0]; for (const c of m.C) T.mk[c] = m.k; }
+  for (let n = R.seal || 0; n > 0; ) { const m = marks(T, r)[0]; for (const c of m.C.slice(0, n)) { T.mk[c] = m.k; n--; } }
   return T;
 }
 // 送る言葉。勝った数を●で見せる
