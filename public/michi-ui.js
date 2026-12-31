@@ -4,7 +4,7 @@ import * as M from "./michi-core.js";
 import * as R from "./michi-road.js";
 import { CAST } from "./cast.js";
 import { faceNode } from "./leaders.js";
-import { GOLD, INK, RED } from "./punk.js";
+import { GOLD, INK } from "./punk.js";
 import { $, el, fee, ofu, rank, rays, relic, ring, wait } from "./oni-table.js";
 import { colOf, nmOf, tap } from "./michi-table.js";
 import * as V from "./oni-sheets.js";
@@ -21,7 +21,7 @@ const blaze = (g, x, y, w, h, t, k) => { for (const [s, c] of [[1, "#c30d26"], [
 // 寄り道の絵
 const VIEW = {
   fire(g, W, H, t) { const x = W * 0.72, y = H * 0.86, s = Math.min(W * 0.3, H * 0.42), q = g.createRadialGradient(x, y - s * 0.6, 0, x, y - s * 0.6, s * 3); q.addColorStop(0, "rgba(255,140,40,.55)"); q.addColorStop(1, "rgba(60,8,16,0)"); g.fillStyle = "#1a070d"; g.fillRect(0, 0, W, H); g.fillStyle = q; g.fillRect(0, 0, W, H); g.save(); g.translate(x, y); for (const a of [-0.35, 0.3, -0.08]) { g.save(); g.rotate(a); g.fillStyle = INK; g.fillRect(-s * 0.8, -s * 0.12, s * 1.6, s * 0.22); g.fillStyle = "#5a2a14"; g.fillRect(-s * 0.74, -s * 0.08, s * 1.48, s * 0.13); g.restore(); } g.restore(); blaze(g, x, y - s * 0.08, s * 0.5, s * 1.7, t, 0); g.fillStyle = "#ffb31a"; for (let i = 0; i < 12; i++) { const k = (t * 0.35 + i / 12) % 1; g.globalAlpha = 1 - k; g.beginPath(); g.arc(x + Math.sin(i * 5 + t) * s * 0.5, y - k * s * 2.8, 2.6 * (1 - k) + 0.8, 0, 7); g.fill(); } g.globalAlpha = 1; },
-  shop(g, W, H, t) { g.fillStyle = "#160a24"; g.fillRect(0, 0, W, H); const x = W * 0.72, y = H * 0.16, w = W * 0.5, h = H * 0.44; const q = g.createRadialGradient(x, H * 0.62, 0, x, H * 0.62, W * 0.55); q.addColorStop(0, "rgba(255,190,90,.62)"); q.addColorStop(1, "rgba(22,10,36,0)"); g.fillStyle = q; g.fillRect(0, 0, W, H); g.fillStyle = INK; g.fillRect(x - w * 0.56, y - 12, w * 1.12, 12); ["闇", "市", "", ""].forEach((s, i) => { const n = w / 4, a = x - w / 2 + i * n, d = Math.sin(t * 1.4 + i * 0.7) * 5; g.fillStyle = i % 2 ? "#5a2a8a" : "#6d35a6"; g.beginPath(); g.moveTo(a + 1, y); g.lineTo(a + n - 1, y); g.lineTo(a + n - 2 + d, y + h); g.lineTo(a + 2 + d, y + h); g.fill(); }); g.fillStyle = "#fff6e4"; g.textAlign = "center"; g.font = `${Math.min(h * 0.5, w * 0.34)}px Fude,Goth`; g.fillText("闇", x - w * 0.24, y + h * 0.66); g.fillText("市", x + w * 0.22, y + h * 0.66); for (const a of [-0.62, 0.62]) { const lx = x + w * a, ly = y + h * 0.4 + Math.sin(t * 1.2 + a) * 3; g.fillStyle = RED; g.beginPath(); g.ellipse(lx, ly, 15, 21, 0, 0, 7); g.fill(); g.fillStyle = GOLD; g.beginPath(); g.ellipse(lx, ly, 7, 12, 0, 0, 7); g.fill(); g.fillStyle = INK; g.fillRect(lx - 9, ly - 23, 18, 5); g.fillRect(lx - 9, ly + 18, 18, 5); } },
+  shop: (g, W, H, t) => scene(g, W, H, t, "yami"),
 };
 // 2人の返事の印。割れた時は、くじの札を出す
 const seal2 = (e, pick, two, send, free) => { // free: 別々に選べる
