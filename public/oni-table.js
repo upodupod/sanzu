@@ -20,6 +20,11 @@ export const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 export const S = { fast: 1, G: null, on: false }; // fast: 早送り、on: いま画面に出ているか、co: 道連れの間だけ入る。置き場と数字の見せ方をそちらに任せる
 export const cast = (id) => { const k = id.split(":")[0]; return CAST[k] || S.co?.who(k); }; // 名前と色。リーダーか、道連れの敵
 const naps = new Set(); export const wait = (ms) => new Promise((ok) => { const q = { ok, id: setTimeout(() => { naps.delete(q); ok(); }, ms / S.fast) }; naps.add(q); });
+// 見せ場の待ち。画面を押して離したら e を消してすぐ先へ。ボタンを押した時は飛ばさない
+export const glance = (ms, e) => new Promise((ok) => {
+  let on = false; const at = (v) => v.composedPath()[0], end = () => { removeEventListener("pointerdown", down, true); removeEventListener("pointerup", up, true); ok(); }, down = (v) => (on = !at(v).closest?.("button,.ov:not(.dark)")), hush = (v) => at(v).closest?.("button") || v.stopPropagation();
+  const up = () => { if (!on) return; e?.remove(); addEventListener("click", hush, { capture: true, once: true }); setTimeout(() => removeEventListener("click", hush, true), 300); setTimeout(end, 0); }; addEventListener("pointerdown", down, true); addEventListener("pointerup", up, true); wait(ms).then(end);
+});
 // 待っているものを全部すぐ終わらせる。途中でやめる時に使う
 export const hurry = () => { for (const q of naps) { clearTimeout(q.id); q.ok(); } naps.clear(); bits_.forEach((b) => b.ok?.()); bits_ = []; pops.textContent = ""; side.forEach((e) => $(".bub", e)?.remove()); root.querySelectorAll(".calls,.bits").forEach((e) => (e.textContent = "")); };
 // クラスの色。専用お守りの札もこの色
@@ -193,5 +198,5 @@ function spark(dt) {
 // 飛び出す字
 const pops = $("#pops");
 export function pop(x, y, s, { col = "#fff", size = 40, ms = 900, up = 40 } = {}) { const e = el("div", "pop", s), hw = Math.min(innerWidth / 2, [...String(s).replace(/<small>.*<\/small>|<[^>]*>/g, "")].reduce((n, c) => n + (c < "\x7f" ? 0.3 : 0.5), 0) * size * L.u + 8); x = Math.min(innerWidth - hw, Math.max(hw, x)); e.style.cssText = `left:${x}px;top:${y}px;color:${col};font-size:${size * L.u}px`; pops.append(e); e.animate([{ transform: "translate(-50%,-50%) scale(.3)", opacity: 0 }, { transform: "translate(-50%,-50%) scale(1.35) rotate(-4deg)", opacity: 1, offset: 0.16 }, { transform: "translate(-50%,-50%) scale(1)", offset: 0.3 }, { transform: `translate(-50%,calc(-50% - ${up * 0.4}px)) scale(1)`, opacity: 1, offset: 0.75 }, { transform: `translate(-50%,calc(-50% - ${up}px)) scale(.9)`, opacity: 0 }], { duration: ms, easing: "ease-out" }).onfinish = () => e.remove(); }
-export function banner(s, sub = "", cls = "", ms = 780) { const e = el("div", "ban " + cls, `<span>${s}</span>${sub ? `<small>${sub}</small>` : ""}`); e.style.fontSize = Math.min(50, 330 / Math.max(4, [...s].length)) * L.u + "px"; pops.append(e); e.animate([{ transform: "translateX(-110%) rotate(-7deg)" }, { transform: "translateX(0) rotate(-7deg)", offset: 0.18 }, { transform: "translateX(1.5%) rotate(-7deg)", offset: 0.78 }, { transform: "translateX(112%) rotate(-7deg)" }], { duration: ms / S.fast, easing: "cubic-bezier(.3,.7,.3,1)" }).onfinish = () => e.remove(); return wait(ms * 0.8); }
+export function banner(s, sub = "", cls = "", ms = 780) { const e = el("div", "ban " + cls, `<span>${s}</span>${sub ? `<small>${sub}</small>` : ""}`); e.style.fontSize = Math.min(50, 330 / Math.max(4, [...s].length)) * L.u + "px"; pops.append(e); e.animate([{ transform: "translateX(-110%) rotate(-7deg)" }, { transform: "translateX(0) rotate(-7deg)", offset: 0.18 }, { transform: "translateX(1.5%) rotate(-7deg)", offset: 0.78 }, { transform: "translateX(112%) rotate(-7deg)" }], { duration: ms / S.fast, easing: "cubic-bezier(.3,.7,.3,1)" }).onfinish = () => e.remove(); return glance(ms * 0.8, e); }
 addEventListener("resize", () => S.on && size());

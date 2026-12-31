@@ -254,6 +254,13 @@ test("鬼札: 戦闘ログ。取った札は全部のり、命の増減がつな
     }
   }
 });
+test("鬼札: 戦闘ログ。入り直した後も同じ局の続きに書き、見ていない間に進んだ局や番と混ぜない", () => {
+  const start = () => { const G = { n: 1, p: [player("oni", 60, []), player("kapa", 60, [])] }; tell(G, { t: "deal" }, 1); tell(G, { t: "turn", i: 0 }, 1); tell(G, { t: "play", i: 0, c: 3 }, 1); return { ...G, story: JSON.parse(JSON.stringify(G.story)), hp: undefined, gap: true }; };
+  let G = start(); tell(G, { t: "take", i: 0, L: [3, 1] }, 1); assert.equal(G.story.length, 1); assert.deepEqual(G.story[0].rows, [{ i: 0, s: [{ c: 3, deck: false, T: [1] }], h: "", l: [] }]);
+  G = start(); tell(G, { t: "play", i: 1, c: 9 }, 1); assert.deepEqual(G.story[0].rows.map((r) => r.i), [0, 1]);
+  G = start(); tell(G, { t: "play", i: 1, c: 9 }, 3); assert.deepEqual(G.story.map((D) => [D.n, D.rows.length]), [[1, 1], [3, 1]]);
+  G = start(); tell(G, { t: "deal" }, 2); assert.deepEqual(G.story.map((D) => D.n), [1, 2]);
+});
 test("鬼札: 地獄。深いほど決まりが重なり、相手の強さと品ぞろえに効く", () => {
   assert.equal(DEPTH, 8); assert.equal(begin("oni", "futsu").deep, undefined); const at = (d) => begin("oni", "futsu", d), many = (T, f) => Array.from({ length: 60 }, (_, s) => f({ ...T, s: s % 6 }, rng(s + 1)));
   for (let d = 1; d <= DEPTH; d++) { const T = at(d); assert.equal(T.deep, d); HELL.forEach((h, i) => { for (const [k, v] of Object.entries(h.set)) if (i < d) assert.equal(T[k], v, h.n); else assert.equal(T[k], k === "life" || k === "max" ? (d > 3 ? 38 : 45) : undefined, h.n); }); }
@@ -281,4 +288,14 @@ test("鬼札: 札効果が48枚ぜんぶに付いても選ぶ番が止まらな�
 test("鬼札: 今日の決まりの文と中身が合う。地獄の決まりとは混ざらない", () => {
   let n = 0; for (let d = 1; d <= 28; d++) for (let m = 1; m <= 12; m++) { const T = open(20270000 + m * 100 + d); if (T.rule !== "sumi") continue; n++; assert.equal(Object.keys(T.mk).length, 12); assert.ok(gates(T, rng(d)).every((F) => ["kaji", "biwa"].includes(F.id) || !Object.keys(F.mk).length)); } assert.ok(n > 30); assert.match(RULE.sumi.n, /12枚/);
   assert.equal(nth({ s: 2 }), 3); assert.equal(nth({ s: 2, loot: ["yaku"] }), 4);
+});
+
+test("鬼札: 「もうn枚めくる」の数と実際にめくる枚数が同じ。山札が足りない時も", () => {
+  let short = 0, seen = 0; for (let s = 1; s <= 600; s++) {
+    const r = rng(s), ch = ["kagari", "nidomi", "futokoro", "iwato"], G = G2(ch, ch, 400); for (const p of G.p) { p.lv = { kagari: 3, nidomi: 3, futokoro: 2 }; for (let c = 0; c < 48; c++) if (r() < 0.3) p.mk[c] = "yobi"; }
+    let said = 0, drew = 0, on = false; play(G, r, () => true, (q) => {
+      if (q.t === "turn" || q.t === "nagare") { if (on) { seen++; assert.equal(drew, Math.min(1, drew) + said, `種${s}`); } said = drew = 0; on = true; }
+      if (q.t === "draw") drew++; if (q.t === "yobi") for (const f of q.fx) { const n = +/もう(\d+)枚/.exec(f.v)[1]; said += n; if (f.c === "kagari" && n < 3) short++; }
+    });
+  } assert.ok(seen > 500 && short > 5, `${seen} ${short}`);
 });
