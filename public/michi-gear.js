@@ -13,6 +13,15 @@ export const DO = {
   nise: { n: "偽札まぜ", m: "偽", c: "#d9b46a", s: "山札に偽札#枚 何も取れない札", ok: "" },
   kawari: { n: "取りちがえ", m: "替", c: "#ff9a3c", s: "2人の手札がそっくり入れかわる", s1: "手札3枚が山札の札とすりかわる", ok: "" },
   ubau: { n: "渡し賃", m: "奪", c: "#ffd21f", s: "取った札から一番いい1枚を持っていく", ok: "" },
+  hane: { n: "鏡がまえ", m: "鏡", c: "#8fe3ff", s: "この番に放てば跳ね返って命-#", ok: "0まで防げば割れる。とどめなら返らない" },
+  tsuma: { n: "つまみ食い", m: "食", c: "#ffb36b", s: "印の手札を喰って命を戻す", ok: "先に出せば喰われない" },
+  ikioi: { n: "轢きまわし", m: "轢", c: "#ff6a3c", s: "次からの攻撃+# 当たるたび増える", ok: "放つか0まで防げば止まる" },
+  sui: { n: "精気吸い", m: "吸", c: "#c56bff", s: "2人の奥義のたまりが半分になる", s1: "奥義のたまりが半分になる", ok: "先に奥義を打てば吸われない" },
+  saka: { n: "あべこべ", m: "逆", c: "#b6ff3c", s: "次の番だけ盾が逆さま 取るほど攻撃が増える", ok: "次の番は「逆」の印を避ける" },
+  nagasu: { n: "さらい波", m: "波", c: "#4fb8ff", s: "場の札がぜんぶ入れかわる", ok: "狙う札は先に取る" },
+  mizu: { n: "満ち潮", m: "潮", c: "#3fd0ff", s: "放たないまま3番たてば大波", ok: "放てば潮が引く" },
+  fuu: { n: "お守り封じ", m: "封", c: "#ff8ab0", s: "お守りが1人1つ効かなくなる", ok: "放てば戻る" },
+  togi: { n: "包丁研ぎ", m: "研", c: "#dfe6f2", s: "この戦いの間ずっと攻撃+#", ok: "長引くほど危ない" },
 };
 // n: 攻撃の強さ、x: いっしょに来る技、v: その数。home: 戦う場所
 export const FOE = {
@@ -23,10 +32,18 @@ export const FOE = {
   nama: { hp: 1, home: "sanzu", t: "取った札をゆすって落とす", x: "yure", L: [{ n: 5 }, { n: 4, x: "yure", v: 3 }, { n: 16 }] },
   yume: { hp: 0.95, home: "torii", t: "悪夢の札を混ぜ 手を止める", x: "akumu", L: [{ n: 4, x: "akumu", v: 3 }, { n: 8 }, { n: 4, x: "shibari", v: 1 }, { n: 15 }] },
   take: { hp: 0.95, home: "goku", t: "毒をばらまく", x: "doku", L: [{ n: 4, x: "doku", v: 3 }, { n: 10 }, { n: 5, x: "doku", v: 3 }, { n: 14 }] },
-  watashi: { hp: 1, home: "sanzu", t: "札を奪い 力をためて振り下ろす", x: "ubau", L: [{ n: 6 }, { n: 4, x: "ubau", v: 1 }, { n: 4, x: "tameru", v: 1 }, { n: 11 }], R: [{ n: 8 }, { n: 5, x: "ubau", v: 1 }, { n: 4, x: "tameru", v: 1 }, { n: 13 }] },
-  nurari: { hp: 1, home: "toba", t: "偽札を混ぜ 2人の手札を入れかえる", x: "nise", L: [{ n: 5, x: "nise", v: 3 }, { n: 8 }, { n: 5, x: "kawari", v: 1 }, { n: 12 }], R: [{ n: 6, x: "nise", v: 3 }, { n: 7, x: "kawari", v: 1 }, { n: 12 }] },
+  hibi: { hp: 1, home: "yoko", t: "放った力を鏡で返す", x: "hane", L: [{ n: 7, x: "hane", v: 5 }, { n: 10 }, { n: 8, x: "hane", v: 6 }, { n: 15 }] },
+  futa: { hp: 0.95, home: "toba", t: "手札をつまみ食い", x: "tsuma", L: [{ n: 5, x: "tsuma", v: 1 }, { n: 10 }, { n: 6, x: "tsuma", v: 1 }, { n: 15 }] },
+  kuruma: { hp: 1, home: "goku", t: "当たるたび勢いづく", x: "ikioi", L: [{ n: 5, x: "ikioi", v: 3 }, { n: 7, x: "ikioi", v: 3 }, { n: 10 }] },
+  busuma: { hp: 0.95, home: "torii", t: "奥義のたまりを吸う", x: "sui", L: [{ n: 5, x: "sui", v: 1 }, { n: 11 }, { n: 7 }, { n: 15 }] },
+  amano: { hp: 0.95, home: "yoko", t: "盾をあべこべにする", x: "saka", L: [{ n: 4, x: "saka", v: 1 }, { n: 9 }, { n: 13 }] },
+  watashi: { hp: 1.04, home: "sanzu", t: "札を奪い 力をためて振り下ろす", x: "ubau", L: [{ n: 6 }, { n: 4, x: "ubau", v: 1 }, { n: 4, x: "tameru", v: 1 }, { n: 11 }], R: [{ n: 8 }, { n: 5, x: "ubau", v: 1 }, { n: 4, x: "tameru", v: 1 }, { n: 13 }] },
+  nurari: { hp: 0.95, home: "toba", t: "偽札を混ぜ 2人の手札を入れかえる", x: "nise", L: [{ n: 5, x: "nise", v: 3 }, { n: 8 }, { n: 5, x: "kawari", v: 1 }, { n: 12 }], R: [{ n: 6, x: "nise", v: 3 }, { n: 7, x: "kawari", v: 1 }, { n: 12 }] },
+  // tide: 何番放たなければ大波が来るか、wave: 大波の強さ
+  umi: { hp: 0.95, home: "sanzu", t: "潮が満ちれば大波 場の札もさらう", x: "nagasu", tide: 3, wave: 4.5, L: [{ n: 6 }, { n: 5, x: "nagasu", v: 1 }, { n: 10 }], R: [{ n: 7, x: "nagasu", v: 1 }, { n: 8 }, { n: 12 }] },
+  yama: { hp: 0.9, home: "goku", t: "お守りを封じ 包丁を研ぐ", x: "fuu", L: [{ n: 5, x: "fuu", v: 1 }, { n: 9 }, { n: 4, x: "togi", v: 1.2 }, { n: 11 }], R: [{ n: 6, x: "fuu", v: 1 }, { n: 10 }, { n: 5, x: "togi", v: 1.2 }, { n: 12 }] },
 };
-export const BOSS = ["watashi", "nurari"]; // 道の主。どちらが待っているかは旅ごとに変わる
+export const BOSS = ["watashi", "nurari", "umi", "yama"]; // 道の主。どれが待っているかは旅ごとに変わる
 // 変わり札。月のない札。手札なら好きな時に出せる。山札ならめくれた時に効く。番号は48から8つずつ
 export const KA = {
   ten: { n: "天狗札", m: "天", c: "#ff2e3e", good: 1, t: "場のいい札を3枚さらう" },
@@ -50,6 +67,13 @@ export const YOKAI = {
   nama: { name: "地鳴り鯰", en: "JINARI NAMAZU", kana: "じなりなまず", col: "#5fa8d8" },
   yume: { name: "夢喰い", en: "YUMEKUI", kana: "ゆめくい", col: "#b98aff" },
   take: { name: "笑い茸", en: "WARAIDAKE", kana: "わらいだけ", col: "#ff5ab0" },
+  hibi: { name: "ひび鏡", en: "HIBIKAGAMI", kana: "ひびかがみ", col: "#7fd8ff" },
+  futa: { name: "二口女", en: "FUTAKUCHI", kana: "ふたくちおんな", col: "#ff7a9c" },
+  kuruma: { name: "轢き車", en: "HIKIGURUMA", kana: "ひきぐるま", col: "#ff6a2a" },
+  busuma: { name: "夜衾", en: "YOBUSUMA", kana: "よぶすま", col: "#a86bff" },
+  amano: { name: "天邪鬼", en: "AMANOJAKU", kana: "あまのじゃく", col: "#a8e83c" },
+  umi: { name: "海坊主", en: "UMIBOZU", kana: "うみぼうず", col: "#3fa8ff" },
+  yama: { name: "山姥", en: "YAMANBA", kana: "やまんば", col: "#ff5a3c" },
   watashi: { name: "渡し守", en: "WATASHIMORI", kana: "わたしもり", col: "#2fe0b0" },
   nurari: { name: "ぬらりひょん", en: "NURARIHYON", kana: "ぬらりひょん", col: "#ff9a3c" },
 };
@@ -103,7 +127,7 @@ export const DEEP = [
   { n: "消えかけの火", m: "火", t: "焚き火で戻る命が3分の2" },
   { n: "厚着", m: "鎧", t: "どの敵も鎧を着て出てくる" },
   { n: "逆上", m: "怒", t: "こいこいで上がる敵の攻撃が25%から40%に" },
-  { n: "手負いの獣", m: "獣", t: "どの敵も命が半分を切ったら本気 攻撃+25%" },
+  { n: "手負いの獣", m: "獣", t: "どの敵も命が半分を切ったら本気 攻撃+20%" },
   { n: "なまくら盾", m: "盾", t: "盾の札1枚の効きめ-1" },
   { n: "死にきれぬ主", m: "甦", t: "道の主が一度だけ立ち上がる" },
 ];

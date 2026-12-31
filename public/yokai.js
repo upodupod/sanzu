@@ -2,6 +2,7 @@
 // 座標: 足もとが (0,0)、上がマイナス。背の高さはおよそ400、横は左右に250まで
 import { enlist } from "./leaders.js";
 import { INK, Rope, TAU, bend, disc, fire, tube } from "./paper.js";
+import { AIM2, ART2 } from "./yokai2.js";
 
 const S = Math.sin, C = Math.cos;
 // 目玉。k: 開きぐあい
@@ -287,4 +288,4 @@ const nurari = {
 export const ART = { susu, nui, garan, gama, nama, yume, take, watashi, nurari };
 // 顔の切り抜きの中心と大きさ
 const AIM = { susu: [0, -290, 0.72], nui: [0, -268, 0.8], garan: [0, -316, 0.82], gama: [0, -270, 0.66], nama: [0, -210, 0.6], yume: [0, -262, 0.72], take: [0, -170, 0.6], watashi: [0, -318, 0.84], nurari: [2, -306, 0.62] };
-export const summon = () => enlist(ART, AIM);
+export const summon = () => enlist({ ...ART, ...ART2 }, { ...AIM, ...AIM2 });

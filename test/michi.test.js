@@ -16,7 +16,7 @@ function trip(n, seed, { easy, part = -1, load = -1, deep = 0 } = {}) {
     for (let i = 0; i < g.T.p.length; i++) {
       if (g.T.p[i].out) continue; if (k % 37 === 5) st[i] = g.intro(i).now || st[i]; // ときどきつなぎ直す
       for (const q of g.frame(i)?.q || []) {
-        const t = JSON.stringify(q); assert.ok(!t.includes("undefined") && !t.includes("NaN"), q.t); assert.ok(t.length < 3600, `${q.t} ${t.length}`); if (q.v?.p && g.on.length > 1) assert.ok(Array.isArray(q.v.p[1].h)); // 相棒の手札はいつも届く
+        const t = JSON.stringify(q); assert.ok(!t.includes("undefined") && !t.includes("NaN"), q.t); assert.ok(t.length < 4000, `${q.t} ${t.length}`); if (q.v?.p && g.on.length > 1) assert.ok(Array.isArray(q.v.p[1].h)); // 相棒の手札はいつも届く
         if (["deed", "ka"].includes(q.t)) assert.ok(Number.isInteger(q.n), q.x);
         if (["go", "wait", "decide", "gift", "trove", "road", "stop"].includes(q.t)) st[i] = q; if (q.t === "picked") st[i] = { ...st[i], pick: q.pick }; if (q.save) saved = q.save;
       }
@@ -104,6 +104,18 @@ test("道連れ: 地獄の何丁目。1丁ごとに変化が1つ重なる", () =
   for (const d of [7, 8]) { const G = war(d); G.foe.life = Math.floor(G.foe.max / 2); G.act.n = 0; const L = kinds(run(M.strike(G))); assert.equal(L.includes("rage"), d > 7); } { const a = war(8), b = war(9); assert.ok([1, 3, 7].includes(b.act.per) && [2, 4, 8].includes(a.act.per)); }
   for (const d of [9, 10]) { const [t] = T(d, "watashi"), G = M.battle(t, R.beast(t, R.LAST, { id: "watashi", k: "boss" }), rng(3)); run(M.open(G)); G.foe.life = 1; G.foe.bone = 0; G.cap = [0, 8, 28]; assert.equal(M.power(G).kill, d < 10); const L = kinds(run(M.loose(G))); assert.equal(L.includes("rise"), d > 9); assert.equal(!!G.over, d < 10); if (d > 9) { assert.ok(G.foe.life > 1); G.foe.life = 1; G.foe.bone = 0; G.cap = [0, 8, 28]; run(M.loose(G)); assert.equal(G.over.win, 1); } }
   for (const [n, s, o] of [[2, 1, { load: 90 }], [1, 2, { load: 90 }], [2, 3, { part: 200 }], [2, 5, {}]]) { const { g } = trip(n, s, { easy: 1, deep: 10, ...o }); assert.equal(g.over.deep, 10); } for (const e of [11, -1, "3", null, 1.5]) assert.ok([0, 10].includes(R.revive({ ...JSON.parse(JSON.stringify(R.pack(Object.assign(R.start(1), { map: R.chart(rng(4)), p: [{ id: "oni", ch: [], lv: {}, g: {}, u: 0 }] })))), e }, 1).deep));
+});
+
+test("道連れ: 新しい妖怪の技。鏡、つまみ食い、轢きまわし、精気吸い、あべこべ、潮、お守り封じ、包丁研ぎ", () => {
+  const go = (id, k = 0, n = 2) => { const T = R.start(n); T.p.forEach((p, i) => (p.id = ["kitsune", "kapa"][i])); T.step = 5; const G = M.battle(T, R.beast(T, M.BOSS.includes(id) ? R.LAST : 5, { id, k: M.BOSS.includes(id) ? "boss" : "foe" }), rng(4)); G.foe.k = k; run(M.open(G)); return G; }, one = (G, x) => { assert.equal(G.act.x, x); return run(M.strike(G)); }, win = (G) => { G.cap = [0, 8, 28]; return M.power(G); };
+  { const G = go("hibi"), v = G.act.v, was = G.life; win(G); assert.equal(M.recoil(G), v); run(M.loose(G)); assert.equal(G.life, was - v); const B = go("hibi"), l = B.life; B.bead = 1; win(B); run(M.loose(B)); assert.deepEqual([B.life, B.bead], [l, 0]); const K = go("hibi"), z = K.life; win(K); K.foe.life = 1; run(M.loose(K)); assert.deepEqual([K.life, K.over.win], [z, 1]); const C = go("hibi"); win(C); C.life = 2; run(M.loose(C)); assert.equal(C.life, 1); const Z = go("hibi"); Z.act.n = 0; assert.equal(M.recoil(Z), 0); }
+  { const G = go("futa"), L = M.aimed(G); G.foe.life -= 60; const f = G.foe.life; assert.equal(L.length, 2); one(G, "tsuma"); assert.ok(L.every((c) => !G.p.some((p) => p.hand.includes(c)))); assert.ok(G.foe.life > f); const H = go("futa"), c = M.aimed(H)[0], i = H.p.findIndex((p) => p.hand.includes(c)); H.p[i].hand = H.p[i].hand.filter((q) => q !== c); H.gone.push(c); assert.ok(!M.aimed(H).includes(c)); }
+  { const G = go("kuruma"); one(G, "ikioi"); const v = G.foe.rush; assert.ok(v > 0); run(M.strike(G)); assert.ok(G.foe.rush > v); win(G); run(M.loose(G)); assert.equal(G.foe.rush, 0); const H = go("kuruma"); one(H, "ikioi"); H.act.n = 0; run(M.strike(H)); assert.equal(H.foe.rush, 0); }
+  { const G = go("busuma"); G.p[0].u = 9; G.p[1].u = 4; one(G, "sui"); assert.ok(G.p[0].u <= 5 && G.p[1].u <= 3); }
+  { const G = go("amano"); one(G, "saka"); assert.equal(G.act.rev, 1); run(M.strike(G)); assert.ok(!G.act.rev); }
+  { const G = go("umi"); G.life = G.max = 900; let n = 0; for (let k = 1; k <= 6; k++) { const L = kinds(run(M.strike(G))); assert.equal(L.includes("wave"), k % 3 === 0); n += L.includes("wave"); } assert.equal(n, 2); run(M.strike(G)); assert.equal(G.foe.tide, 1); win(G); run(M.loose(G)); assert.equal(G.foe.tide, 0); const H = go("umi", 1), was = new Set(H.field); one(H, "nagasu"); assert.ok(H.field.length && H.field.every((c) => !was.has(c))); }
+  { const G = go("yama"); G.p[0].ch = new Set(["kasa"]); G.p[1].ch = new Set(["tsuna", "kiba"]); one(G, "fuu"); assert.deepEqual(G.p.map((p) => p.ch.size), [0, 1]); assert.ok(M.states(G).some((s) => s.x === "fuu")); win(G); run(M.loose(G)); assert.deepEqual(G.p.map((p) => p.ch.size), [1, 2]); const H = go("yama", 2); one(H, "togi"); assert.ok(H.foe.edge > 0); }
+  for (const id of Object.keys(M.FOE)) { assert.ok(M.FOE[id].L.every((m) => !m.x || M.DO[m.x]), id); assert.ok(M.FOE[id].x === undefined || M.DO[M.FOE[id].x], id); }
 });
 
 /* ---- 部屋 ---- */

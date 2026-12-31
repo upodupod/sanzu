@@ -47,7 +47,7 @@ export const ways = (T) => { const L = T.map[T.step].map((_, i) => i); return !T
 // 4丁目からの強敵が借りる技の持ち主。同じマスならいつも同じ
 const twin = (id, s) => { const L = Object.keys(FOE).filter((k) => !BOSS.includes(k) && FOE[k].x !== FOE[id].x); return L[(Object.keys(FOE).indexOf(id) * 3 + s) % L.length]; };
 // マスにいる敵の強さ。段が上がるほど強い。1人になっていれば軽くなる
-export const beast = (T, s, q) => { const P = s === LAST ? CHIEF : { hp: PACE.hp * PACE.up ** s, at: PACE.at + PACE.more * s }, a = solo(T) ? SOLO : { hp: 1, at: 1 }, h = q.k === "hard" ? HARD : { hp: 1, at: 1 }; return { id: q.id, hard: q.k === "hard", ...(q.k === "hard" && T.deep >= 4 && { also: twin(q.id, s) }), k: stage(s), life: Math.round((P.hp * FOE[q.id].hp * a.hp * h.hp * (1 - (T.soft || 0))) / 5) * 5, at: P.at * a.at * h.at }; };
+export const beast = (T, s, q) => { const P = s === LAST ? CHIEF : { hp: PACE.hp * PACE.up ** s, at: PACE.at + PACE.more * s }, a = solo(T) ? SOLO : { hp: 1, at: 1 }, h = q.k === "hard" ? HARD : { hp: 1, at: 1 }; return { id: q.id, hard: q.k === "hard", ...(q.k === "hard" && T.deep >= 4 && { also: twin(q.id, s) }), k: stage(s), life: Math.round((P.hp * FOE[q.id].hp * a.hp * h.hp * (1 - (T.soft || 0))) / 5) * 5, at: P.at * a.at * h.at * (1 - (a.ease || 0) * T.deep) }; };
 // 焚き火で1人が休んだ時に戻る命
 export const nap = (T) => Math.round((T.max * (T.deep >= 5 ? NAP / 1.5 : NAP)) / (solo(T) ? 1 : 2));
 
