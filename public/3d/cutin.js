@@ -59,7 +59,7 @@ class Stage3 {
   free() { this.A.end?.(this); this.sc.traverse((o) => { o.geometry?.dispose(); for (const m of [o.material].flat()) if (m) { m.map?.dispose(); for (const u of Object.values(m.uniforms || {})) u.value?.isTexture && u.value.dispose(); m.dispose(); } o.isInstancedMesh && o.dispose(); }); this.d.free(); }
 }
 // 形、色、動きを読みこんでから舞台を作る
-async function ready(id) { if (sets.has(id)) return sets.get(id); const k = kin(id), [a] = await Promise.all([k === "dai" ? { default: DAI } : import(`./act/${k}.js`), load(id)]); if (sets.has(id)) return sets.get(id); if (!boot()) return null; const S = new Stage3(id, a.default, k === "dai"); sets.set(id, S); return S; }
+async function ready(id) { if (sets.has(id)) return sets.get(id); const k = kin(id), [a] = await Promise.all([import(`./act/${k}.js`), load(id)]); if (sets.has(id)) return sets.get(id); if (!boot()) return null; const S = new Stage3(id, a.default, k === "dai"); S.act = a; sets.set(id, S); return S; }
 const paint = (S) => gl.render(S.sc, cam);
 // 先に作って1回描いておく。打った瞬間に引っかからない
 export async function warm(ids) {
@@ -74,7 +74,7 @@ export function drop() { cancel(); for (const S of sets.values()) S.free(); sets
 export const LEN = 2.5; // 秒。ここを変えれば全員の長さがそろって変わる
 export function play(id, { host, name, text, tag = "奥義", sfx = () => {}, len = LEN }) {
   const S = able(id) && sets.get(id); if (!S) return null; S.reset(); const wide = innerWidth > innerHeight * 1.15, e = el("div", "c3" + (wide ? " wide" : ""), `<i class="b1"></i><div class="v"></div><i class="b2"></i><div class="nm"><small>${tag}</small><b>${letters(name)}</b><p>${text}</p></div><em>押すと飛ばす</em>`), box = e.children[1]; e.style.cssText = `--a:${S.F(S.A.c[0])};--b:${S.F(S.A.c[1])};--g:${S.F(S.A.c[2])};--n:${[...name].length};--s:${len / 3}s`; box.append(gl.domElement); host.append(e); const w = box.clientWidth, h = box.clientHeight; size(w, h);
-  let t = 0, last = 0, out = 0, end; const H = [[0, "cut_in"], [1.24, "cut_name"], [1.04, "u_" + kin(id)]], T0 = performance.now(), fin = new Promise((r) => (end = r)); let n = 0; e.addEventListener("pointerdown", (v) => { v.stopPropagation(); if (t > 0.2) out ||= t; }); for (const k of ["pointerup", "click"]) e.addEventListener(k, (v) => v.stopPropagation());
+  let t = 0, last = 0, out = 0, end; const H = [[0, "cut_in"], [1.04, "u_" + kin(id)], [1.24, "cut_name"]], T0 = performance.now(), fin = new Promise((r) => (end = r)); let n = 0; e.addEventListener("pointerdown", (v) => { v.stopPropagation(); if (t > 0.2) out ||= t; }); for (const k of ["pointerup", "click"]) e.addEventListener(k, (v) => v.stopPropagation());
   const loop = (now) => {
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 0) * (3 / len); last = now; t += dt; if (dead || !e.isConnected) { e.remove(); return end(); } while (n < H.length && t >= H[n][0]) { if (!out) sfx(H[n][1]); n++; }
     S.step(t, dt); paint(S); if (t > 2.78) out ||= t; if (out && !e.classList.contains("out")) e.classList.add("out"); if ((out && t > out + 0.2) || performance.now() - T0 > 6000) { e.remove(); return end(); } requestAnimationFrame(loop);
@@ -82,17 +82,13 @@ export function play(id, { host, name, text, tag = "奥義", sfx = () => {}, len
 }
 
 /* ---- 大天狗 ---- */
-const DAI = {
-  c: ["#120608", "#8a1420", "#ffcf2e"], rim: "#ffcf2e", 
-  keys: [[0, {}]], cam: [[0, [0, 0.5, 3.2], [0, 0.45, 0], 0]],
-};
-const setKeys = (S, keys, cam3, on = []) => { S.keys = steps(keys, S.d.stand); S.A = { ...DAI, cam: cam3, on }; S.reset(); };
+const setKeys = (S, { keys, cam: c, on = [] }) => { S.keys = steps(keys, S.d.stand); S.A = { ...S.act.default, cam: c, on }; S.reset(); };
 // 出来事の絵の中に立つ姿。g へ写す
-export function portrait(g, x, y, w, h, t, r = 1.5) { const S = able("dai") && sets.get("dai"); if (!S) return false; const s = Math.sin; if (S.mode !== "stand") { S.mode = "stand"; setKeys(S, [[0, {}]], [[0, [0, 0.12, 3.6], [0, 0.12, 0], 0]]); } S.keys[0][1] = { yaw: -0.38 + 0.16 * s(t * 0.5), y: 0.03 * s(t * 1.7), arm: 0.35 + 0.2 * s(t * 1.1), a: [0.2 + 0.1 * s(t * 1.1), -0.35, 0, 10], h: [0.04 * s(t * 0.9), 0.14 * s(t * 0.6), 0.05 * s(t * 0.8), 0], rage: 0.4 + 0.4 * s(t * 0.8), mouth: t % 5 > 4.2 ? 1 : 0 }; size(w, h, r); S.step(t, 0.03); paint(S); g.drawImage(gl.domElement, x, y, w, h); return true; }
+export function portrait(g, x, y, w, h, t, r = 1.5) { const S = able("dai") && sets.get("dai"); if (!S || S.mode === "swoop") return false; if (S.mode !== "stand") { S.mode = "stand"; setKeys(S, { ...S.act.default, cam: [[0, [0, 0.46, 4.6], [0, 0.46, 0], 0]] }); } S.keys[0][1] = { ...S.d.stand, ...S.act.portrait(t) }; size(w, h, r); S.step(t, 0.03); paint(S); g.drawImage(gl.domElement, x, y, w, h); return true; }
 // 天狗札。大天狗が横切って札をさらう。約1秒。遊びは止めない
 export function swoop({ host, y, h, left = false }) {
-  const S = able("dai") && sets.get("dai"); if (!S) return false; S.mode = "swoop"; const s = left ? -1 : 1; setKeys(S, [[0, { x: -3.2 * s, y: 0.7, z: -0.4, yaw: 0.9 * s, roll: -0.5 * s, lean: 1.6, rage: 1.2, arm: 0.2 }], [0.42, { x: 0, y: 0, z: 0.5, yaw: -0.2 * s, roll: -0.1 * s, lean: 0.6, arm: 1.3, mouth: 1, a: [0.2, -0.4, 0, 20] }], [0.64, { x: 0.3 * s, arm: 0.2, a: [0.9, -0.5, -0.5, 30], lean: 1.6 }], [1.02, { x: 3.8 * s, y: 1.0, z: -0.4, yaw: 0.8 * s, roll: -0.6 * s }, "in"]], [[0, [0, 0.0, 3.4], [0, 0.05, 0], 0]], [[0.45, (S) => S.puff([0, 0, 0.4], 26, { col: ["#17131c", "#ffffff", "#e01b26"], v: 2.6, size: 0.13, shape: 2, g: -0.5, life: 0.7 })]]);
-  const e = el("div", "c3s"); e.style.cssText = `top:${y}px;height:${h}px`; e.append(gl.domElement); host.append(e); size(e.clientWidth, h, 1.25); let t = 0, last = 0; const loop = (now) => { const dt = Math.min(0.05, last ? (now - last) / 1000 : 0); last = now; t += dt; if (t > 1.1 || dead || !e.isConnected) return e.remove(); S.step(t, dt); paint(S); requestAnimationFrame(loop); }; requestAnimationFrame(loop); return true;
+  const S = able("dai") && sets.get("dai"); if (!S || document.querySelector(".c3")) return false; S.mode = "swoop"; setKeys(S, S.act.swoop(left ? -1 : 1));
+  const e = el("div", "c3s"), end = () => { S.mode = ""; e.remove(); }; e.style.cssText = `top:${y}px;height:${h}px`; e.append(gl.domElement); host.append(e); size(e.clientWidth, h, 1.25); let t = 0, last = 0; const loop = (now) => { const dt = Math.min(0.05, last ? (now - last) / 1000 : 0); last = now; t += dt; if (t > 1.1 || dead || !e.isConnected) return end(); S.step(t, dt); paint(S); requestAnimationFrame(loop); }; requestAnimationFrame(loop); return true;
 }
 // 確かめ用。t 秒の絵をそのまま描く
 export async function still(id, t, w, h) { const S = await ready(id); S.reset(); size(w, h); for (let x = 0; x < t; x += 1 / 40) S.step(x, 1 / 40); S.step(t, 0.001); paint(S); return gl.domElement; }

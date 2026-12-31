@@ -1,6 +1,7 @@
 // 出来事の絵(前半13枚)。1枚ずつ (g, t, k) で描く。k は kit.js の道具箱。呼び方は kit.js の book
 import { D, INK, Rope, book, curve, disc, eye, fist, palm, tube, tuft } from "./kit.js";
 import { DAI } from "../daitengu.js";
+import { portrait } from "../cut.js";
 const { sin, cos, PI, abs, max, min } = Math, WH = "#fff6ea", GO = "#ffcf2e", RE = "#e0182c", SHADE = "rgba(14,3,22,.6)";
 const alt = (p, L, a, b, o) => L.forEach((q, i) => p.s(tuft(...q), i % 2 ? a : b, { lw: 2.8, sh: 5, dark: 0.36, ...o }));
 
@@ -273,7 +274,9 @@ const ten = (g, t, k) => {
   k.mist(212, "rgba(255,190,130,.7)", 0.5, 4, 10, 24);
   k.layer("岩", (p) => { crag(p, 188, 420, 330, 190, "#3a1a34", 13, { lw: 4, hi: "rgba(255,150,80,.7)" }); p.soft(188, 240, 110, "rgba(20,2,16,.7)", 1, 0.18); });
   const R = k.bank.get("天狗縄") || DAI.ropes(); if (!k.bank.has("天狗縄")) k.bank.set("天狗縄", R); const o = { lean: sin(t * 0.6) * 0.05, arm: 0.1 + sin(t * 0.8) * 0.12, crouch: 0.12, head: sin(t * 0.7) * 0.12, br: sin(t * 1.6), rage: 0, mouth: t % 6 < 1.4 ? 1 : 0 }, dt = k.dt || 0.016;
-  k.light(176, 108, 150, "rgba(255,140,60,.35)", 1, 1); k.at(168, 290, 0, () => { if (R.warm) DAI.draw(k, o, R, t, dt); else { for (let i = 0; i < 30; i++) for (const q of [...R.h, ...R.b]) q.step(-24, -240, 2.6, 0.03, t); R.warm = 1; DAI.draw(k, o, R, t, dt); } }, 0.83);
+  k.light(176, 108, 150, "rgba(255,140,60,.35)", 1, 1);
+  // 立体の用意ができていればそちら。まだなら2Dの絵
+  if (!portrait(g, -92, -84, 520, 388, t, 2)) k.at(168, 290, 0, () => { if (R.warm) DAI.draw(k, o, R, t, dt); else { for (let i = 0; i < 30; i++) for (const q of [...R.h, ...R.b]) q.step(-24, -240, 2.6, 0.03, t); R.warm = 1; DAI.draw(k, o, R, t, dt); } }, 0.83);
   k.layer("雲", (p) => { for (const [x, y, w, c, n] of [[-90, 276, 240, "#c8443e", 31], [60, 286, 200, "#a82c3e", 32], [318, 282, 230, "#b8343e", 33], [470, 280, 220, "#c8443e", 34]]) p.cloud(x, y, w, c, { seed: n, ink: "rgba(60,6,36,.9)", curl: "#5a0c34", fl: 0.26 }); p.vig("#14020f", 0.7); });
   k.petals(12, ["#17121f", "#3b3150"], { s: 8, shape: 1, wind: 160, sp: 0.12 }); k.embers(18, "#ffd07a", { r: 1.6 });
 };
