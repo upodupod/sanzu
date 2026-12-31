@@ -43,7 +43,7 @@ export const CHARM = {
   kasa: { n: "蛇の目傘", f: "光", r: 1, v: 2, t: "柳も光の役に数える。光の役+#文" },
   goko: { n: "後光", f: "光", r: 2, v: 2, t: "光1枚ごとに+#文" },
   iwato: { n: "天岩戸", f: "光", r: 3, t: "最初の手札に光が2枚", b: "局の始めに命-1" },
-  sakana: { n: "酒の肴", f: "酒", r: 1, v: 4, t: "花見酒・月見酒 +#文" },
+  sakana: { n: "酒の肴", f: "酒", r: 1, v: 4, t: "花見酒・月見酒などの酒の役 +#文" },
   hashigo: { n: "はしご酒", f: "酒", r: 2, v: 3, t: "鶴・鳳凰・道風でも一杯 各#文" },
   joren: { n: "常連", f: "酒", r: 3, t: "最初の手札に盃", b: "局の始めに命-2" },
   shuten: { n: "酒呑", f: "酒", r: 3, t: "酒の役1つにつき倍率+3" },
@@ -71,12 +71,12 @@ export const CHARM = {
   shichu: { n: "蜘蛛の糸", k: "noroi", r: 2, v: 2, t: "相手が光を取るたび相手に#" },
   kaeri: { n: "返り討ち", k: "noroi", r: 1, v: 1, t: "上がられた次の局は倍率+#" },
   urami: { n: "恨み帳", k: "noroi", r: 1, v: 1, t: "上がられるたび この先ずっと+#文 8回まで" },
-  tatari: { n: "祟り目", k: "noroi", r: 2, v: 3, t: "上がり以外で相手を痛めた局は+#文" },
+  tatari: { n: "祟り目", k: "noroi", r: 2, v: 3, t: "局の途中で相手を痛めていれば+#文" },
   juso: { n: "呪詛", k: "noroi", r: 2, v: 3, t: "相手に役ができるたび相手に#" },
   shoki: { n: "瘴気", k: "noroi", r: 1, t: "相手が手札で取れなかった番は相手に1" },
   sakasa: { n: "逆恨み", k: "noroi", r: 1, t: "相手のこいこいで自分の倍率+3" },
-  sasoi: { n: "誘い水", k: "noroi", r: 2, t: "上がり以外で相手を痛めた局は倍率+2" },
-  kodoku: { n: "蠱毒", k: "noroi", r: 2, t: "上がり以外で与えた痛みの2倍を 次の自分の上がりに追加" },
+  sasoi: { n: "誘い水", k: "noroi", r: 2, t: "局の途中で相手を痛めていれば倍率+2" },
+  kodoku: { n: "蠱毒", k: "noroi", r: 2, t: "局の途中で与えた痛みの2倍を 次の自分の上がりに追加" },
   kagami: { n: "呪い鏡", k: "noroi", r: 3, t: "上がられて減った命の3割を相手にも" },
 
   kachi: { n: "祝い酒", k: "mori", r: 1, v: 8, t: "上がるたび命を#回復" },
@@ -97,7 +97,7 @@ export const CHARM = {
   nidomi: { n: "二度見", k: "meki", r: 1, v: 1, t: "山札の札で取れなければもう1枚 1局に#回まで" },
   senri: { n: "千里眼", k: "meki", r: 2, v: 1, t: "山札の次の#枚が見える" },
   futokoro: { n: "懐刀", k: "meki", r: 2, v: 1, t: "手札が#枚多い" },
-  kenbun: { n: "見聞録", k: "meki", r: 2, v: 1, t: "初めての役で上がるたび この先ずっと+#文 8回まで" },
+  kenbun: { n: "見聞録", k: "meki", r: 2, v: 1, t: "初めて上がった役1つにつき この先ずっと+#文 8つまで" },
   okifuda: { n: "置き札", k: "meki", r: 2, v: 1, t: "上がった時に残った手札1枚につき+#文" },
   nozoki: { n: "覗き見", k: "meki", r: 1, t: "相手の手札が丸見え" },
   hiroi: { n: "拾う神", k: "meki", r: 1, t: "手札で取れなかった番は山札をもう1枚" },
@@ -241,7 +241,7 @@ export function setup(G, r) {
 // 局の始めに増減する命。減る分が先
 function dawn(G) {
   const fx = [], cost = (p, i, n) => { const v = Math.min(n, p.life - 1); p.life -= v; if (v) sting(p, i, fx); return v; };
-  G.p.forEach((p, i) => { if (is(p, "kumo") && cost(G.p[1 - i], 1 - i, 2)) fx.push(tag(i, "@kumo", "相手に2")); });
+  G.p.forEach((p, i) => { if (!is(p, "kumo")) return; const o = G.p[1 - i], { n, by } = soft(o, 2), v = cost(o, 1 - i, n); if (v) fx.push(tag(i, "@kumo", "相手に" + (by.length ? 2 : v)), ...by.map(([k, q]) => tag(1 - i, k, q))); });
   G.p.forEach((p, i) => { for (const [k, n] of [["obi", 1], ["ushi", 6], ["iwato", 1], ["sumizome", 6], ["joren", 2]]) if (own(p, k)) { const v = cost(p, i, n); if (v) fx.push(tag(i, k, "命-" + v, 1)); } for (const [k, n] of [["onsen", num(p, "onsen")], ["oki", p.up ? num(p, "oki") : 0], ["@kapa", 1]]) if (n && own(p, k)) { const v = fill(p, i, n, fx); if (v) fx.push(tag(i, k, "命+" + v)); } if (p.by.kaeri) fx.push(tag(i, "kaeri", "倍率+" + p.by.kaeri)); if (p.st.sore && p.ch.has("uke")) fx.push(tag(i, "uke", `この局+${num(p, "uke")}文`)); }); return fx;
 }
 const START = { futokoro: ["手札+#枚"], mangetsu: ["手札-1枚", 0, 1], iwato: ["光が2枚きた", 1], joren: ["盃がきた", 1], oni: ["鬼札がきた", 1], kokuin: ["札効果の札がきた", 1] };
@@ -258,6 +258,10 @@ export function grabs(G, c, i, hand) {
 }
 // 一度に減る命は最大でも半分まで。どんな大技でも、半分より多く残っていれば必ず耐える。free の人(6人抜きの相手)には上限がない
 export const most = (p) => (p.free ? 1e9 : Math.ceil(p.max / 2));
+// 上がり以外の痛みがどう届くか。by は軽くした持ち味とお守り
+export function soft(o, n) { const by = [], cut = (k, q) => { if (q < n) by.push([k, "痛み-" + (n - q)]); n = Math.min(n, q); }, top = most(o); if (is(o, "biwa")) cut("@biwa", Math.max(1, n - 1)); if (o.ch.has("mino")) cut("mino", Math.ceil(n / 2)); return n > top ? { n: top, by: [], over: 1 } : { n, by }; }
+// 上がりのあとに続く痛みの予告。hit は reach の答え。[持ち主, 何が, 数]
+export function echo(G, i, hit) { const p = G.p[i], o = G.p[1 - i], R = []; let { life } = hit; if (life && p.ch.has("kodoku") && p.g.brew) { const { n } = soft(o, p.g.brew); R.push([i, "kodoku", n]); life = Math.max(0, life - n) || (o.ch.has("migawari") && !hit.by.some(([k]) => k === "migawari") ? Math.min(10, o.max) : 0); } if (life) for (const [k, n] of [["kagami", Math.ceil((o.life - life) * 0.3)], ["@hebi", 3]]) if (n > 0 && own(o, k)) R.push([1 - i, k, soft(p, n).n]); return R; }
 // 上がりの痛みが相手にどう届くか。over は上限で消えた分。by は痛みを変えた相手のお守りと持ち味
 export function reach(G, i, d) { const o = G.p[1 - i], by = []; if (o.koi && o.ch.has("tsuna")) { by.push(["tsuna", "痛みなし"]); d = 0; } else if (d) { const set = (k, q, b) => { if (q !== d) by.push([k, "痛み" + (q > d ? "+" : "") + (q - d), b]); d = q; }, less = (n) => Math.min(d, Math.max(1, d - n)); if (o.ch.has("niou")) set("niou", Math.ceil(d / 2)); if (o.ch.has("kyomon") && inked(o) > 4) set("kyomon", Math.ceil(d / 2)); if (o.ch.has("yaku")) set("yaku", less(num(o, "yaku"))); if (o.koi && o.ch.has("mikiri")) set("mikiri", less(num(o, "mikiri"))); if (o.life > G.p[i].life && o.ch.has("takami")) set("takami", less(num(o, "takami"))); if (is(o, "mukuro")) set("@mukuro", less(1)); } const over = Math.max(0, d - most(o)); d -= over; let life = Math.max(0, o.life - d); if (!life && o.ch.has("migawari")) { life = Math.min(10, o.max); by.push(["migawari", `命${life}で耐える`]); } return { d, by, life, over }; }
 export function* deal(G, r) {
@@ -278,7 +282,7 @@ export function* deal(G, r) {
   }
 }
 // こいこいで自分のお守りから足される倍率
-export const bet = (p) => ({ abura: p.ch.has("abura") ? 3 : 0, goraiko: p.cap.some((c) => bits(c, p) & HIKARI) ? num(p, "goraiko") : 0, shichi: p.ch.has("shichi") ? Math.floor(p.cap.filter((c) => KIND[c] === KASU).length / 2) : 0 });
+export const bet = (p) => ({ abura: p.ch.has("abura") ? 3 : 0, goraiko: p.cap.some((c) => bits(c, p) & HIKARI) ? num(p, "goraiko") : 0, shichi: p.ch.has("shichi") ? Math.floor(p.cap.reduce((s, c) => s + (KIND[c] === KASU ? wt(c, p) : 0), 0) / 2) : 0 });
 // こいこい。倍率を上げて続ける
 function* again(G, i, w) {
   const p = G.p[i], o = G.p[1 - i], fx = [], up = (q, j, k, n) => { if (n) { lift(q, k, n); fx.push(tag(j, k, "倍率+" + n)); } }; p.base = w.sum; p.koi++; G.mult++; const B = bet(p);
@@ -320,6 +324,6 @@ function* mend(G, i, n, k, c) { const p = G.p[i], fx = [], v = fill(p, i, n, fx)
 // 上がり以外の痛み。誘い水と蠱毒は局の途中の痛みだけに乗る
 function* zap(G, i, n, by, c) {
   const p = G.p[i], o = G.p[1 - i], fx = [], late = ["kodoku", "kagami", "@hebi"].includes(by), hot = () => { if (late) return; if (!p.st.hurt && p.ch.has("sasoi")) fx.push(tag(i, "sasoi", "倍率+2")); p.st.hurt = 1; if (p.ch.has("kodoku")) p.g.brew = (p.g.brew || 0) + n * 2; };
-  fx.push(tag(i, by, "相手に" + n)); const cut = (k, q) => { if (q < n) fx.push(tag(1 - i, k, "痛み-" + (n - q))); n = Math.min(n, q); }; if (is(o, "biwa")) cut("@biwa", Math.max(1, n - 1)); if (o.ch.has("mino")) cut("mino", Math.ceil(n / 2)); n = Math.min(n, most(o)); hot();
+  const s = soft(o, n); fx.push(tag(i, by, "相手に" + (s.over ? s.n : n)), ...s.by.map(([k, v]) => tag(1 - i, k, v))); n = s.n; hot();
   o.life = Math.max(0, o.life - n); save(G, 1 - i, fx); if (!late) sting(o, 1 - i, fx); yield { t: "zap", i, n, by, c, fx }; if (!o.life) { G.over = { win: i, d: n, zap: true }; yield { t: "slay", i }; }
 }
