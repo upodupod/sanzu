@@ -17,17 +17,19 @@ const honoo = (x, y, w, h, t, n) => {
 const KAO = [(p) => { p.d("M-14 -8C-10 -15 -3 -11 -3 -4C-6 2 -13 0 -14 -8Z M14 -8C10 -15 3 -11 3 -4C6 2 13 0 14 -8Z M-7 8C-6 1 6 1 7 8C8 20 -8 20 -7 8Z", "#8a0c04"); p.t("M-16 -14C-11 -20 -6 -18 -2 -13M16 -14C11 -20 6 -18 2 -13", "#8a0c04", 3); }, (p) => { p.t("M-15 -5C-12 -12 -5 -10 -3 -4M15 -5C12 -12 5 -10 3 -4", "#8a0c04", 4.6); p.d("M-13 5C-5 10 5 10 13 5C10 20 -10 20 -13 5Z", "#8a0c04"); p.d("M-8 8L-5 13L-2 9Z M8 8L5 13L2 9Z", "#ffe27a"); }];
 
 /* ---- 旅の2人。腰から下は丸太のかげ ---- */
-// 髪や布が揺れるので貯め描きは使えない。1こまに1人だけ、1秒に12回描き直して軽くする
-const tabi = new Map(); let turn = -1;
+// 髪や布の揺れは重い。1こまに1人だけ描いて、落ち着いたあとの12枚を貯める。その先は12枚を行ったり来たり
+const tabi = new Map(), KO = 12, NARE = 5; let turn = -1;
 const hito = (k, id, x, y, s, f) => {
   const { g, z, time: t } = k, W = 300, H = 200, w = Math.ceil(W * z), h = Math.ceil(H * z), key = [id, f, w].join(); let q = tabi.get(key);
-  if (!q) { if (tabi.size > 3) tabi.clear(); q = { f: new Fighter(id), c: Object.assign(document.createElement("canvas"), { width: w, height: h }), at: -9 }; tabi.set(key, q); }
-  if (q.at < -8 || t < q.at || (t - q.at > 0.08 && turn !== t)) {
+  if (!q) { if (tabi.size > 3) tabi.clear(); q = { f: new Fighter(id), c: Object.assign(document.createElement("canvas"), { width: w, height: h }), L: null, a: 0, n: 0, at: -9 }; tabi.set(key, q); }
+  if (!q.a && (q.at < -8 || t < q.at || (t - q.at > 0.08 && turn !== t))) {
     const e = q.c.getContext("2d"), dt = q.at < -8 ? 0 : clamp(t - q.at, 0, 0.1); q.at = turn = t; e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = "source-over"; e.clearRect(0, 0, w, h); e.setTransform(z, 0, 0, z, 0, 0); q.f.draw(e, W / 2, H + 104 * s, s, f < 0, dt, { rim: LIT, rimw: 9, drop: null });
     // 火の側は明るく、背中は夜の色
     e.setTransform(z, 0, 0, z, 0, 0); e.globalCompositeOperation = "source-atop"; const l = e.createLinearGradient(W / 2 - f * 74, 0, W / 2 + f * 62, 40); l.addColorStop(0, "rgba(14,4,38,.86)"); l.addColorStop(0.45, "rgba(30,6,40,.42)"); l.addColorStop(0.75, "rgba(120,30,20,.06)"); l.addColorStop(1, "rgba(255,150,40,.34)"); e.fillStyle = l; e.fillRect(0, 0, W, H);
+    const i = q.n++ - NARE; if (i >= 0) { q.L ||= Object.assign(document.createElement("canvas"), { width: w * 3, height: h * 4 }); q.L.getContext("2d").drawImage(q.c, (i % 3) * w, (i / 3 | 0) * h); if (i === KO - 1) q.a = 1; }
   }
-  g.drawImage(q.c, x - W / 2, y - H, W, H);
+  if (!q.a) return g.drawImage(q.c, x - W / 2, y - H, W, H);
+  const m = (KO - 1 + Math.floor(Math.abs(t - q.at) * 9)) % (KO * 2 - 2), i = m < KO ? m : KO * 2 - 2 - m; g.drawImage(q.L, (i % 3) * w, (i / 3 | 0) * h, w, h, x - W / 2, y - H, W, H);
 };
 
 /* ---- 置いてある物 ---- */
