@@ -77,7 +77,7 @@ export const CHARM = {
   sakasa: { n: "逆恨み", k: "noroi", r: 1, t: "相手のこいこいで自分の倍率+3" },
   sasoi: { n: "誘い水", k: "noroi", r: 2, t: "局の途中で相手を痛めていれば倍率+2" },
   kodoku: { n: "蠱毒", k: "noroi", r: 2, t: "局の途中で与えた痛みの2倍を 次の自分の上がりに追加" },
-  kagami: { n: "呪い鏡", k: "noroi", r: 3, t: "上がられて減った命の3割を相手にも" },
+  kagami: { n: "呪い鏡", k: "noroi", r: 3, t: "上がられて減った命の3割を相手にも 蠱毒の痛みも込み" },
 
   kachi: { n: "祝い酒", k: "mori", r: 1, v: 8, t: "上がるたび命を#回復" },
   ochiba: { n: "落ち葉布団", k: "mori", r: 1, v: 1, t: "カスとカスを合わせて取るたび命+#" },
@@ -272,7 +272,7 @@ export function* deal(G, r) {
     const had = p.cap.length; let n = 1 + (yield* drop(G, i, c, true)); if (G.over) return; const got = p.cap.length > had; if (!got && is(p, "tanu")) yield* mend(G, i, 1, "@tanu", c);
     if (!got && o.ch.has("shoki")) { yield* zap(G, 1 - i, 1, "shoki"); if (G.over) return; }
     const X = ["ushi", ...(p.st.wave > 0 && p.st.wave-- ? ["nami"] : []), ...(got ? [] : ["hiroi"]), ...(p.hand.length === 3 ? ["@kubi"] : [])].filter((k) => own(p, k)).slice(0, Math.max(0, G.deck.length - n)); n += X.length; const F = X.filter((k) => !["ushi", "nami"].includes(k) || (!p.told.has(k) && p.told.add(k))); if (F.length) yield { t: "yobi", i, fx: F.map((k) => tag(i, k, "もう1枚めくる")) };
-    while (n-- > 0 && G.deck.length) { const d = G.deck.shift(); yield { t: "draw", i, c: d }; if (first && is(p, "tengu") && G.deck.length && !grabs(G, d, i, false).length) { G.deck.push(d); yield { t: "blow", i, c: d, fx: [tag(i, "@tengu", "底へ戻す")] }; continue; } const was = p.cap.length; n += yield* drop(G, i, d, false); if (G.over) return; if (p.cap.length > was) { if (p.ch.has("mekuri")) { p.st.flip++; yield { t: "up", i, c: d, fx: [tag(i, "mekuri", `この局+${p.st.flip * num(p, "mekuri")}文`)] }; } } else if (p.st.nd < num(p, "nidomi") && G.deck.length) { p.st.nd++; n++; yield { t: "yobi", i, fx: [tag(i, "nidomi", "もう1枚めくる")] }; } if (is(p, "nue") && p.cap.slice(was).some((q) => q !== d && KIND[q] === KASU)) { yield* zap(G, i, 1, "@nue", d); if (G.over) return; } }
+    while (n-- > 0 && G.deck.length) { const d = G.deck.shift(); yield { t: "draw", i, c: d }; if (first && is(p, "tengu") && G.deck.length && !grabs(G, d, i, false).length) { G.deck.push(d); yield { t: "blow", i, c: d, fx: [tag(i, "@tengu", "底へ戻す")] }; continue; } const was = p.cap.length; n += yield* drop(G, i, d, false, n); if (G.over) return; if (p.cap.length > was) { if (p.ch.has("mekuri")) { p.st.flip++; yield { t: "up", i, c: d, fx: [tag(i, "mekuri", `この局+${p.st.flip * num(p, "mekuri")}文`)] }; } } else if (p.st.nd < num(p, "nidomi") && G.deck.length > n) { p.st.nd++; n++; yield { t: "yobi", i, fx: [tag(i, "nidomi", "もう1枚めくる")] }; } if (is(p, "nue") && p.cap.slice(was).some((q) => q !== d && KIND[q] === KASU)) { yield* zap(G, i, 1, "@nue", d); if (G.over) return; } }
     let w = worth(G, i); if (w.sum > p.base) {
       yield { t: "yaku", i, w, fx: made(p, w.sum).filter(([c]) => !p.told.has(c) && p.told.add(c)).map(([c, v]) => ({ i, c, v: `+${v}文` })) }; if (o.ch.has("juso")) { yield* zap(G, 1 - i, num(o, "juso"), "juso"); if (G.over) return; w = worth(G, i); }
       const go = p.hand.length ? yield { ask: "koi", i, w } : false;
@@ -302,18 +302,19 @@ function* agari(G, i) {
 }
 // 身代わり。命が尽きるところを10で残して、なくなる
 function save(G, i, fx) { const p = G.p[i]; if (p.life || !p.ch.has("migawari")) return; p.life = Math.min(10, p.max); p.ch.delete("migawari"); fx.push({ i, c: "migawari", v: `命${p.life}で耐えた`, gone: 1 }); }
-function* drop(G, i, c, hand) {
+function* drop(G, i, c, hand, owe = 1) { // owe: このあとめくると決まっている枚数
   const A = grabs(G, c, i, hand); if (!A.length) { G.field.push(c); yield { t: "lay", i, c }; return 0; }
-  let got = A[0]; if (A.length > 1) { const f = yield { ask: "pick", i, c, h: A.flat(), hand }; got = A.find((q) => q.includes(f)); } G.field = G.field.filter((f) => !got.includes(f)); return yield* take(G, i, [c, ...got], got.length === 2 ? "nekoso" : month(got[0]) === month(c) ? "" : hand && c === WILD && G.p[i].ch.has("oni") ? "oni" : "sumizome", hand);
+  let got = A[0]; if (A.length > 1) { const f = yield { ask: "pick", i, c, h: A.flat(), hand }; got = A.find((q) => q.includes(f)); } G.field = G.field.filter((f) => !got.includes(f)); return yield* take(G, i, [c, ...got], got.length === 2 ? "nekoso" : month(got[0]) === month(c) ? "" : hand && c === WILD && G.p[i].ch.has("oni") ? "oni" : "sumizome", hand, owe);
 }
-function* take(G, i, L, by, hand) {
-  const p = G.p[i], o = G.p[1 - i]; let more = 0; const pre = [], sent = L.filter((c) => mkOf(o, c)).length; p.cap.push(...L); if (by) pre.push({ i, c: by, v: by === "sumizome" ? "札効果どうし" : "どの月とも合う" });
+function* take(G, i, L, by, hand, owe) {
+  const p = G.p[i], o = G.p[1 - i]; let more = 0; const left = (n) => Math.max(0, Math.min(n, G.deck.length - more - owe)); // 山札に残っている分だけ
+  const pre = [], sent = L.filter((c) => mkOf(o, c)).length; p.cap.push(...L); if (by) pre.push({ i, c: by, v: by === "sumizome" ? "札効果どうし" : "どの月とも合う" });
   // 横取りと写し彫りで、その局だけの札効果が増える
   const ink = {}, put = (c, m) => { if (!mkOf(p, c)) p.tmp[c] = ink[c] = m; }; if (p.ch.has("yokodori")) for (const c of L) { const m = mkOf(o, c); if (m && !mkOf(p, c) && p.st.took < 2) { p.st.took++; put(c, m); pre.push(tag(i, "yokodori", MARK[m].s)); } }
   if (p.ch.has("utsushi")) for (const c of L) { const m = mkOf(p, c); if (m) { const R = [0, 1, 2, 3].map((k) => month(c) * 4 + k).filter((q) => !mkOf(p, q) && !p.cap.includes(q) && !o.cap.includes(q) && MARK[m].ok(q)); if (R.length) { for (const q of R) put(q, m); pre.push(tag(i, "utsushi", `${PLANT[month(c)]}の札に${MARK[m].n}`)); } } }
   yield { t: "take", i, L, fx: pre.filter((f) => f.c !== "nekoso"), ...(Object.keys(ink).length && { ink }) }; if (by === "nekoso") { yield* zap(G, i, 2, by, L[0]); if (G.over) return 0; }
-  for (const c of L) { const m = mkOf(p, c); if (m === "rai") { yield* zap(G, i, pow(p), "rai", c); if (G.over) return 0; } if (m === "yakuso") yield* mend(G, i, pow(p), m, c); if (m === "yobi") { more++; yield { t: "yobi", i, c, fx: [{ i, m, v: "もう1枚めくる" }] }; } }
-  if (hand && p.ch.has("kagari") && L.some((c) => bits(c, p) & HIKARI)) { const n = num(p, "kagari"); more += n; yield { t: "yobi", i, fx: [{ i, c: "kagari", v: `もう${n}枚めくる` }] }; }
+  for (const c of L) { const m = mkOf(p, c); if (m === "rai") { yield* zap(G, i, pow(p), "rai", c); if (G.over) return 0; } if (m === "yakuso") yield* mend(G, i, pow(p), m, c); if (m === "yobi" && left(1)) { more++; yield { t: "yobi", i, c, fx: [{ i, m, v: "もう1枚めくる" }] }; } }
+  if (hand && p.ch.has("kagari") && L.some((c) => bits(c, p) & HIKARI)) { const n = left(num(p, "kagari")); more += n; if (n) yield { t: "yobi", i, fx: [{ i, c: "kagari", v: `もう${n}枚めくる` }] }; }
   const cnt = (f) => L.filter(f).length, my = cnt((c) => mkOf(p, c)), tot = inked(p), step = (n) => Math.floor(tot / n) - Math.floor((tot - my) / n), kk = cnt((c) => bits(c, p) & KASU) > 1; if (kk && p.ch.has("ochiba")) yield* mend(G, i, num(p, "ochiba"), "ochiba", L[0]); if (step(3) && p.ch.has("gofu")) yield* mend(G, i, step(3) * num(p, "gofu"), "gofu", L[0]);
   const fx = []; if (my > 1 && p.ch.has("awase")) { p.st.pair++; fx.push(tag(i, "awase", `この局+${p.st.pair * num(p, "awase")}文`)); } if (sent && o.ch.has("miyage")) { o.st.lost += sent; fx.push(tag(1 - i, "miyage", `この局+${o.st.lost * num(o, "miyage")}文`)); } if (fx.length) yield { t: "up", i, c: L[0], fx };
   const S = [[i, "kiba", cnt((c) => ISC.includes(c)) * num(p, "kiba")], [i, "kareki", kk && p.ch.has("kareki") ? 1 : 0], [i, "sumi", step(4) * num(p, "sumi")], [1 - i, "dokuhai", L.includes(CUP) ? num(o, "dokuhai") : 0], [1 - i, "shichu", cnt((c) => KIND[c] === HIKARI) * num(o, "shichu")]];

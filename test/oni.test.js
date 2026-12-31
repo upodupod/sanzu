@@ -282,3 +282,13 @@ test("鬼札: 今日の決まりの文と中身が合う。地獄の決まりと
   let n = 0; for (let d = 1; d <= 28; d++) for (let m = 1; m <= 12; m++) { const T = open(20270000 + m * 100 + d); if (T.rule !== "sumi") continue; n++; assert.equal(Object.keys(T.mk).length, 12); assert.ok(gates(T, rng(d)).every((F) => ["kaji", "biwa"].includes(F.id) || !Object.keys(F.mk).length)); } assert.ok(n > 30); assert.match(RULE.sumi.n, /12枚/);
   assert.equal(nth({ s: 2 }), 3); assert.equal(nth({ s: 2, loot: ["yaku"] }), 4);
 });
+
+test("鬼札: 「もうn枚めくる」の数と実際にめくる枚数が同じ。山札が足りない時も", () => {
+  let short = 0, seen = 0; for (let s = 1; s <= 600; s++) {
+    const r = rng(s), ch = ["kagari", "nidomi", "futokoro", "iwato"], G = G2(ch, ch, 400); for (const p of G.p) { p.lv = { kagari: 3, nidomi: 3, futokoro: 2 }; for (let c = 0; c < 48; c++) if (r() < 0.3) p.mk[c] = "yobi"; }
+    let said = 0, drew = 0, on = false; play(G, r, () => true, (q) => {
+      if (q.t === "turn" || q.t === "nagare") { if (on) { seen++; assert.equal(drew, Math.min(1, drew) + said, `種${s}`); } said = drew = 0; on = true; }
+      if (q.t === "draw") drew++; if (q.t === "yobi") for (const f of q.fx) { const n = +/もう(\d+)枚/.exec(f.v)[1]; said += n; if (f.c === "kagari" && n < 3) short++; }
+    });
+  } assert.ok(seen > 500 && short > 5, `${seen} ${short}`);
+});
