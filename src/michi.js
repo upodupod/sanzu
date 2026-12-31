@@ -67,7 +67,8 @@ export class Michi {
   prune() { const G = this.G; this.wish = this.wish.map((w, i) => (w && (w.k === "take" ? G.field.includes(w.c) : G.p[this.other(i)]?.hand.includes(w.c)) ? w : null)); }
   show(q) {
     const T = this.T; this.prune(); if (q.t === "loose" && q.d > T.big) { T.big = q.d; T.bn = q.L.map((y) => y.n).slice(0, 2).join("・"); } if (q.t === "plan") T.rounds++;
-    this.all((i) => { const o = { ...q, v: this.view(i) }; if ("i" in q) o.i = this.side(i, q.i); if (q.fx) o.fx = q.fx.map((f) => ({ ...f, i: this.side(i, f.i) })); if (q.W) o.W = this.pair(i, q.W); if (q.a) o.a = { ...q.a, ...(q.a.i !== undefined && { i: this.side(i, q.a.i) }) }; return o; });
+    this.all((i) => { const o = { ...q, ...(typeof q.v === "number" && { n: q.v }), v: this.view(i) }; // v は台の様子。技の数字は n に移す
+      if ("i" in q) o.i = this.side(i, q.i); if (q.fx) o.fx = q.fx.map((f) => ({ ...f, i: this.side(i, f.i) })); if (q.W) o.W = this.pair(i, q.W); if (q.a) o.a = { ...q.a, ...(q.a.i !== undefined && { i: this.side(i, q.a.i) }) }; return o; });
   }
 
   met() { this.all((i) => ({ t: "who", kit: this.kit(i), set: this.T.p.map((q) => !!q.id) })); if (this.on.every((i) => this.T.p[i].id)) this.reward(); }

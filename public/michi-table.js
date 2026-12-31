@@ -10,6 +10,7 @@ import { $, L, S, bg, big, clan, easels, el, emblem, fee, men, mini, mix, node, 
 import { about } from "./oni-assist.js";
 import { band, letters } from "./oni-fx.js";
 import * as V from "./oni-sheets.js";
+import { buzz } from "./oni-play.js";
 import { sfx } from "./sound.js";
 
 export const tap = (e, f) => { e.addEventListener("click", (v) => { v.stopPropagation(); f(v); }); return e; };
@@ -108,7 +109,7 @@ export function seats(G, state = "", passing = false, mine = "あなた", on = f
   const pw = q(".pw"), h = P.sum ? `<small>${P.kill ? "放てばとどめ" : two ? "2人で放てば" : "放てば"}</small><b>${P.hit}</b>` : `<small>役なし</small><em>まだ放てない</em>`; pw.className = "pw" + (P.kill ? " kill" : P.sum ? "" : " no"); if (shown.pw !== h) { shown.pw = h; pw.innerHTML = h; if (P.sum) pw.animate([{ transform: "scale(1.25)" }, { transform: "none" }], 220); }
   const one = (i, e, n) => { const w = P.W[i], s = `<b>${n}</b><span class="${two && w?.dmg ? "" : "no"}">${two && w?.dmg ? `<small>放つ力</small>${w.dmg}` : `<small>倍率</small>×${G.mult + G.p[i].x}`}</span>`; if (e.dataset.h !== s) { e.dataset.h = s; e.innerHTML = s; } }; one(0, q(".mi.me"), mine); q(".mi.me").classList.toggle("on", on);
   if (two) { one(2, q(".mi.pal"), passing ? "ここへ渡す" : ST[state] || "相棒"); const e = q(".mi.pal"); e.classList.toggle("on", state === "think" || state === "pick"); e.classList.toggle("give", passing); const p = G.p[2], n = M.need(G, 2); q(".ug").innerHTML = `<i style="width:${Math.min(1, p.u / n) * 100}%"></i><b>${p.u >= n ? "奥義 打てる" : `奥義 あと${n - p.u}枚`}</b>`; q(".ug").classList.toggle("ok", p.u >= n); }
-  const p = G.p[0], n = M.need(G, 0), U = M.ULT[short(p.id)], ok = p.u >= n, um = q(".um"), t = `<i style="width:${Math.min(1, p.u / n) * 100}%"></i><span><small>奥義${ok ? "" : ` あと${n - p.u}枚`}</small><b>${U.n}</b></span>${ok ? "<em>打てる</em>" : ""}`; if (shown.um !== t) { shown.um = t; um.innerHTML = t; if (ok && !um.classList.contains("ok")) { sfx("reveal", { vol: 0.6 }); um.animate([{ transform: "scale(1.2)" }, { transform: "none" }], 260); } um.classList.toggle("ok", ok); }
+  const p = G.p[0], n = M.need(G, 0), U = M.ULT[short(p.id)], ok = p.u >= n, um = q(".um"), t = `<i style="width:${Math.min(1, p.u / n) * 100}%"></i><span><small>奥義${ok ? "" : ` あと${n - p.u}枚`}</small><b>${U.n}</b></span>${ok ? "<em>長押し</em>" : ""}`; if (shown.um !== t) { shown.um = t; um.innerHTML = t; if (ok && !um.classList.contains("ok")) { sfx("reveal", { vol: 0.6 }); um.animate([{ transform: "scale(1.2)" }, { transform: "none" }], 260); } um.classList.toggle("ok", ok); }
 }
 export function bubble(s, i = 2) { $(".bub.co", $("#game"))?.remove(); const b = el("div", "bub co" + (i === 2 ? " pal" : ""), s), u = L.u; b.style.cssText = `${i === 2 ? `right:${18 * u}px` : `left:${20 * u}px`};top:${L.me.y - 34 * u}px`; $("#game").append(b); setTimeout(() => b.remove(), 1700); }
 function relics(G) { const e = q(".cr"), L2 = [...(G.rel || [])], key = L2.join(); if (shown.rel === key && e.children.length) return; shown.rel = key; e.textContent = ""; for (const k of L2) e.append(relic(k)); const w = 22 * L.u, room = L.W - 178 * L.u; if (L2.length * w > room) [...e.children].forEach((x, i) => i && (x.style.marginLeft = -(w - (room - w) / (L2.length - 1)) + "px")); }
@@ -125,8 +126,16 @@ export function wishBox(G, c, acts) {
   sheetBox("", x, y - 150 * L.u, (e) => { const d = el("div", "wc"), mk = G.mk[c] || G.tmp[c]; d.append(big(c, 58 * L.u, mk, G.p[0].id), el("div", "", `<b>${nameOf(c)}</b><p>${about(c).join("・")}</p>${mk ? `<p>札効果 ${def(mk, G.p[0].id).s}</p>` : ""}`)); e.append(d); const r = el("div", "row"); for (const [k, n] of acts) { const on = W?.c === c && W.k === k, b = el("button", "btn s" + (on ? " k" : ""), on ? "取り消す" : n); tap(b, () => { sfx("ding", { vol: 0.5 }); send({ t: "wish", k, c }); shutBox(); }); r.append(b); } e.append(r); });
 }
 const callBox = () => sheetBox("say", 70 * L.u, L.me.y - 178 * L.u, (e) => CALL.forEach((s, n) => { const b = el("button", "", s); tap(b, () => { send({ t: "yell", n }); bubble(s, 0); sfx("call", { vol: 0.4 }); shutBox(); }); e.append(b); }));
+// 長押しで決まるボタン。短く押した時は説明だけ
+const HOLD = 620;
+function press(b, ready, fire, info) {
+  let t = 0, done = 0; const end = () => { clearTimeout(t); t = 0; b.classList.remove("press"); };
+  b.addEventListener("pointerdown", (e) => { done = 0; end(); if (e.button > 0 || !ready()) return; b.classList.add("press"); sfx("lift", { vol: 0.6 }); t = setTimeout(() => { end(); done = 1; buzz(30); shutBox(); fire(); }, HOLD); });
+  for (const k of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(k, end); b.addEventListener("contextmenu", (e) => e.preventDefault()); tap(b, () => { if (done) done = 0; else info(); });
+}
+const ready = () => !!S.G && M.canUlt(S.G, 0), fireUlt = () => { sfx("lock"); send({ t: "ult" }); };
 export function ultBox() {
-  const G = S.G; if (!G) return; const p = G.p[0], U = M.ULT[short(p.id)], n = M.need(G, 0), ok = M.canUlt(G, 0); sfx("pick"); sheetBox("ub", 120 * L.u, L.me.y + L.me.h - 170 * L.u, (e) => { e.append(el("b", "", "奥義 " + U.n), el("p", "", U.t), el("p", "d", `札を取った枚数でたまる ${Math.min(p.u, n)}/${n}`)); if (ok) { const b = el("button", "btn g", "打つ"); tap(b, () => { shutBox(); send({ t: "ult" }); }); e.append(b); } });
+  const G = S.G; if (!G) return; const p = G.p[0], U = M.ULT[short(p.id)], n = M.need(G, 0), ok = M.canUlt(G, 0); sfx("pick"); sheetBox("ub", 120 * L.u, L.me.y + L.me.h - 170 * L.u, (e) => { e.append(el("b", "", "奥義 " + U.n), el("p", "", U.t), el("p", "d", `札を取った枚数でたまる ${Math.min(p.u, n)}/${n}`)); if (ok) e.append(el("p", "g", "下のボタンを長押しで打つ")); });
 }
 // 敵の技と、いま続いている状態の説明
 export function foeSheet(G) {
@@ -136,7 +145,7 @@ export function foeSheet(G) {
   s.append(el("h3", "sec", "攻撃の順番")); (G.foe.mad ? F.R : F.L).forEach((m, i) => { const now = a && (f.k - 1 + F.L.length * 9) % (G.foe.mad ? F.R : F.L).length === i, D = m.x && M.DO[m.x], d = line(now ? GOLD : "#5b4a4e", String(i + 1), `${m.n >= 14 ? "大きな攻撃" : m.n >= 9 ? "攻撃" : "軽い攻撃"}${D ? " と " + D.n : ""}${now ? '<span class="tagw">いま</span>' : ""}`, D ? D.s.replace("#", m.v < 1 ? "上限の" + Math.round(m.v * 100) + "%" : m.v).replace("@", "札を出せなくなる") : "技なし"); s.append(d); }); if (F.R && !G.foe.mad) s.append(el("p", "tx dim", "命が半分を切ったら本気。攻めが激しくなる"));
   const b = el("button", "btn", "とじる"); tap(b, () => { sfx("tick"); V.shut(e); }); p.append(s, b); e.append(p); sfx("pick");
 }
-tap(q(".um"), ultBox); tap(q(".act"), () => S.G && foeSheet(S.G)); tap(q(".cr"), () => S.G && V.kit(S.G)); tap(q(".vo"), callBox); tap(q(".tm"), () => S.G && V.kit(S.G)); tap(q(".tp"), () => S.G && (give() || V.kit(S.G, 2))); tap(q(".lab"), () => S.G && V.list(S.G));
+press(q(".um"), ready, fireUlt, ultBox); tap(q(".act"), () => S.G && foeSheet(S.G)); tap(q(".cr"), () => S.G && V.kit(S.G)); tap(q(".vo"), callBox); tap(q(".tm"), () => S.G && V.kit(S.G)); tap(q(".tp"), () => S.G && (give() || V.kit(S.G, 2))); tap(q(".lab"), () => S.G && V.list(S.G));
 export const mateBox = q(".tp"), infoBox = q(".mi.pal");
 
 /* ---- 放つか、こいこいか ---- */
@@ -149,7 +158,7 @@ export function decide(G, o) {
   const rowsA = [num(f.life, left, "g"), num(G.life, G.life), P.kill ? "—" : "配り直し", P.kill ? "—" : `×${base}`], rowsB = [num(f.life, f.life), num(G.life, Math.max(0, G.life - d), "r"), "そのまま", `<s>×${G.mult}</s><b class="g">×${G.mult + 1 + xs}</b>`];
   A.innerHTML = `<h4>${P.kill ? "とどめ" : "放つ"}</h4><p>${P.kill ? "これで勝ち" : "敵は攻撃できない"}</p>` + rowsA.map((r) => `<div>${r}</div>`).join(""); B.innerHTML = `<h4>こいこい</h4><p>${o.must ? "手札が尽きた" : a.n ? `先に敵の攻撃を受ける` : "攻撃は防いである"}</p>` + rowsB.map((r) => `<div>${r}</div>`).join(""); B.disabled = !!o.must; T.append(A, el("div", "cl2", `<h4 class="ru">${!two ? "" : o.must ? "1人が押せば決まり" : "同じ方を選んだら決まり"}</h4><p></p>${["敵の命", two ? "2人の命" : "命", "取った札", "倍率"].map((s) => `<div>${s}</div>`).join("")}`), B); p.append(T);
   if (a.n && a.x && !o.must) { const D = M.DO[a.x]; $("p", B).innerHTML = `攻撃と<i style="background:${D.c}">${D.m}</i>${D.n}を受ける`; }
-  const low = el("div", "lo"); if (two) { const h = el("div", "ph", "<small>相棒の手札</small>"); for (const c of G.p[2].hand) h.append(mini(c)); low.append(h); } if (M.canUlt(G, 0)) { const b = el("button", "btn g ulb", "奥義 " + M.ULT[short(G.p[0].id)].n); tap(b, () => { const U = M.ULT[short(G.p[0].id)]; if (b.sure) return send({ t: "ult" }); b.sure = 1; b.innerHTML = `打つ<small>${U.t}</small>`; b.classList.add("wide"); }); low.append(b); } if (low.children.length) p.append(low);
+  const low = el("div", "lo"); if (two) { const h = el("div", "ph", "<small>相棒の手札</small>"); for (const c of G.p[2].hand) h.append(mini(c)); low.append(h); } if (M.canUlt(G, 0)) { const U = M.ULT[short(G.p[0].id)], b = el("button", "btn g ulb", `奥義 ${U.n}<small>長押しで打つ</small>`); press(b, ready, fireUlt, () => { sfx("pick"); $("small", b).textContent = U.t; b.classList.add("wide"); }); low.append(b); } if (low.children.length) p.append(low);
   const mark = (say) => { nod = say; for (const [b, v] of [[A, "loose"], [B, "hold"]]) { $(".vs", b)?.remove(); const w = el("div", "vs"); say.forEach((s, i) => s === v && w.append(el("i", i ? "b" : "a", two ? (i ? "相棒" : "自分") : "決定"))); if (w.children.length) b.append(w); b.classList.toggle("on", say[0] === v); } };
   tap(A, () => { sfx("lift"); send({ t: "say", v: "loose" }); }); tap(B, () => { sfx("lift"); send({ t: "say", v: "hold" }); }); mark(nod); e.append(p); p.animate([{ transform: "translateY(16%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 150, easing: "ease-out" }); return { nod: mark, el: e, deci: 1 };
 }
@@ -171,5 +180,5 @@ export const hooks = (o) => {
 };
 export function dress(on) { $("#game").classList.toggle("co", on); box.hidden = !on; shutBox(); if (!on) { easels(null); for (const c of C) c.width = 0; for (const k of ["#feed", "#near", "#tip", "#bCharm", "#bList", "#bLog", ".calls.foe", ".calls.me", ".bits.foe", ".bits.me"]) $(k).style.cssText = ""; } }
 export const refresh = (G) => { relics(G); chips(G); marks(G); };
-export const HOWTO = [["目的", "地図を下から登る。いちばん上の「道の主」をたおせば勝ち。命は2人で1つ"], ["1つの番", "2人が手札を1枚ずつ出す。順番は自由。1人の時は2枚出す"], ["役と放つ力", "取った札は2人の分。役ができたら2人とも放てる。力は「文×倍率」。2人の分を足した数だけ敵の命が減る"], ["敵の攻撃", "2人が出し終えて役がなければ来る。「盾」の印の札を取るたび弱まる。0まで減らせば技も来ない"], ["放つ", "敵の命を減らす。その番の攻撃は来ない。取った札は流れて配り直し。倍率は元に戻る"], ["こいこい", "取った札を残して続ける。倍率+1。その代わり敵の攻撃を受ける。次からの攻撃も強くなる"], ["敵の技", "攻撃といっしょに来る。狙われた札には印が付く。敵を押せば技の説明"], ["頼みごと", "相棒の札を押せば「出して」「ちょうだい」。場の札を長押しで「取って」"], ["渡す", "手札を選んで相棒の絵を押す。1局に1回"], ["奥義", "リーダーごとに1つ。札を取るたびたまる。いっぱいになったら好きな時に打てる"], ["秘宝", "強敵と宝箱の宝。2人で1つ。旅の終わりまで効く"], ["焚き火", "命を戻すか、お守りを鍛えるか。道の主の手前には必ずある"], ["流れ", "役なしで手札が尽きたら配り直し。次の局は倍率+1から"], ["続き", "地図に戻るたび記録。やめてもロビーの「続きから」で再開"]];
+export const HOWTO = [["目的", "地図を下から登る。いちばん上の「道の主」をたおせば勝ち。命は2人で1つ"], ["1つの番", "2人が手札を1枚ずつ出す。順番は自由。1人の時は2枚出す"], ["役と放つ力", "取った札は2人の分。役ができたら2人とも放てる。力は「文×倍率」。2人の分を足した数だけ敵の命が減る"], ["敵の攻撃", "2人が出し終えて役がなければ来る。「盾」の印の札を取るたび弱まる。0まで減らせば技も来ない"], ["放つ", "敵の命を減らす。その番の攻撃は来ない。取った札は流れて配り直し。倍率は元に戻る"], ["こいこい", "取った札を残して続ける。倍率+1。その代わり敵の攻撃を受ける。次からの攻撃も強くなる"], ["敵の技", "攻撃といっしょに来る。狙われた札には印が付く。敵を押せば技の説明"], ["頼みごと", "相棒の札を押せば「出して」「ちょうだい」。場の札を長押しで「取って」"], ["渡す", "手札を選んで相棒の絵を押す。1局に1回"], ["奥義", "リーダーごとに1つ。札を取るたびたまる。いっぱいになったら好きな時に長押しで打てる"], ["秘宝", "強敵と宝箱の宝。2人で1つ。旅の終わりまで効く"], ["焚き火", "命を戻すか、お守りを鍛えるか。道の主の手前には必ずある"], ["流れ", "役なしで手札が尽きたら配り直し。次の局は倍率+1から"], ["続き", "地図に戻るたび記録。やめてもロビーの「続きから」で再開"]];
 export { HOME, fee, rank, facing, clan };

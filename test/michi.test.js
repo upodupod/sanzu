@@ -16,6 +16,7 @@ function trip(n, seed, { easy, part = -1, load = -1 } = {}) {
       if (g.T.p[i].out) continue; if (k % 37 === 5) st[i] = g.intro(i).now || st[i]; // ときどきつなぎ直す
       for (const q of g.frame(i)?.q || []) {
         const t = JSON.stringify(q); assert.ok(!t.includes("undefined") && !t.includes("NaN"), q.t); assert.ok(t.length < 3600, `${q.t} ${t.length}`); if (q.v?.p && g.on.length > 1) assert.ok(Array.isArray(q.v.p[1].h)); // 相棒の手札はいつも届く
+        if (q.t === "deed") assert.ok(Number.isInteger(q.n), q.x);
         if (["go", "wait", "decide", "gift", "trove", "road", "stop"].includes(q.t)) st[i] = q; if (q.t === "picked") st[i] = { ...st[i], pick: q.pick }; if (q.save) saved = q.save;
       }
       const q = st[i]; if (g.ph === "lead") { g.input(i, { t: "lead", id: R.LEADERS[Math.floor(r() * R.LEADERS.length)] }); continue; } if (!q?.t || r() < 0.2 || (q.pick?.[0] >= 0 && r() < 0.8)) continue;

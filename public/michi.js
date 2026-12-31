@@ -41,7 +41,7 @@ let state = ""; // 相棒がいま何をしているか
 const passing = () => ctl.mode === "play" && ctl.sel !== null && M.canPass(G, 0);
 const mine = () => (ctl.mode === "pick" ? "どれを取る?" : ctl.mode === "play" ? (G.p[2] ? "あなたの番" : `あなたの番 あと${G.p[0].left}枚`) : view === "decide" ? "相談中" : G.p[0].held && G.p[2] ? "動けない" : "あなた");
 function hud(off) {
-  labels(); burn(G.koi > 0); heat(G.koi ? 1 : G.life <= G.max * 0.3 || G.foe.mad ? 0.6 : 0); bar(M.seen(G, 0)); T.forecast(off === "none" ? { ...G, act: null } : G, off === "none" ? "" : off); T.refresh(off === "none" ? { ...G, act: null } : G); T.seats(off === "none" ? { ...G, act: null } : G, state, passing(), mine(), !!ctl.mode);
+  labels(); burn(G.koi > 0); heat(G.koi ? 1 : G.life <= G.max * 0.3 || G.foe.mad ? 0.6 : 0); bar(M.seen(G, 0)); T.forecast(off === "none" ? { ...G, act: null } : G, off === "none" ? "" : off); T.refresh(off === "none" ? { ...G, act: null } : G); T.seats(off === "none" ? { ...G, act: null } : G, state, passing(), mine(), !!ctl.mode); eyes();
 }
 const lives = () => { life(0, G.life, G.max); life(1, G.foe.life, G.foe.max); };
 function jot(q) { // 戦闘ログ
@@ -83,8 +83,8 @@ async function show(q) {
 // 敵の技。名前と、実際に起きたことの数字を出す
 const DONE = { moeru: (v) => (v ? `場の札${v}枚が燃えた` : "燃やす札がなかった"), nuu: (v) => (v ? `場の札${v}枚を縫いとめた` : "縫う札がなかった"), yoroi: (v) => `次に放つ力-${v}`, kuu: (v) => (v ? `敵の命+${v}` : "敵の命は満タン"), yure: (v) => (v ? `取った札${v}枚が場へ落ちた` : "落とす札がなかった"), doku: (v) => `敵の番のたび命-2 あと${v}番`, tameru: () => "次の攻撃が2倍", ubau: (v) => (v ? "取った札を1枚奪った" : "奪う札がなかった"), shibari: (v, i) => (!G.p[2] ? "次の番 出せるのは1枚" : i ? "次の番 相棒が札を出せない" : "次の番 あなたが札を出せない") };
 async function deed(q) {
-  const D = M.DO[q.x], [x, y] = heart(1), u = L.u; pop(innerWidth / 2, L.foe.h - 34 * u, `${D.n}<small>${DONE[q.x](q.v, q.i)}</small>`, { size: 34, ms: 1700, up: 6, col: D.c }); act(1, "cast"); const each = async (f, ms) => { for (const c of q.L || []) f(c); if (q.L?.length) await nap(ms); };
-  if (q.x === "yoroi") { ring(x, y, D.c, 90, 14); burst(x, y, ["#fff", D.c], 16, 240, "shard"); sfx("block"); } else if (q.x === "tameru") { rays(x, y, RED, 200, 0.6); sfx("rage", { vol: 0.8 }); } else if (q.x === "kuu") { sfx("heal"); ring(x, y, "#5fe08a", 80, 9); if (q.v) pop(x, y - 34 * u, "+" + q.v, { col: "#7dff9e", size: 34 }); lives(); }
+  const D = M.DO[q.x], [x, y] = heart(1), u = L.u; pop(innerWidth / 2, L.foe.h - 34 * u, `${D.n}<small>${DONE[q.x](q.n, q.i)}</small>`, { size: 34, ms: 1700, up: 6, col: D.c }); act(1, "cast"); const each = async (f, ms) => { for (const c of q.L || []) f(c); if (q.L?.length) await nap(ms); };
+  if (q.x === "yoroi") { ring(x, y, D.c, 90, 14); burst(x, y, ["#fff", D.c], 16, 240, "shard"); sfx("block"); } else if (q.x === "tameru") { rays(x, y, RED, 200, 0.6); sfx("rage", { vol: 0.8 }); } else if (q.x === "kuu") { sfx("heal"); ring(x, y, "#5fe08a", 80, 9); if (q.n) pop(x, y - 34 * u, "+" + q.n, { col: "#7dff9e", size: 34 }); lives(); }
   else if (q.x === "nuu") { sfx("splash"); await each((c) => bolt(x, y, ...spot(c), D.c, 0.2), 200); } else if (q.x === "moeru") { sfx("shot"); await each((c) => bolt(x, y, ...spot(c), D.c, 0.2), 200); await each((c) => burst(...spot(c), [D.c, GOLD, RED], 20, 260, "ember"), 180); place(G); }
   else if (q.x === "yure") { sfx("thud"); shake(1.1); for (const c of q.L || []) seat(c); place(G); } else if (q.x === "ubau") { sfx("swing"); await each((c) => put(c, x - L.ox, y, 0.8, -8, 50, true, 260), 300); place(G); } else if (q.x === "doku") { sfx("nagare", { vol: 0.7 }); for (const k of [0, 2]) if (men[k]) { const [a, b] = from(k); bolt(x, y, a, b, D.c, 0.24); setTimeout(() => S.G && burst(a, b, [D.c, "#7a2fb0"], 16, 200, "wisp"), 240); } } else if (q.x === "shibari") { sfx("splash"); const [a, b] = from(q.i); await bolt(x, y, a, b, D.c, 0.22); ring(a, b, D.c, 80, 10); act(q.i, "hurt"); }
   hud("none"); await nap(560);
@@ -115,7 +115,13 @@ const ctl = {
   fin(c, f) { this.off(true); flying = c; sent++; G.p[0].hand = G.p[0].hand.filter((q) => q !== c); hand0(); const t = f != null ? spot(f) : null; put(c, t ? t[0] - L.ox + 5 * L.u : L.W * 0.5, t ? t[1] + 7 * L.u : L.fy1, L.fs * 1.12, 6, 45, true, 150); sfx("card", { vol: 0.6 }); send({ t: "play", c, f: f ?? null, k: sent }); if (tut) guide(""); status(); },
   give(c = this.sel) { if (!G || !M.canPass(G, 0) || this.mode !== "play" || c === null) return false; this.pick(null); this.off(); sfx("card"); send({ t: "pass", c }); return true; },
 };
-const hand0 = () => G && place(G);
+const hand0 = () => { if (G) place(G); };
+// 相棒が見ている札。選んでいる札、取れる手札、取れる場の札を相棒の色で光らせる。自分の光り方と同じ
+function eyes() {
+  if (!G) return; const p = G.p[2], go = !!p && state === "think", X = go && M.seen(G, 2), up = go && p.hand.includes(G.up) ? G.up : null, O = go ? new Map(p.hand.map((c) => [c, options(X, c)])) : null, mine = up !== null ? O.get(up) : [], aim = new Set(p && view === "other" && G.eye ? G.eye : mine.flatMap((o) => o.L.slice(1)));
+  for (let c = 0; c < 48; c++) { const n = node(c); if (!n) continue; const at = p?.hand.includes(c); n.classList.toggle("ca2", !!(at && O?.get(c)?.length)); n.classList.toggle("se2", up === c); n.classList.toggle("di2", !!at && up !== null && up !== c); const t = aim.has(c); n.classList.toggle("ai2", t); const e = $(".pe", n); if (t && !e) n.append(el("div", "pe", "相棒")); else if (!t) e?.remove(); }
+  if (ctl.mode || !p) return; if (up === null) return void tip(view === "other" && G.eye ? '<span class="s">相棒</span><span>どれを取るか選んでいる</span>' : ""); const L = mine.length === 1 ? mine[0].L : null, q = L ? closer(X, 0, L) : []; tip(`<span class="s">相棒</span><span>${!mine.length ? nameOf(up) + "を場へ" : !L ? nameOf(up) + "で取る" : L.length > 2 ? "ぜんぶ取れる" : nameOf(mine[0].f) + "を取る"}</span>` + (P.help ? q.slice(0, 1).map((x) => `<span class="${x.done ? "d" : "w"}">${x.n} ${x.done ? (x.more ? `+${x.more}文` : "完成") : "あと" + x.left}</span>`).join("") : ""));
+}
 // 頼みごと。相棒の手札は「出して」「ちょうだい」、場の札は「取って」
 function wish(c) { if (!G.p[2]) return look(c); if (G.p[2].hand.includes(c)) return T.wishBox(G, c, [["out", "出して"], ...(M.canPass(G, 2) ? [["give", "ちょうだい"]] : [])]); if (G.field.includes(c)) return T.wishBox(G, c, [["take", "取って"]]); look(c); }
 const inside = (e) => S.co && G && S.G === G && !$("#game").hidden && !near0(e).closest?.("button,.wish,.guide,.dp") && !near0(e).closest?.(".ov"), at = (e) => { const n = near0(e).closest?.(".k"); return n ? +n.dataset.c : under(e.clientX, e.clientY); };
@@ -135,11 +141,11 @@ addEventListener("pointerup", (e) => {
 
 /* ---- 進行 ---- */
 // 初めての1戦だけの案内
-const STEP = [() => (two() ? "<b>2人が手札を1枚ずつ出す</b><br>「盾」の印の札を取れば敵の攻撃が弱まる" : "<b>手札を2枚出す</b><br>「盾」の印の札を取れば敵の攻撃が弱まる"), () => (two() ? "<b>相棒の手札は下にいつも見える</b><br>押せば「出して」「ちょうだい」と頼める" : "<b>札を取るたび奥義がたまる</b><br>いっぱいになったら左下のボタンで打つ")], KOI = "<b>2つを見くらべて選ぶ</b><br>「放つ」敵の命を削る。敵は攻撃できない<br>「こいこい」倍率+1。先に敵の攻撃を受ける";
+const STEP = [() => (two() ? "<b>2人が手札を1枚ずつ出す</b><br>「盾」の印の札を取れば敵の攻撃が弱まる" : "<b>手札を2枚出す</b><br>「盾」の印の札を取れば敵の攻撃が弱まる"), () => (two() ? "<b>相棒の手札は下にいつも見える</b><br>押せば「出して」「ちょうだい」と頼める" : "<b>札を取るたび奥義がたまる</b><br>いっぱいになったら左下を長押しで打つ")], KOI = "<b>2つを見くらべて選ぶ</b><br>「放つ」敵の命を削る。敵は攻撃できない<br>「こいこい」倍率+1。先に敵の攻撃を受ける";
 const hint = (s, top) => { guide(s); const g = $(".guide", $("#app")); if (g) g.style.top = top + "px"; };
 function coach() { if (tut && tut < 3) hint(STEP[tut - 1](), L.ny + 2 * L.u); else guide(""); if (tut && tut < 3) tut++; else if (tut === 3) tut = 4; }
 // 自分が動けるか、相棒を待つか
-function status() { const p = G.p[2], on = ctl.mode; state = !p ? "" : view === "decide" ? "talk" : view === "other" ? "pick" : p.held ? "held" : p.left > 0 && p.hand.length ? "think" : "done"; whose(on ? 0 : 1); T.seats(G, state, passing(), mine(), !!on); }
+function status() { const p = G.p[2], on = ctl.mode; state = !p ? "" : view === "decide" ? "talk" : view === "other" ? "pick" : p.held ? "held" : p.left > 0 && p.hand.length ? "think" : "done"; whose(on ? 0 : 1); T.seats(G, state, passing(), mine(), !!on); eyes(); }
 const bow = (o) => { scr = o; }; // いま重ねて出している画面
 function table(foe) { foeNow = foe; G = board(foe); flying = fly = null; prev = new Map(); G.hp = [G.life, G.foe.life]; S.G = G; $("#game").hidden = false; V.over.textContent = ""; bare(); T.dress(true); size(); seatMen(G.p[0].id, G.p[1].id, G.p[2]?.id); life(0, G.life, G.max, true); life(1, G.foe.life, G.foe.max, true); T.refresh(G); feed(G); whose(1); }
 const desk = () => { S.G = G = null; ctl.mode = ""; T.shutBox(); $("#game").hidden = true; calmly(); };
@@ -166,7 +172,7 @@ async function trip(m) {
     }
     if (q.t === "nod") { scr?.nod?.(q.say); if (q.say[1]) sfx("ding", { vol: 0.5 }); continue; }
     if (q.t === "wish") { if (!G) continue; G.wish = q.w; T.marks(G); const w = q.w[1]; if (q.i === 2 && w) { T.bubble(`${nameOf(w.c)}を${{ out: "出して", give: "ちょうだい", take: "取って" }[w.k]}`); sfx("call", { vol: 0.5 }); buzz(12); } continue; }
-    if (q.t === "lift") { if (G?.p[2]) { G.up = q.c; if (!ctl.drag?.on) place(G); } continue; }
+    if (q.t === "lift") { if (G?.p[2]) { G.up = q.c; if (!ctl.drag?.on) place(G); eyes(); } continue; }
     if (q.t === "who") { if (q.set[seatNo] && two() && !q.set[1 - seatNo]) { V.over.textContent = ""; bow(U.idle("相棒が選んでいる")); } else if (two() && !q.set[seatNo]) pop(innerWidth / 2, 70, `相棒 ${T.nmOf(K.p[1].id)}`, { size: 24, ms: 1800, up: 8 }); continue; }
     if (q.t === "gift") { gift(q); continue; } if (["road", "stop", "trove"].includes(q.t)) { face(q); continue; } if (q.t === "picked") { scr?.mark?.(q.pick); if (q.pick[1] >= 0) sfx("tick"); continue; }
     if (q.t === "lot") { await scr?.lot?.(q.v, q.pick, wait); stop(); continue; } if (q.t === "look") { scr?.look?.(q.s, q.v); continue; } if (q.t === "prize") { turn++; await U.prize(q.k); stop(); continue; }
@@ -180,7 +186,7 @@ async function trip(m) {
 }
 // 自分の出番、相棒の札選び待ち、放つかこいこいか
 function arm(q) {
-  fly = q.t === "wait" && q.c >= 0 ? q.c : null; sync(q.v); view = q.t === "decide" ? "decide" : q.t === "wait" && q.i ? "other" : ""; if (q.t !== "decide" && scr?.deci) { V.over.textContent = ""; guide(""); bow(null); } place(G); stain(G);
+  fly = q.t === "wait" && q.c >= 0 ? q.c : null; sync(q.v); view = q.t === "decide" ? "decide" : q.t === "wait" && q.i ? "other" : ""; if (q.t !== "decide" && scr?.deci) { V.over.textContent = ""; guide(""); bow(null); } G.eye = q.t === "wait" && q.i ? q.h : null; place(G); stain(G);
   if (q.t === "wait" && !q.i) ctl.on("pick", q); else if (q.t !== "decide" && G.p[0].left > 0 && G.p[0].hand.length && flying === null) { ctl.on("play"); if (q.late) pop(innerWidth / 2, L.me.y, "場が変わった もう一度", { size: 24, ms: 1500, up: 6 }); } else ctl.off(); hud();
   if (q.t === "decide") { if (scr?.deci) V.over.textContent = ""; T.shutBox(); const D = T.decide(G, { ...q, say: q.say }); bow(D); if (tut) { tut = 0; P.co = 1; keep(); hint(KOI, L.fy0 + 46 * L.u); pin(); } else guide(""); } if (ctl.mode || view === "decide") { if (!queued()) { sfx("ding", { vol: 0.35 }); buzz(12); } } status();
 }
