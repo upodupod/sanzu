@@ -6,8 +6,8 @@ registerHooks({ resolve: (s, c, next) => (s === "cloudflare:workers" ? { url: "d
 const { Room } = await import("../src/index.js"), { Michi } = await import("../src/michi.js"), M = await import("../public/michi-core.js"), R = await import("../public/michi-road.js"), E = await import("../public/michi-event.js"), { CHARM, TRAIT, MARK } = await import("../public/oni-core.js"), { rng } = await import("../src/rng.js");
 
 // 届いた画面だけを見て1手ずつ動く。easy: 命を足して最後の主まで行かせる
-function trip(n, seed, { easy, part = -1, load = -1, deep = 0 } = {}) {
-  const r = rng(seed * 7 + n), st = [{}, {}]; let g = new Michi({ seats: Array(n).fill({}), seed, deep }), saved = null, k = 0;
+function trip(n, seed, { easy, part = -1, load = -1, deep = 0, day = 0 } = {}) {
+  const r = rng(seed * 7 + n), st = [{}, {}]; let g = new Michi({ seats: Array(n).fill({}), seed, deep, day }), saved = null, k = 0;
   for (; k < 9000 && !g.over; k++) {
     if (k === part) g.leave(1);
     if (saved && load > 0 && k >= load) { load = -1; const L = saved; g = new Michi({ seats: Array(L.p.length).fill({}), seed: seed + 1, load: JSON.parse(JSON.stringify(L)) }); assert.equal(g.ph, "road"); const keep = ({ l, x, ...o }) => o; assert.deepEqual(keep(R.pack(g.T)), keep(L)); for (let i = 0; i < 2; i++) st[i] = g.T.p[i] ? g.intro(i).now : {}; }
@@ -151,4 +151,36 @@ test("道連れ: 長い戦いは敵が焦れて、攻撃が番ごとに増える
 });
 test("道連れ: 奥義に要る札はリーダーごと。1人の旅は多め", () => {
   for (const id of R.LEADERS) for (const n of [1, 2]) { const T = R.start(n); T.p.forEach((p) => (p.id = id)); const G = M.battle(T, R.beast(T, 0, { id: "susu", k: "foe" }), rng(3)), U = M.ULT[id]; assert.equal(M.need(G, 0), n < 2 ? U.s : U.c); assert.ok(U.s > U.c && U.c > 8, id); }
+});
+/* ---- 今日の道連れ ---- */
+const Y = await import("../public/michi-day.js"), { KIND } = await import("../public/oni-core.js"), { DAY } = await import("../public/michi-gear.js"), dayOf = (k) => { for (let d = 1; d < 32; d++) if (Y.law(20270100 + d) === DAY[k]) return 20270100 + d; };
+test("今日の道連れ: 同じ日付なら地図も敵もごほうびも配り札も同じ。部屋の乱数に左右されない", () => {
+  const walk = (seed, n) => { const g = new Michi({ seats: Array(n).fill({}), seed, day: 20270102 }), out = [JSON.stringify(g.T.map)]; for (let i = 0; i < n; i++) g.input(i, { t: "lead", id: ["tanu", "nue"][i] }); out.push(JSON.stringify(g.gift.map((q) => q?.ch))); for (let i = 0; i < n; i++) g.input(i, { t: "got", c: g.gift[i].ch[0].slice(0, g.gift[i].n), m: 0 }); out.push(JSON.stringify(g.stop)); for (let i = 0; i < n; i++) g.input(i, { t: "trove", v: 0 }); assert.equal(g.ph, "road"); const w = R.ways(g.T)[0]; for (let i = 0; i < n; i++) g.input(i, { t: "vote", v: w }); if (g.G) out.push(JSON.stringify([g.T.foe, g.G.field, g.G.deck, g.G.p.map((p) => p.hand)])); return out; };
+  for (const n of [1, 2]) { const a = walk(1, n), b = walk(99, n); assert.equal(a.length, 4); assert.deepEqual(a, b); }
+  assert.notDeepEqual(new Michi({ seats: [{}], seed: 1, day: 20270103 }).T.map, new Michi({ seats: [{}], seed: 1, day: 20270113 }).T.map);
+});
+test("今日の道連れ: 決まりは10日でひと回り。どの決まりでも1人でも2人でも終わる。続きからでも同じ旅", () => {
+  assert.equal(new Set([...Array(10)].map((_, k) => Y.law(20270101 + k).n)).size, 10); assert.deepEqual(Y.law(0), {}); for (const D of Object.values(DAY)) { assert.ok(D.n && D.m.length === 1 && D.t.length <= 20, D.n); assert.ok(!/すると|なら、|ことで|は、/.test(D.t), D.t); }
+  for (const k in DAY) for (const n of [1, 2]) { const { g, saved } = trip(n, 3, { day: dayOf(k), easy: 1, load: n > 1 ? 120 : -1 }); assert.ok(g.over, k); assert.equal(g.over.day, dayOf(k)); assert.equal(g.over.deep, 0); if (saved) assert.equal(R.revive(saved, n).day, dayOf(k)); }
+});
+test("今日の道連れ: 10の決まりが書いてある通りに効く", () => {
+  const T = (k, n = 1) => { const g = new Michi({ seats: Array(n).fill({}), seed: 5, day: dayOf(k) }); for (let i = 0; i < n; i++) g.input(i, { t: "lead", id: "oni" }); return g; }, count = (g, k) => g.T.map.flat().filter((q) => q.k === k).length;
+  for (let s = 0; s < 6; s++) { const g = T("hi"), G = M.battle(g.T, R.beast(g.T, 0, { k: "foe", id: "nama" }), rng(s)); [...M.open(G)]; assert.ok(G.field.filter((c) => KIND[c] === 8).length >= 2); }
+  assert.equal(count(T("ta"), "shop"), 0); assert.ok(count(T("ta"), "chest") > 4); assert.equal(count(T("kyo"), "foe"), 0); assert.ok(count(T("kyo"), "hard") > 8);
+  assert.equal(T("ten").T.mix.length, 4); assert.equal(T("ka").T.mix.length, 11); assert.equal(T("ina").T.life, 30); assert.equal(R.rest(T("ina").T), R.rest(R.start(1)) + DAY.ina.heal); assert.equal(R.rest(T("ina").T), 15); assert.equal(T("hou").T.rel.length, 2);
+  for (const p of T("kiwa", 2).T.p) assert.equal(p.ch.length, 1); assert.equal(M.fury({ law: DAY.ko, deep: 0 }), 0); assert.ok(M.fury({ law: {}, deep: 0 }) > 0);
+  const up = (k) => { const g = T(k), G = M.battle(g.T, R.beast(g.T, 0, { k: "foe", id: "nama" }), rng(4)); [...M.open(G)]; const c = G.p[0].hand.find((c) => c < 48 && M.catches(G, c, 0).length) ?? G.p[0].hand[0]; for (const x of M.play(G, 0, c, M.catches(G, c, 0)[0]?.f ?? null)) if (x.ask) break; return G.p[0].u; }; assert.equal(up("ou"), 2 * up("ina"));
+});
+test("今日の道連れ: 選べるのは部屋を作った人。日付は今日の前後だけ。段は効かない", async () => {
+  assert.ok(Y.valid(20280229)); for (const d of [0, 20270229, 20271301, 20270100, "20270101", 1.5, NaN]) assert.ok(!Y.valid(d), String(d)); const now = Date.UTC(2027, 0, 5, 12); assert.ok(Y.near(20270105, now) && Y.near(20270104, now) && Y.near(20270106, now)); assert.ok(!Y.near(20270103, now) && !Y.near(20270108, now));
+  const g = new Michi({ seats: [{}], seed: 2, day: 20270105 }), o = R.pack(g.T); g.T.p[0].id = o.p[0].id = "oni"; assert.equal(R.revive(R.pack(g.T), 1).day, 20270105); assert.equal(R.revive({ ...R.pack(g.T), y: 20270230 }, 1)?.day ?? 0, 0);
+  const d = Y.today(), q = sit(["あき", "はる"]); q.r.on(q.W[1], { t: "set", day: d }); assert.equal(q.last(0, "room").day, 0); q.r.on(q.W[0], { t: "set", day: 20200101 }); assert.equal(q.last(0, "room").day, 0); q.r.on(q.W[0], { t: "set", deep: 4 }); q.r.on(q.W[0], { t: "set", day: d }); for (const i of [0, 1]) assert.equal(q.last(i, "room").day, d); begin(q); assert.equal(q.r.game.T.day, d); assert.equal(q.r.game.T.deep, 0); assert.equal(q.r.game.kit(1).day, d); q.r.stop();
+});
+test("今日の道連れ: その日の最高記録と送る言葉", () => {
+  const was = globalThis.localStorage, m = new Map(); globalThis.localStorage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) };
+  try {
+    const q = (o) => ({ day: 20270103, who: ["oni"], won: false, step: 4, rounds: 20, ...o }); assert.ok(Y.note(q())); assert.ok(!Y.note(q({ step: 3 }))); assert.ok(Y.note(q({ step: 7 }))); assert.ok(Y.note(q({ won: true, step: 10, rounds: 50 }))); assert.ok(!Y.note(q({ step: 10 }))); assert.ok(Y.note(q({ won: true, step: 10, rounds: 41 }))); assert.ok(Y.note(q({ who: ["oni", "nue"], step: 2 })));
+    const r = Y.record(20270103); assert.deepEqual([r.solo.rounds, r.duo.step, r.all], [41, 2, 1]); assert.equal(Y.record(20270104).solo, undefined); assert.equal(Y.record(20270104).all, 1); assert.ok(Y.note(q({ day: 20270104, step: 1 }))); assert.ok(!Y.note(q({ won: true, step: 10 }))); assert.equal(Y.record(20270104).solo.step, 1); m.set("sanzu-michi-day", "{こわれた"); assert.equal(Y.record(20270103).all, 0);
+    const s = Y.brag(q(), R.LAST, "https://example.com"); assert.match(s, /^道連れ 今日の旅 1\/3\n/); assert.ok(s.includes("●●●●○○○○○○○ 1人 5段目まで")); assert.ok(Y.brag(q({ won: true, who: [1, 2] }), R.LAST, "u").includes("●●●●●●●●●●● 2人 踏破 20番"));
+  } finally { globalThis.localStorage = was; }
 });
