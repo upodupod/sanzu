@@ -1,8 +1,9 @@
 // 鬼札の見せ場。役がそろった、こいこい、上がり、とどめ。どれも1秒より短く、次の操作を待たせない
-import { $, L, S, bolt, burst, calm, el, flash, glance, heart, heroOf, line, place, put, rays, ring, shake, sideOf, spot, wait } from "./oni-table.js";
+import { $, L, S, bolt, burst, calm, drawn, el, flash, glance, heart, heroOf, line, place, put, rays, ring, shake, sideOf, spot, wait } from "./oni-table.js";
 import { CHARM, month } from "./oni-core.js";
 import { INK, RED, GOLD, blot, brush } from "./punk.js";
 import { sfx } from "./sound.js";
+import { strike } from "./strike.js";
 
 const pops = $("#pops"); // i: 0 自分、1 相手(敵)、2 相棒
 // 月の花の色。取った札の花びらが散る
@@ -38,6 +39,8 @@ export async function volley(i, ids, big) {
   const [x, y] = heart(1 - i), n = ids.length, fly = 190; if (!n) return bolt(...heart(i), x, y, i ? RED : GOLD, 0.3); if (big) band("ult", i, "<i></i>", 4, 620);
   ids.forEach((c, k) => setTimeout(() => { if (!S.G) return; put(c, x - L.ox, y, L.fs * 0.62, 200 + k * 50, 48 + k, true, fly); setTimeout(() => { if (!S.G) return; put(c, x - L.ox, y, 0.02, 0, 1, true, 0); burst(x, y, [i ? RED : GOLD, "#fff"], 6, 300, "spark"); sfx("play", { rate: 0.9 + k * 0.07, vol: 0.7, gap: 1 }); }, fly / S.fast); }, (k * 45) / S.fast)); await wait(fly + (n - 1) * 45 + 10);
 }
+// リーダーごとの一撃。形が見えてから数字が出る。at: 重ねる所、col: 敵の爪の色
+export function land(id, x, y, n, col) { return S.G ? wait(strike(drawn, id.split(":")[0], x, y, n, L.u, col)) : wait(0); }
 // 当たった瞬間。大きいほど光の筋と傷が増える
 export function impact(x, y, n) { if (n >= 8) burst(x, y, ["#fff", GOLD], Math.min(26, n), 480, "spark"); if (n >= 12) { slash2(x, y, n); rays(x, y, "#fff", 120 + n * 2, 0.5); } if (n >= 25) { line(x, y, -0.5, "#fff"); rays(x, y, RED, 260, 0.7); } }
 const slash2 = (x, y, n) => { line(x, y, 0.7, GOLD, 70 + n * 3); line(x, y, -0.6, "#fff", 90 + n * 3); };
