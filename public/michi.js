@@ -20,6 +20,7 @@ import { burn, crush, koiban, land, volley, yakuban } from "./oni-fx.js";
 import { heat, music, ready, sfx } from "./sound.js";
 import * as C3 from "./cut.js";
 import { hit } from "./feat.js";
+import { round3 } from "./day3.js";
 
 // 続きの記録。day があれば今日の道連れの分。ふつうの旅とは別に残る
 const box = (v, day) => { const at = day ? "sanzu-michi-today" : "sanzu-michi"; try { if (v === undefined) return JSON.parse(localStorage.getItem(at)); v ? localStorage.setItem(at, JSON.stringify(v)) : localStorage.removeItem(at); } catch {} return null; };
@@ -210,7 +211,7 @@ async function trip(m) {
     if (q.t === "meet") { turn++; stage = ""; ready(tune(q.foe)); desk(); V.over.textContent = ""; bow(null); foeNow = q.foe; await V.versus(K.p[0].id, q.foe.id, two() ? K.p[1].id : null, ["gate", { rate: M.BOSS.includes(q.foe.id) ? 0.86 : 1 }]); stop(); table(q.foe); if (D.meet(q.foe.id)) { hit(D.cho()); await U.greet(q.foe.id, two()); } music(tune(q.foe)); continue; }
     if (q.t === "won") { if (G) { G.life = K.life; life(0, K.life, K.max); const [x, y] = heart(0); if (q.rest) pop(x + 30 * L.u, y - 30 * L.u, "+" + q.rest, { col: "#7dff9e", size: 34 }); sfx("heal"); await nap(620); } if (tut) { tut = 0; P.co = 1; keep(); } continue; }
     if (q.t === "bye") { pop(innerWidth / 2, innerHeight * 0.4, "ここから1人<small>敵も1人分に軽くなる</small>", { size: 30, ms: 2200, up: 6 }); if (G?.p[2]) { alone(); place(G, true); hud(); } continue; }
-    if (q.t === "over") { desk(); turn++; box(null, q.day); if (q.won) { music("win"); sfx("fanfare"); } else hush(); U.ending(q, K.p[0].id, q.names, send, q.day ? { top: note(q) } : q.won ? D.clear(q.deep, K.p[0].id) : null, seatNo === 0); if (q.won) hit(...D.won(q.deep, q.who.length > 1)); await race(new Promise(() => {})); }
+    if (q.t === "over") { desk(); turn++; box(null, q.day); if (q.won) { music("win"); sfx("fanfare"); } else hush(); U.ending(q, K.p[0].id, q.names, send, q.day ? { top: note(q) } : q.won ? D.clear(q.deep, K.p[0].id) : null, seatNo === 0); if (q.won) hit(...D.won(q.deep, q.who.length > 1), ...(q.day ? round3(q.day) : [])); await race(new Promise(() => {})); }
   }
 }
 // 自分の出番、相棒の札選び待ち、放つかこいこいか

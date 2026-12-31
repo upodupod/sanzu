@@ -30,3 +30,15 @@ test("途中退出: 魂撃ちの2人戦は残った方の勝ち。3人以上はC
   q.r.on(q.W[1], { t: "lobby" }); q.r.on(q.W[1], { t: "exit" }); assert.equal(q.r.phase, "play"); // 待っている人から試合は止められない
   step(g(), 400); assert.ok(g().cls.every(Boolean)); q.r.on(q.W[0], { t: "exit" }); assert.equal(q.r.phase, "lobby"); // 人がいなくなったら終わり
 });
+
+test("今日の魂撃ち: 日付だけで中身が決まり、1人で始まって場所も異変も最後まで変わらない", async () => {
+  const { WIT, GOAL, daily, near, record, note, today } = await import("../public/tama-day.js"), { CLASS, ODD, STAGES } = await import("../public/tama-core.js");
+  const L = Array.from({ length: 13 }, (_, i) => daily(20270101 + i)); assert.equal(new Set(L.map((q) => q.c)).size, 13); for (const q of L) { assert.deepEqual(daily(q.d), q); assert.ok(STAGES[q.stage] && ODD[q.odd] && q.stage !== q.odd); assert.equal(new Set([q.c, ...q.foes]).size, 4); assert.ok(q.foes.every((k) => CLASS[k])); }
+  const q = sit(["あき"]), d = today(); q.r.on(q.W[0], { t: "start", game: "tama", day: d }); q.r.on(q.W[0], { t: "ok" }); assert.equal(q.r.phase, "ready"); clearTimeout(q.r.timer); q.r.phase = "play"; const g = q.r.game, D = daily(d);
+  assert.deepEqual([g.cls, g.ph, g.goal, q.r.cast.length, q.r.cpus.length], [[D.c, ...D.foes], "class", GOAL, 4, 0]); assert.deepEqual(g.seats.map((s) => s.wit), WIT);
+  g.input(0, { t: "cls", c: "gun", k: 0, g: 0 }); assert.equal(g.cls[0], D.c); g.input(0, { t: "cls", c: D.c, go: 1 }); step(g, 10); assert.equal(g.ph, "ready"); const seen = new Set(); for (let n = 0; n < 30 * 900 && !g.over; n++) { step(g, 1); if (g.ph === "fight") seen.add(`${g.stage} ${g.m.odd}`); }
+  assert.deepEqual([...seen], [`${D.stage} ${D.odd}`]); assert.equal(g.over.day, d); assert.ok(g.over.n >= 1); clearInterval(q.r.loop);
+  const two = sit(["あき", "はる"]); two.r.on(two.W[0], { t: "start", game: "tama", day: d }); assert.equal(two.r.phase, "lobby"); assert.equal(near(20200101), false);
+  const box = {}; globalThis.localStorage = { getItem: (k) => box[k] ?? null, setItem: (k, v) => (box[k] = String(v)) };
+  assert.equal(note({ d, won: false, n: 5, sc: 0 }), false); assert.equal(note({ d, won: false, n: 6, sc: 4 }), true); assert.equal(note({ d, won: true, n: 9, sc: 7 }), true); assert.equal(note({ d, won: true, n: 9, sc: 7 }), false); assert.equal(note({ d, won: true, n: 7, sc: 7 }), true); assert.equal(note({ d, won: false, n: 3, sc: 6 }), false); assert.deepEqual(record(d), { d, all: 1, last: d, won: true, n: 7, sc: 7, tries: 6 }); assert.equal(record(d + 1).tries, 0); delete globalThis.localStorage;
+});

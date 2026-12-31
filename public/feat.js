@@ -44,6 +44,8 @@ export const FEAT = {
   o1: { g: "tama", n: "鬼退治", t: "CPU「鬼」に勝つ" },
   o4: { g: "tama", n: "鬼の四段", t: "鬼4に勝つ" },
   o8: { g: "tama", n: "鬼より強い", t: "鬼8に勝つ" },
+  th: { g: "tama", n: "今日の一番", t: "今日の魂撃ちで勝つ" },
+  san: { g: "tama", n: "三途参り", t: "今日の3つを同じ日に全部制す" },
   top: { g: "tama", n: "修羅の顔", t: "リーダー1人を段位「修羅」に", s: (R) => R.x >= 20 },
 };
 export const GAME = { oni: "鬼札", michi: "道連れ", tama: "対戦" }, LAST = 20; // LAST: 札の裏「極」に要る数
