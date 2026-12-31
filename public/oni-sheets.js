@@ -107,7 +107,7 @@ export function charms(G, id = G?.p[0].id) {
 // 実績と、そのごほうびの札の裏
 let tab = "oni";
 export function feats() {
-  const e = open("", true), p = el("div", "pan fe"), s = el("div", "scr"), F = el("div", "fams"), U = el("div", "ura"), tx = el("p", "tx un"), D = F_.got(), all = Object.keys(F_.FEAT), dpr = Math.min(3, devicePixelRatio || 1); p.style.maxHeight = "96%"; s.style.flex = "1";
+  const e = open("", true), p = el("div", "pan feat2"), s = el("div", "scr"), F = el("div", "fams"), U = el("div", "ura"), tx = el("p", "tx un"), D = F_.got(), all = Object.keys(F_.FEAT), dpr = Math.min(3, devicePixelRatio || 1); p.style.maxHeight = "96%"; s.style.flex = "1";
   const ura = (b, w) => { const c = el("canvas"), v = face(-1, Math.round(w * dpr), b); c.width = v.width; c.height = v.height; c.getContext("2d").drawImage(v, 0, 0); return c; };
   const why = (b) => { const k = F_.WHERE[b], q = F_.FEAT[k]; return b === "oni" ? "はじめから使える" : q ? `${F_.GAME[q.g]} ${q.t}` : `実績を${k}個 あと${Math.max(0, k - F_.count())}個`; };
   const say = (b) => (tx.innerHTML = `<b>${BACK[b].n}</b><i>${b === F_.worn() ? "使用中" : F_.has(b) ? "使える" : "もらい方"}</i>${why(b)}`);
