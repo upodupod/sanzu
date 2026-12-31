@@ -17,6 +17,7 @@ import { Grow } from "./tama-grow.js";
 import { Ahead, Smooth } from "./ahead.js";
 import { start, stop } from "./stage.js";
 import * as snd from "./sound.js";
+const TAB = 27; // 左上の「退出」の幅
 const $ = (id) => document.getElementById(id), still = (r) => r?.ph === "pick" || r?.ph === "class" || r?.ph === "side";
 export const ROSTER = Object.entries(CLASS).map(([c, q]) => ({ c, id: LEAD[c], name: q.name, en: LEADER[LEAD[c]].en, col: LEADER[LEAD[c]].col, role: q.role, one: q.text, text: `ボタンで「${q.act}」 ${q.note}\n奥義「${q.ult[0]}」 ${q.ult[1]}`, bars: q.bars.map((n, i) => [["射程", "威力", "動き"][i], n]) }));
 const raw = (c) => ROSTER.find((q) => q.c === c), idOf = (o, i) => look(LEAD[o.cls[i]], o.skin?.[i]), lead = (o, i) => wear(raw(o.cls[i]), idOf(o, i));
@@ -136,7 +137,7 @@ export function tama(io) {
     if (r.ph === "fight") { const F = fogAt(world); if (gem) { const was = gem[0]; gem[0] = Math.max(0, gem[0] - dt); if (was > 0 && !gem[0]) { const [x, y] = r.m.gem; rings.push([x, y, 1.9, 0.35]); fx.burst(x, y, GOLD, 26, 7, 0.14); snd.sfx("ding", { rate: 1.25 }); } } if (gem && !knows("g") && t > GEM - 3 && last?.[me][5]) foot("宝珠を取れ! 奥義が満タンになる", INK, GOLD); else if (t > F && t < F + 2) foot("霧が迫ってくる。真ん中へ!", "#fff", "#7a1a9c"); else if (told > 0 && time - told < 2 && taught < 4 && last?.[me][5]) foot("奥義がたまった! 光るボタンをおせ", INK, GOLD); else if (last && !last[me][5]) r.team && last[me][15] >= 0 ? foot(last[me][15] > 0 ? "生き返る!" : "味方がそばに来たら復活", "#fff", "#12663a") : foot(r.k[me] ? "やられた" : "やられた。次は力を1つ多く取れる", "#fff", RED); else if (t > 0.7 && !knows("m")) foot("画面をなぞって移動。自動で攻撃", INK, GOLD); else if (t > 5 && ch >= 1 && !knows("a")) foot(`「${CLASS[r.cls[me]].act}」のボタン: ${CLASS[r.cls[me]].note}`, INK, GOLD); }
     g.restore();
   }
-  const bar = (g, w, time) => { const l = world ? Math.ceil(fogAt(world) - t) : 0, s = still(r), o = order(), f = r.ph === "fight", L = o.map((i) => ({ name: names[i], id: r.cls[i] && idOf(r, i), col: hue[i], sc: r.sc[i], ou: last?.[i][14] || 0, hp: s || !last ? 1 : last[i][4] / last[i][10], on: s || !last || !!last[i][5], king: i === r.king && !s, me: i === me, re: last?.[i][15] ?? -1 })), T = [r.goal, s ? Math.max(0, Math.ceil(left)) : f ? (l > 0 ? l : "霧") : "撃", s ? left <= 5 : f && l <= 5, time]; if (r.team) hud2(g, w, L, [total(o[0]), total(o[2])], ...T); else hud(g, w, L, ...T); };
+  const bar = (g, w, time) => { const l = world ? Math.ceil(fogAt(world) - t) : 0, s = still(r), o = order(), f = r.ph === "fight", L = o.map((i) => ({ name: names[i], id: r.cls[i] && idOf(r, i), col: hue[i], sc: r.sc[i], ou: last?.[i][14] || 0, hp: s || !last ? 1 : last[i][4] / last[i][10], on: s || !last || !!last[i][5], king: i === r.king && !s, me: i === me, re: last?.[i][15] ?? -1 })), T = [r.goal, s ? Math.max(0, Math.ceil(left)) : f ? (l > 0 ? l : "霧") : "撃", s ? left <= 5 : f && l <= 5, time]; g.fillStyle = INK; g.fillRect(0, 0, TAB, 58); g.save(); g.translate(TAB, 0); if (r.team) hud2(g, w - TAB, L, [total(o[0]), total(o[2])], ...T); else hud(g, w - TAB, L, ...T); g.restore(); };
   const clock = (m, wait) => { left = m.l; const n = Math.ceil(left); if (n <= 5 && n !== beat && wait) { beat = n; snd.sfx("tick"); } };
   const full = (on) => { const s = $("play").dataset; if (on) s.full = 1; else delete s.full; };
   // リーダーを選ぶ画面。始まるまでは選び直せる。右上で、実際の戦い方を動かして見せる
@@ -174,6 +175,7 @@ export function tama(io) {
     over(m) { over = true; full(true); $("pads").style.visibility = "hidden"; const q = lead(m, m.win), pal = mateOf(m); champ = new Champion({ id: q.id, name: pal >= 0 ? `${names[m.win]}と${names[pal]}` : names[m.win], lead: q, pal: pal >= 0 ? idOf(m, pal) : null }); snd.music("win"); snd.sfx("fanfare"); },
     stop() { stop(); $("ougi").hidden = $("yell").hidden = true; snd.music(null); full(false); champ = vs = sel = camp = null; r = null; $("pads").style.visibility = ""; $("bomb").textContent = ""; $("bomb").style.removeProperty("--k"); $("bomb").classList.remove("on"); }, wide: true,
     who: (end, i) => idOf(end, i), paint(g, x, y, w, end) { const p = mateOf(end); poster(g, x, y, w, idOf(end, end.win), p >= 0 && idOf(end, p)); }, hue: (end, i) => (end.team ? TEAM[end.team[i]].col : SOUL[i]),
+    early: () => r?.ph === "side" || r?.ph === "class",
     peek: () => ({ me, r, last, p: ahead.p, t, left, bul, men, cam, ch, rest, late: ahead.late, grow, sel, vs, champ, log, floor }),
   };
 }

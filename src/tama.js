@@ -94,6 +94,8 @@ export class Tama {
   }
   // 決めた点数に届いた人。同時なら、点の多い人、生き残っている人の順
   top() { const T = this.sc.map((_, i) => this.sum(i)), up = (i) => this.f.p.some((p) => p.alive && this.ally(p.i, i)), L = T.flatMap((n, i) => (n >= this.goal ? [i] : [])); return L.length ? L.sort((a, b) => T[b] - T[a] || up(b) - up(a) || this.sc[b] - this.sc[a])[0] : -1; }
+  // 2人の勝負の途中退出。残った方の勝ちにして true。1戦目が始まる前は勝ち負けなし
+  leave(i) { if (this.over || !this.n || this.seats.length !== 2) return false; this.won = 1 - i; this.finish(); return true; }
   finish() { const w = this.won, o = this.sc.map((n, i) => ({ i, n: Math.min(n, this.goal) })).sort((a, b) => this.ally(b.i, w) - this.ally(a.i, w) || (!this.team && (b.i === w) - (a.i === w)) || b.n - a.n), H = this.honors(o.map((q) => q.i)); this.over = { win: w, team: this.team, sum: this.team && this.sc.map((_, i) => Math.min(this.goal, this.sum(i))), rank: o.map(({ i, n }) => ({ i, v: `${n}点`, sub: this.best(i), title: H[i] })), stats: table([["撃破", (i) => this.ks[i]], ["与えた傷", (i) => this.log[i].dmg], ["最大の一撃", (i) => this.log[i].big]], this.sc.length), cards: this.c, cls: this.cls, skin: this.skin }; }
   // 戦績をつける。f.ev は送るたびに空になるので、前に見たところから先だけを数える
   count() {

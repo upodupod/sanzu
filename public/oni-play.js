@@ -6,7 +6,7 @@ import { CAST } from "./cast.js";
 import { skin } from "./skin.js";
 import { dress as ink, GOLD, RED } from "./punk.js";
 import { poster } from "./arena.js";
-import { $, L, MG, S, awake, banner, bare, bolt, burst, call, can, clear, deckAt, el, fire, flash, hand, heart, host, hurry, labels, life, make, men, mini, node, ofudas, place, plate, pop, sign, put, ring, root, say, seat, seatMen, shake, slash, slots, spot, styled, swap, under, wait, whose } from "./oni-table.js";
+import { $, L, MG, S, awake, banner, bare, bolt, burst, call, can, clear, deckAt, el, fire, flash, hand, heart, host, hurry, labels, life, make, men, mini, node, ofudas, place, plate, pop, sign, put, ring, root, say, seat, seatMen, shake, size, slash, slots, spot, styled, swap, under, wait, whose } from "./oni-table.js";
 import { closer, near, nm, options } from "./oni-assist.js";
 import * as V from "./oni-sheets.js";
 import { heat, music, ready, sfx } from "./sound.js";
@@ -31,7 +31,7 @@ function hud(G) {
   const f = near(G, 1, 1)[0]; $(".warn").textContent = P.help && f && f.left === 1 && f.pts > 1 ? `相手 ${nm(f)}まで1枚` : "";
 }
 const tip = (h) => ($("#tip").innerHTML = h || "");
-let gd = null; function guide(h) { gd?.remove(); gd = null; if (!h) return; gd = el("div", "guide", h); gd.style.top = 6 * L.u + "px"; $("#app").append(gd); }
+let gd = null; function guide(h) { gd?.remove(); gd = null; if (!h) return; gd = el("div", "guide", h); gd.style.top = Math.max(6 * L.u, 48) + "px"; $("#app").append(gd); }
 // 残り15秒から数える
 let ck = 0; function clock(left) { clearInterval(ck); $("#clock")?.remove(); if (!left) return; const t0 = performance.now(); ck = setInterval(() => { const n = Math.ceil(left - (performance.now() - t0) / 1000); if (n > 15) return; let e = $("#clock"); if (!e) { e = el("div"); e.id = "clock"; e.style.top = L.foe.h + 8 * L.u + "px"; $("#game").append(e); } e.textContent = "あと" + Math.max(0, n) + "秒"; if (n < 6) sfx("tick", { gap: 900 }); }, 500); }
 
@@ -148,7 +148,7 @@ async function duel(m) {
       clock(0); if (a === out) late(); else { send({ t: "a", n: q.n, v: a, f }); if (q.a === "play") { const t = f != null ? spot(f) : null; if (t) put(a, t[0] - L.ox + 5 * L.u, t[1] + 7 * L.u, L.fs * 1.12, 6, 45, true, 150); sfx("card", { vol: 0.6 }); } } rested = performance.now(); continue;
     }
     if (q.t === "end") { whose(-1); clear(); tip(""); heat(1); const F = G.fx; G.fx = null; await race(V.closing(G, { ...q, fx: F }, q.win < 0 ? "" : "お守りを選ぶ", due)); if (tut > 2) { tut = 0; P.seen = true; keep(); } continue; }
-    if (q.t === "over") { if (m.ph !== "end" && S.G) { if (q.give) { const mine = q.win === m.me; G.p[mine ? 1 : 0].life = 0; await ko(G, mine ? "相手が降参" : "降参"); } else if (G.p.some((p) => !p.life)) await ko(G); } $("#game").hidden = true; const won = q.win === m.me; V.champ(won ? G.p[0].id : G.p[1].id, won); music(won ? "win" : "menu"); if (won) sfx("fanfare"); q.ok(); await race(new Promise(() => {})); }
+    if (q.t === "over") { if (m.ph !== "end" && S.G) { if (q.give) { const mine = q.win === m.me; G.p[mine ? 1 : 0].life = 0; await ko(G, mine ? (q.left ? "相手が抜けた" : "相手が降参") : "降参"); } else if (G.p.some((p) => !p.life)) await ko(G); } $("#game").hidden = true; const won = q.win === m.me; V.champ(won ? G.p[0].id : G.p[1].id, won); music(won ? "win" : "menu"); if (won) sfx("fanfare"); q.ok(); await race(new Promise(() => {})); }
     if (q.v) { if (q.t === "play" || q.t === "draw") { guess(G, q); G.fly = q.c; } else if (q.t !== "yaku") G.fly = undefined; sync(G, q.v, G.fly); G.turn = q.i ?? G.turn; await show(G, q); stop(); if (q.t === "agari") G.fx = q.fx; if (q.t === "zap" && AFTER.includes(q.by) && G.fx) G.fx = [...G.fx, ...q.fx]; if (q.t !== "agari") G.p.forEach((p, i) => q.t === "slay" || life(i, p.life, p.max)); if (q.hid !== undefined && q.hid !== G.hid) { G.hid = q.hid; ofudas(G); } }
   }
 }
@@ -182,6 +182,10 @@ async function trip(o) {
 }
 
 // 押せるところ
+$("#bCharm").onclick = () => S.G && V.charms(S.G);
+// 一覧を開いている間と表紙では、左上の「退出」を隠す。部屋から開いた一覧は、とじたら部屋に戻る
+const unbook = () => { if (!host.dataset.book) return; delete host.dataset.book; V.over.textContent = ""; host.hidden = !S.on; };
+new MutationObserver(() => { host.toggleAttribute("data-cover", !!$(".ref,.home", V.over)); if (!V.over.firstChild) unbook(); }).observe(V.over, { childList: true });
 $("#bList").onclick = $("#near").onclick = () => S.G && V.list(S.G); $("#bMenu").onclick = () => V.menu(P, () => { V.over.textContent = ""; if (link) link.send({ t: "give" }); else alone(home); }, link ? "降参" : "やめる");
 [".side.me", ".side.foe"].forEach((s, i) => { const e = $(s); $(".tap", e).onclick = () => { const G = S.G; if (!G) return; if (link && i) return; const n = Math.floor(Math.random() * 4), y = CAST[G.p[i].id.split(":")[0]].yell; say(i, y[n % y.length]); sfx("call", { vol: 0.4 }); men[i].act(i ? "cast" : "atk"); if (link) link.send({ t: "yell", n }); }; $(".ofuda", e).onclick = () => S.G && V.kit(S.G, i); $(".lab", e).onclick = () => S.G && V.list(S.G, i); });
 // 自分の番でない時も、押した札を大きく見られる
@@ -194,6 +198,9 @@ export const oni = (io) => ({
   begin(m) { link = { send: io.send }; seated = m.me; run(() => duel(m)).catch(() => {}); },
   snap(m) { for (const q of m.q) { q.at = performance.now(); if (q.t !== "yell") Q.push(q); else if (S.G) { const y = CAST[S.G.p[1].id.split(":")[0]].yell; say(1, y[q.n % y.length]); sfx("call", { vol: 0.4 }); men[1]?.act("cast"); } } if (Q.length) bell?.(); },
   over: (m) => new Promise((ok) => { Q.push({ ...m, t: "over", ok }); bell?.(); }), // 最後の一撃を見せ終えたら結果を出す
+  // 部屋から見る一覧。charms はお守り、list は役
+  async book(k) { host.dataset.book = 1; await fonts(); if (!host.dataset.book || S.on) return; size(); host.hidden = false; V.over.textContent = ""; V[k](null); }, unbook,
+  kinds: Object.keys(CHARM).length, early: () => !S.G, front: () => alone(home), saved: () => (P.run ? `${P.run.s + 1}人目の最初から再開できる` : "ここまでの分は残らない"),
   stop() { turn++; kill(); link = null; awake(false); }, resume() {}, solo: alone,
   note(s) { if (S.on) pop(innerWidth / 2, 70, s, { size: 20, ms: 2600, up: 10 }); }, // 遊んでいる最中の知らせ
   who: (m, i) => (i !== seated && m.who[0] === m.who[1] ? m.who[i] + ":1" : m.who[i]), hue: (m, i) => (i !== seated && m.who[0] === m.who[1] ? skin(m.who[i] + ":1") : CAST[m.who[i]]).col, paint: (g, x, y, w, m) => poster(g, x, y, w, m.who[m.win]),

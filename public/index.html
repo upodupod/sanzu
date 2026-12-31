@@ -35,6 +35,7 @@
     <div id="goal"><span>先に</span><button id="less" type="button" aria-label="点数を減らす"></button><b id="goalN" aria-live="polite"></b><button id="more" type="button" aria-label="点数を増やす"></button>取れば勝ち</div>
     <div class="pair"><div class="seg" id="team" role="radiogroup" aria-label="戦い方"></div><div class="seg" id="rise" role="radiogroup" aria-label="復活" hidden></div></div>
     <div class="seg" id="len" role="radiogroup" aria-label="長さ" hidden></div>
+    <div id="books" hidden><button type="button" data-k="charms">お守り一覧<small></small></button><button type="button" data-k="list">役の一覧<small>集める札</small></button></div>
     <div class="seg" id="stage" role="radiogroup" aria-label="場所"></div>
     <div class="pair"><div class="seg" id="size" role="radiogroup" aria-label="広さ"></div><div class="seg" id="wit" role="radiogroup" aria-label="CPUの強さ"></div></div>
   </div>
@@ -56,6 +57,9 @@
 </section>
 <section id="how" hidden><h2 id="howName"></h2><ol></ol><button class="main" id="howOk" type="button"></button></section>
 <div id="wait" class="veil even" hidden><p id="waitText"></p><button class="sub" id="quit" type="button">待たずに部屋へ戻る</button></div>
+<button id="exit" type="button" aria-label="途中で退出する" hidden>退出</button>
+<section id="bye" hidden><div><h2>途中でやめる?</h2><p></p><button class="main" type="button" id="stay">続ける</button><div class="row"><button class="sub" type="button" id="toRoom">部屋に戻る</button><button class="sub" type="button" id="toHome"></button></div></div></section>
+<div id="news" role="status" hidden></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

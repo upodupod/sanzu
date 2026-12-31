@@ -37,7 +37,7 @@ export class Camp {
     // 境目。まだ選んでいない人
     g.save(); g.translate(W / 2, (L + R) / 2); g.rotate(Math.atan2(R - L, W)); slab(g, -W, -5, W * 2, 10, 0, "#fff"); g.restore(); { const c = [W * 0.5, this.cut(W * 0.5)], b = t > 0.25 ? 1 + 1.6 * (1 - ease((t - 0.25) / 0.13)) : 0; if (b) { g.save(); g.translate(...c); g.scale(b, b); g.drawImage(blot(INK, 8), -95, -95, 190, 190); star(g, 0, 0, 43, 12, "#fff", 0.1, 0.72); star(g, 0, 0, 36, 12, RED, 0.1, 0.72); g.rotate(-0.12); text(g, "VS", -1, 14, 40, "#fff", { al: "center", rim: INK, w: 0.18 }); g.restore(); } }
     const foot = set ? "この組で いざ勝負" : mine === null ? "好きな方を押す" : `${wait.map((i) => names[i]).join("、")} を待っている`; { const q = Math.min(W - 60, text(g, foot, -9999, 0, 20, INK, { max: W - 60 })), y = H - 46; slab(g, W / 2 - q / 2 - 15, y, q + 26, 34, 7, set || mine === null ? GOLD : INK); text(g, foot, W / 2, y + 24, 20, set || mine === null ? INK : "#fff", { al: "center", max: W - 60 }); }
-    g.fillStyle = INK; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, top - 24); g.lineTo(0, top); g.fill(); text(g, "どっちにつく?", 14, 36, 30, "#fff"); text(g, "TEAM SELECT", 214, 34, 11, RED); star(g, W - 38, 34, 35, 11, left <= 5 ? RED : "#fff", t * 0.3, 0.8); text(g, `${left}`, W - 38, 47, 34, left <= 5 ? "#fff" : INK, { al: "center" });
+    g.fillStyle = INK; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, top - 24); g.lineTo(0, top); g.fill(); text(g, "どっちにつく?", 38, 36, 30, "#fff"); text(g, "TEAM SELECT", 240, 34, 9, RED); star(g, W - 38, 34, 35, 11, left <= 5 ? RED : "#fff", t * 0.3, 0.8); text(g, `${left}`, W - 38, 47, 34, left <= 5 ? "#fff" : INK, { al: "center" });
     g.restore();
   }
 }

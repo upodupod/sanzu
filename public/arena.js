@@ -61,8 +61,8 @@ export class Select {
     // 決定
     const by = H - 68, p = mine ? 0 : Math.sin(t * 5) * 1.5; slab(g, 20, by + 5, W - 42, 52, 12, "#fff"); slab(g, 14 - p, by - p * 0.5, W - 42 + p * 2, 52 + p, 12, mine ? "#33222a" : RED); const wait = names.filter((_, n) => n !== me && !picks[n]).length; text(g, mine ? (wait ? `あと${wait}人。選び直せる` : "はじまる") : "決定", W / 2, by + (mine ? 34 : 38), mine ? 21 : 32, "#fff", { al: "center", rim: INK, w: 0.22 });
     // 上の帯
-    g.fillStyle = INK; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, top - 22); g.lineTo(0, top + 6); g.fill(); text(g, "リーダーを選べ", 14, 34, 27, "#fff"); text(g, "LEADER SELECT", 206, 33, 11, RED); star(g, W - 38, 34, 35, 11, left <= 5 ? RED : "#fff", t * 0.3, 0.8); text(g, `${left}`, W - 38, 47, 34, left <= 5 ? "#fff" : INK, { al: "center" });
-    seats(names.length).forEach((n) => { const cw = 68, x = 12 + n * (cw + 4), ok = n === me ? this.sent : picks[n]; slab(g, x, 43, cw, 20, 5, ok ? hue[n] : "#3a262e"); text(g, names[n], x + cw / 2 + 2, 58, 13, ok ? INK : "#fff", { al: "center", max: cw - 10 }); });
+    g.fillStyle = INK; g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, top - 22); g.lineTo(0, top + 6); g.fill(); text(g, "リーダーを選べ", 38, 34, 27, "#fff"); text(g, "LEADER SELECT", 230, 33, 9, RED); star(g, W - 38, 34, 35, 11, left <= 5 ? RED : "#fff", t * 0.3, 0.8); text(g, `${left}`, W - 38, 47, 34, left <= 5 ? "#fff" : INK, { al: "center" });
+    seats(names.length).forEach((n) => { const cw = 62, x = 38 + n * (cw + 4), ok = n === me ? this.sent : picks[n]; slab(g, x, 43, cw, 20, 5, ok ? hue[n] : "#3a262e"); text(g, names[n], x + cw / 2 + 2, 58, 13, ok ? INK : "#fff", { al: "center", max: cw - 10 }); });
     // 決めた瞬間の印
     if (mine && this.stamp < 0.9) { const a = this.stamp, z = 1 + 2.2 * (1 - ease(a / 0.13)); if (a < 0.1) { g.fillStyle = `rgba(255,255,255,${0.8 - a * 8})`; g.fillRect(0, 0, W, H); } g.save(); g.globalAlpha = clamp((0.9 - a) * 5); g.translate(W * 0.5, bot * 0.52); g.rotate(-0.14); g.scale(z, z); g.drawImage(stroke(RED, 5), -230, -62, 460, 124); text(g, "出陣", 0, 27, 78, "#fff", { al: "center", rim: INK, w: 0.2 }); g.restore(); }
     g.restore();

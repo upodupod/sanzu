@@ -59,13 +59,14 @@ export class Room extends DurableObject {
     const i = this.players.findIndex((q) => q.ws === ws);
     if (i < 0) return;
     if (m.t === "start" && (this.phase === "lobby" || this.phase === "over")) return this.begin(m.game);
-    if (m.t === "lobby" && (this.phase === "over" || this.players.some((q) => !q.ws))) return this.lobby();
+    if (m.t === "exit") return this.exit(this.players[i]);
+    if (m.t === "lobby" && (this.phase === "over" || (this.cast.includes(this.players[i]) && this.cast.some((q) => !q.cpu && !q.ws)))) return this.lobby();
     if (m.t === "ok" && this.phase === "teach") { (this.players[i].seen ||= {})[this.next] = 1; return this.taught(); }
     if (m.t === "cpu" && (this.phase === "lobby" || this.phase === "over")) { // 空いた席にCPUを入れる・外す
       if (m.on && this.players.length + this.cpus.length < MAX) this.join(false); else if (!m.on && this.cpus.splice((m.n | 0) - this.players.length, 1).length) { this.set.duo = 0; for (const c of this.cpus) c.auto = false; } // 1人外したら個人戦に戻る
       return this.sync();
     }
-    if (m.t === "set" && this.phase === "lobby") {
+    if (m.t === "set" && (this.phase === "lobby" || this.phase === "over")) { // 先に部屋へ戻った人が、次の試合の決まりを選べる
       if (m.d && Object.hasOwn(GOALS, m.game)) this.set.goals[m.game] = Math.max(1, Math.min(GOALS[m.game][3], this.rules().goals[m.game] + (m.d > 0 ? 1 : -1))); if ([0, 1, 2].includes(m.size)) this.set.size = m.size; if ([0, 1, 2].includes(m.wit)) this.set.wit = m.wit; if ([0, 1].includes(m.rise)) this.set.rise = m.rise; if ([0, 1, 2].includes(m.len)) this.set.len = m.len; if ([0, 1].includes(m.duo)) { this.set.duo = m.duo; this.fill(); } if (PLACES.includes(m.stage)) this.set.stage = m.stage;
       return this.sync();
     }
@@ -73,6 +74,15 @@ export class Room extends DurableObject {
     if (this.phase === "play" && seat >= 0) this.game.input(seat, m);
   }
   lobby() { this.stop(); this.phase = "lobby"; this.game = null; this.next = undefined; this.seats = []; this.cast = []; this.paused = false; this.players = this.players.filter((q) => q.ws); if (this.set.duo) this.fill(); this.sync(); }
+  // 途中退出。抜けた人は部屋に戻って次を待つ。2人の勝負は残った方の勝ち、3人以上は席をCPUに渡して続ける。人が残らなければ全員で部屋に戻る
+  exit(p) {
+    const i = this.cast.indexOf(p); if (i < 0 || !["teach", "ready", "play"].includes(this.phase)) return;
+    this.paused = false; const rest = this.cast.filter((q) => q !== p && !q.cpu), news = (cpu) => rest.forEach((q) => this.send(q, { t: "news", name: p.name, cpu }));
+    if (!rest.length) return this.lobby();
+    this.cast[i] = { cpu: true, name: p.name, wins: 0 };
+    if (this.cast.length > 2) { this.seats[i].cpu = true; this.sync(); news(1); return this.taught(); }
+    if (this.game?.leave(i)) this.finish(); else this.lobby(); news(0);
+  }
   hello(ws, m) {
     if (this.players.some((q) => q.ws === ws)) return;
     const id = String(m.id || "");
@@ -104,7 +114,7 @@ export class Room extends DurableObject {
     this.timer = setTimeout(() => this.launch(), 45000); this.taught();
   }
   // 初めてのゲームは、全員が遊び方を見終わってから始まる
-  taught() { if (this.phase === "teach" && this.players.some((q) => q.ws) && this.cast.every((p) => p.cpu || !p.ws || p.seen?.[this.next])) this.launch(); }
+  taught() { if (this.phase === "teach" && this.cast.some((q) => q.ws) && this.cast.every((p) => p.cpu || !p.ws || p.seen?.[this.next])) this.launch(); }
   launch() {
     clearTimeout(this.timer); const id = this.next, Game = GAMES[id], { goals, ...set } = this.rules();
     this.tag = seed().toString(36); this.game = Object.assign(new Game({ seats: this.seats, seed: seed(), goal: goals[id], ...set }), brains[id]);
@@ -114,9 +124,9 @@ export class Room extends DurableObject {
   run(fps) {
     let last = Date.now(), acc = 0;
     this.loop = setInterval(() => {
-      const now = Date.now(), gone = this.players.filter((p) => !p.ws);
+      const now = Date.now(), gone = this.cast.filter((p) => !p.cpu && !p.ws);
       // 接続が切れた人を少し待つ。戻らなければ、その人ぬきで続ける（相手がいなくなれば部屋に戻る）
-      const alone = gone.length === this.players.length || this.cast.length - gone.length < 2, limit = alone ? this.hold() : 8000, wait = gone.some((p) => now - p.gone < limit);
+      const alone = this.cast.every((p) => p.cpu || !p.ws) || this.cast.length - gone.length < 2, limit = alone ? this.hold() : 8000, wait = gone.some((p) => now - p.gone < limit);
       if (wait !== !!this.paused) { this.paused = wait; this.sync(); }
       if (wait) return void (last = now);
       if (alone) return this.lobby();

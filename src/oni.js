@@ -41,6 +41,8 @@ export class Oni {
     if (q.ask === "pick") return q.h.includes(m.v) ? this.go(m.v) : undefined;
     this.go(!!m.v);
   }
+  // 途中退出。残った方の勝ちにして true。まだリーダーを選んでいる間は勝ち負けなし
+  leave(i) { if (this.over || this.ph === "lead") return false; this.end(1 - i, true); this.over.left = true; return true; }
   meet() { if (this.who.every(Boolean)) { this.G.p.forEach((p, i) => (p.id = this.who[i])); this.both((i) => ({ t: "who", kit: this.kit(i) })); this.offer(-1); } }
   // お守りを3つから1つ。2局目からは札効果も3つから1つ。彫り師は1局目から。2組めからは引き直し用
   offer(win) {

@@ -73,8 +73,12 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .tally h4{font:400 calc(24*var(--u))/1 Fude,Goth;color:var(--tc,var(--gold))}.tally .ys{display:flex;flex-wrap:wrap;justify-content:center;gap:calc(5*var(--u))}.tally .ys span{background:var(--gold);color:#140a0e;font:400 calc(17*var(--u))/1 Fude,Goth;padding:calc(6*var(--u)) calc(9*var(--u))}
 .tally .n{font:400 calc(27*var(--u))/1 Fude,Goth;color:#fff;display:flex;align-items:baseline;gap:calc(7*var(--u))}.tally .n b{font-weight:400;font-size:calc(42*var(--u));display:inline-block}.tally .n .o{color:var(--gold);font-size:calc(64*var(--u))}
 .tally .slot{display:grid;height:calc(55*var(--u));width:calc(320*var(--u));max-width:100%}.tally .slot .call{grid-area:1/1;max-width:100%}
-#bList,#bMenu{position:absolute;white-space:nowrap;min-width:44px;height:44px;font:400 calc(19*var(--u))/1 Fude,Goth;color:#fff}
-#bList::before,#bMenu::before{content:"";position:absolute;inset:5px 2px;background:var(--red);transform:skewX(-10deg);z-index:-1}#bList,#bMenu{z-index:2}#bMenu::before{background:#2a171d}#bMenu{font-size:calc(14*var(--u))}
+#bList,#bMenu,#bCharm{position:absolute;white-space:nowrap;min-width:44px;height:44px;font:400 calc(19*var(--u))/1 Fude,Goth;color:#fff}
+#bList::before,#bCharm::before{content:"";position:absolute;inset:5px 2px;background:var(--red);transform:skewX(-10deg);z-index:-1}#bList,#bMenu,#bCharm{z-index:2}#bCharm::before{background:var(--pap)}#bCharm{font-size:calc(15*var(--u));color:#140a0e;padding:0 calc(5*var(--u))}
+/* 右上の「設定」。左上の「退出」(style.css の #exit)と同じ形 */
+#bMenu{right:0;top:env(safe-area-inset-top);width:44px;height:50px;font-size:14px;line-height:27px;writing-mode:vertical-rl;text-orientation:upright;text-align:start;padding:7px 0 0}#bMenu::before{content:"";position:absolute;right:0;top:0;width:27px;height:44px;z-index:-1;background:#0b0507;border-bottom:4px solid var(--gold)}
+@media (max-height:620px){#bMenu{padding-top:4px;font-size:13px;height:44px}#bMenu::before{height:38px;border-bottom-width:3px}}@media (max-height:700px){.ov.rew h2{padding-left:20px}}
+:host([data-book]){background:none}:host([data-book]) #bg{display:none}
 .pop{position:absolute;font:400 calc(40*var(--u))/1 Fude,Goth;color:#fff;-webkit-text-stroke:calc(8*var(--u)) var(--ink);paint-order:stroke fill;white-space:nowrap;transform:translate(-50%,-50%)}
 .ban{position:absolute;left:-10%;width:120%;top:42%;height:calc(96*var(--u));display:grid;place-items:center;background:var(--red);transform:rotate(-7deg);font:400 calc(50*var(--u))/1 Fude,Goth;color:#fff;box-shadow:0 calc(-7*var(--u)) 0 var(--ink),0 calc(7*var(--u)) 0 var(--ink)}
 .ban.g{background:var(--gold);color:#140a0e}.ban.k{background:var(--ink);box-shadow:0 calc(-5*var(--u)) 0 var(--red),0 calc(5*var(--u)) 0 var(--red)}.ban small{font:700 calc(15*var(--u))/1 Goth;margin-top:calc(-18*var(--u))}
@@ -111,6 +115,7 @@ h2{font-size:30px;text-shadow:3px 3px 0 var(--red)}h3{font-size:19px}
 /* 代償とリーダーの持ち味 */
 .cost{color:#ff9aa6!important}.cost i{font:700 .82em/1 Goth;background:#7a1022;color:#fff;padding:2px 6px;margin-right:7px}.pick.on .cost{color:#fff!important}.pick.on .cost i{background:#0b0507}.call.bad em{color:#ff8a9a}
 .of.led{background:none;clip-path:none;overflow:hidden}.of.led::after{display:none}.of.led canvas{width:100%!important;height:100%!important;object-fit:cover}
+.beside{display:flex;gap:7px}.beside .trait{flex:1;min-width:0}.beside .btn{flex:0 0 78px;padding:4px 2px;font-size:19px}
 .trait{text-align:center;font-size:16px;background:rgba(255,255,255,.09);padding:8px 12px}.trait b{font:400 19px/1.2 Fude,Goth;color:var(--gold);margin-right:10px}
 @media (max-height:620px){.trait{font-size:14px;padding:5px 9px}.trait b{font-size:17px}.ov.front .pan{gap:6px;padding-bottom:6px}.ov.front .btn{min-height:44px!important}}
 .gate .tr2{font-size:min(14px,3.6vw);background:rgba(11,5,7,.8);padding:5px 9px;align-self:flex-start}
@@ -140,13 +145,12 @@ h2{font-size:30px;text-shadow:3px 3px 0 var(--red)}h3{font-size:19px}
 .k .st.o{background:#0b0507;color:#ff8a9a;box-shadow:0 calc(-1.5*var(--u)) 0 var(--red)}.k .st+.st.o{bottom:calc(19.5*var(--u));border-radius:0}.k.sm .st.o{display:none}
 .of.cnt{background:#4a2a6b;font-size:calc(13*var(--u));display:flex;align-items:center;justify-content:center}.of.cnt i{font:700 calc(9*var(--u))/1 Goth;font-style:normal}
 /* 重ねた画面から、台・強化・役を見る */
-.tools{display:flex;gap:6px}.tools .btn{flex:1;min-height:44px;padding:4px;font-size:16px;white-space:nowrap}.ov.peek{background:none!important;pointer-events:none;overflow:hidden}.ov.peek>*{visibility:hidden}.ov.peek>.back{visibility:visible;pointer-events:auto;position:absolute;bottom:max(12px,env(safe-area-inset-bottom));min-width:210px}
+.tools{display:flex;gap:6px}.tools .btn{flex:1;min-height:46px;padding:3px 2px;font-size:17px;white-space:nowrap}.tools .btn small{font-size:11px;line-height:1.25;color:#e8c9a8}.ov.peek{background:none!important;pointer-events:none;overflow:hidden}.ov.peek>*{visibility:hidden}.ov.peek>.back{visibility:visible;pointer-events:auto;position:absolute;bottom:max(12px,env(safe-area-inset-bottom));min-width:210px}
 .tagw{display:inline-block;font:700 12px/1 Goth;padding:4px 6px;margin-left:7px;vertical-align:3px;background:#0b0507;color:var(--gold)}
 .where{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.where>div{display:grid;justify-items:center;gap:3px;font-size:12.5px;line-height:1.1;color:#e8c9a8}.where .mini{--u:1.25px}.where .in1{color:var(--gold)}
 #clock{position:absolute;z-index:34;left:50%;transform:translateX(-50%);background:var(--red);color:#fff;font:400 calc(17*var(--u))/1 Fude,Goth;padding:calc(6*var(--u)) calc(12*var(--u));white-space:nowrap}
 h1{font-size:44px}
-/* お守りの一覧、クラスの印、入口の4つ並びのボタン */
+/* お守りの一覧、クラスの印 */
 .fams{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.fams button{min-height:44px;font:400 18px/1 Fude,Goth;color:#fff;background:#2a171d;border-bottom:3px solid var(--c);white-space:nowrap}.fams button.on{background:var(--c);color:#140a0e}
 .cls{display:inline-block;font:400 15px/1 Fude,Goth;padding:5px 7px;margin:0 8px;vertical-align:2px;background:var(--c);color:#140a0e;text-shadow:none;white-space:nowrap}.trait .cls{margin-left:0}
 .faces button{border-bottom:4px solid var(--c)}
-.row.four{gap:6px}.row.four .btn{font-size:min(18px,4.4vw);padding-inline:2px;white-space:nowrap}
