@@ -19,3 +19,16 @@ npx http-server . -p 8000
 - 一覧: http://localhost:8000/models/
 - 舟幽霊: http://localhost:8000/models/fune/
 - 座敷の4番勝負: http://localhost:8000/models/zashiki/
+
+## 奥義の立体（sculpt）
+
+道連れの奥義カットインの人形。形を数式で彫って網にし、骨を入れて `public/3d/m/` へ書き出す。2Dの絵に厚みを付けたものではない。頭、鼻、髪、手足を1つずつ立体で作る。
+
+- `sculpt/kit.mjs` … 彫る道具。球、筒、面取り、くり抜き、毛束など
+- `sculpt/build.mjs` … 書き出し。網にする、点を減らす、骨の重みを付ける
+- `sculpt/<リーダー>.mjs` … 1人分の形と骨。色と貼る絵は `public/3d/m/<リーダー>.js`、動きは `public/3d/act/<リーダー>.js`
+
+```sh
+npm install --no-save meshoptimizer
+MESHOPT=node_modules/meshoptimizer node models/sculpt/build.mjs oni
+```

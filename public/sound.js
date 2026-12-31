@@ -1,5 +1,5 @@
 // 音。録音された楽器と効果音を混ぜて作った audio/ の中のファイルを鳴らす。
-// 効果音と実況の声は3つのファイルにまとめてあり、場所は audio/table.js に書いてある。いつも使う分を先に読み、ゲームごとの分は遊ぶ時に読む
+// 効果音と実況の声は4つのファイルにまとめてあり、場所は audio/table.js に書いてある。いつも使う分を先に読み、ゲームごとの分は遊ぶ時に読む
 import { SFX, LOOP } from "./audio/table.js";
 const store = (v) => { try { return v === undefined ? localStorage.getItem("sanzu-sound") : localStorage.setItem("sanzu-sound", v); } catch { return null; } };
 export const MODES = ["音 入", "効果音だけ", "音 切"];
@@ -40,17 +40,17 @@ async function open(p) {
   const d = a.getChannelData(0); let k = 0; for (let i = 0, n = a.sampleRate * 0.16; i < n; i++) if (Math.abs(d[i]) > Math.abs(d[k])) k = i; q.shift = k / a.sampleRate - 0.05; q.buf = a;
 }
 const load = () => { for (const p in packs) open(p); };
-// 遊ぶゲームの効果音を用意する。もう片方のゲームの分は手放す
-export function pack(id) { for (const p in packs) if (p !== "base" && p !== id) delete packs[p]; if (SFX[id]) open(id); }
+// 遊ぶゲームの効果音を用意する。2つ以上も渡せる: pack("oni", "michi")、pack(["oni", "michi"])。渡していないゲームの分は手放す
+export function pack(...ids) { ids = ids.flat(); for (const p in packs) if (p !== "base" && !ids.includes(p)) delete packs[p]; for (const p of ids) if (SFX[p]) open(p); }
 export function mode(n) { if (n !== undefined) { level = n; store(n); volume(); if (ac) load(); if (n < 1 && want) { const k = want; want = null; music(k, { soft: far }); } else if (n > 0) hush(); } return level; }
 
 // rate: 高さ、vol: 大きさ、gap: 同じ音を続けて鳴らさない間隔(ミリ秒)、at: 何秒後に鳴らすか
 export function sfx(k, { rate = 1, vol = 1, gap = 0, at = 0 } = {}) {
   const L = SFX[HOME[k]]?.[k], P = packs[HOME[k]]; if (!L || !P?.buf || level > 1 || !live || ac.state !== "running") return; const now = performance.now(); if (now - (seen[k] || -1e9) < (gap || 20)) return; seen[k] = now;
   const n = L.length, i = n > 1 ? (nth[k] = ((nth[k] || 0) + 1 + Math.floor(Math.random() * (n - 1))) % n) : 0, q = L[i], s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime + at; // 同じ音を2回続けない
-  s.buffer = P.buf; s.playbackRate.value = rate * (n > 1 ? 0.98 + Math.random() * 0.04 : 1); g.gain.value = vol; s.connect(g).connect(fxBus); s.start(t, Math.max(0, q[0] + P.shift), q[1]); if (k.startsWith("v_") || LOUD.has(k)) duck(t, Math.min(1.1, q[1] * 0.6));
+  s.buffer = P.buf; s.playbackRate.value = rate * (n > 1 ? 0.98 + Math.random() * 0.04 : 1); g.gain.value = vol; s.connect(g).connect(fxBus); s.start(t, Math.max(0, q[0] + P.shift), q[1]); if (/^[vu]_/.test(k) || LOUD.has(k)) duck(t, Math.min(1.1, q[1] * 0.6));
 }
-const nth = {}, LOUD = new Set(["ko", "ult", "kiwami", "vs", "fanfare", "koi", "yaku3", "lvmax", "kiwa"]);
+const nth = {}, LOUD = new Set(["ko", "ult", "kiwami", "vs", "fanfare", "koi", "yaku3", "lvmax", "kiwa", "cut_in", "gate", "up", "lose"]);
 function duck(t, d) { if (!song) return; const g = song.g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0.4, t, 0.03); g.setTargetAtTime(1, t + d, 0.25); }
 // 曲。すぐ隣で遊ぶ人のスマホと重なってもずれないよう、選ぶ画面などの曲は時計に合わせて途中から始める
 // soft: 曲を止めずに、壁の向こうで鳴っているようにこもらせる。対局のあいだの選ぶ画面で使う
