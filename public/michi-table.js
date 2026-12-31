@@ -3,6 +3,7 @@ import { CHARM, HOME, bits, def, facing, lvOf, nameOf, wt } from "./oni-core.js"
 import { FOE, YOKAI } from "./michi-gear.js";
 import * as M from "./michi-core.js";
 import { badge, lines } from "./michi-deep.js";
+import { rule } from "./michi-day.js";
 import { CAST } from "./cast.js";
 import { aimOf, faceNode } from "./leaders.js";
 import { GOLD, INK, RED, halftone } from "./punk.js";
@@ -149,7 +150,7 @@ export function foeSheet(G) {
   const A = M.states(G); if (A.length) { s.append(el("h3", "sec", "いまの状態")); for (const q of A) s.append(line(q.good ? MINT : M.DO[q.x]?.c || RED, q.m, `${q.side ? "敵" : q.i === undefined ? "2人" : q.i === 2 ? "相棒" : "自分"}${q.good ? " 味方の効果" : ""}`, q.t)); }
   if (a) { s.append(el("h3", "sec", "次の攻撃")); const n = a.by ? a.n : M.bite(G, M.able(G)).d; s.append(line("#ff5a6e", "攻", `命-${n}${a.was !== n ? ` <small>元は${a.was}</small>` : ""}`, a.by ? STOP_[a.by] : a.rev ? `「逆」の印の${M.KD[a.k]}を1枚取るたび+${a.per}` : `「盾」の印の${M.KD[a.k]}を1枚取るたび-${a.per}。0で技も来ない`)); if (a.x) { const D = M.DO[a.x]; s.append(line(D.c, D.m, D.n, `${trick(G, a)}${D.ok ? "<br>" + D.ok : ""}`)); } }
   s.append(el("h3", "sec", "攻撃の順番")); M.plot(f).forEach((m, i, A2) => { const now = a && (f.k - 1 + A2.length * 9) % A2.length === i, D = m.x && M.DO[m.x], d = line(now ? GOLD : "#5b4a4e", String(i + 1), `${m.n >= 14 ? "大きな攻撃" : m.n >= 9 ? "攻撃" : "軽い攻撃"}${D ? " と " + D.n : ""}${now ? '<span class="tagw">いま</span>' : ""}`, D ? ((!pal() && D.s1) || D.s).replace("#", M.amount(G, m)).replace("@", "札を出せなくなる") : "技なし"); s.append(d); }); if ((F.R || G.deep >= 8) && !G.foe.mad) s.append(el("p", "tx dim", "命が半分を切ったら本気。攻めが激しくなる"));
-  if (G.deep) s.append(el("h3", "sec", "地獄の" + M.nth(G.deep)), el("ul", "dls", lines(G.deep)));
+  if (G.day) s.append(el("h3", "sec", "今日の道連れ"), el("ul", "dls", rule(G.day))); if (G.deep) s.append(el("h3", "sec", "地獄の" + M.nth(G.deep)), el("ul", "dls", lines(G.deep)));
   const b = el("button", "btn", "とじる"); tap(b, () => { sfx("tick"); V.shut(e); }); p.append(s, b); e.append(p); sfx("pick");
 }
 press(q(".um"), ready, fireUlt, ultBox); tap(q(".act"), () => S.G && foeSheet(S.G)); tap(q(".cr"), () => S.G && V.kit(S.G)); tap(q(".vo"), callBox); tap(q(".ks"), oddBox); tap(q(".tm"), () => S.G && V.kit(S.G)); tap(q(".tp"), () => S.G && (give() || V.kit(S.G, 2))); tap(q(".lab"), () => S.G && V.list(S.G));

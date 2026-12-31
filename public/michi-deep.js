@@ -1,5 +1,6 @@
 // 道連れの深さ「地獄の何丁目」。このスマホの記録と、ロビーで選ぶ所
 import { BOSS, DEEP, DEEPS, DO, FOE, YOKAI, nth } from "./michi-gear.js";
+import { best, label, law, record as todays, rule, today } from "./michi-day.js";
 import { CAST } from "./cast.js";
 import { faceNode } from "./leaders.js";
 import { summon } from "./yokai.js";
@@ -22,20 +23,22 @@ export function slay(id) { const r = record(); if (!FOE[id]) return; r.foes[id] 
 // 実績の条件。cho: 妖怪帳がぜんぶ埋まった、won: 主を討った時に満たした物(two: 2人の旅)
 export const cho = () => Object.keys(FOE).every((id) => record().foes[id] !== undefined) && "cho";
 export const won = (deep, two) => ["ka1", two ? "futari" : "hitori", BOSS.every((id) => record().foes[id] > 0) && "nushi", deep >= 5 && "c5", deep >= 10 && "c10"];
-export const badge = (n) => `<span class="dpn" style="--k:${n / DEEPS}">${nth(n)}</span>`; // いまの深さの札
+export const badge = (n, day, short) => `<span class="dpn" style="--k:${day ? 0.8 : n / DEEPS}">${day ? `今日${short ? "" : " " + label(day)}` : nth(n)}</span>`; // いまの深さの札。今日の道連れなら日付
 export const lines = (n) => DEEP.slice(0, n).map((D) => `<li><i>${D.m}</i><span><b>${D.n}</b>${D.t}</span></li>`).join("");
 
 /* ---- ロビー ---- */
-// e: 置く所、n: 部屋の深さ、host: 選べる人か、set: 送る口
+// e: 置く所、n: 部屋の深さ、host: 選べる人か、set: 送る口、day: 今日の道連れを選んでいる日付、run: 今日の続きを調べる口
 let open = null; // 説明を開いている変化
-export function lobby(e, n, host, set) {
-  const r = record(), top = host ? r.top : n, D = DEEP[open ?? n - 1], go = (d) => () => { open = null; choose(n + d); set(n + d); };
+export function lobby(e, n, host, set, day, run) {
+  const now = today(); if (host && day && day !== now) return set({ day: now }); // 日付が変わった
+  const foot = node("div", "do"), book = node("button", "dy", `妖怪帳<small>${Object.keys(record().foes).length}/${Object.keys(FOE).length}</small>`), swap = node("button", "dy" + (day ? "" : " hot"), day ? "ふつうの旅" : `今日の道連れ<small>${run(now) ? "続き" : label(now)}</small>`); book.type = swap.type = "button"; book.onclick = () => yokai(); swap.onclick = () => { open = null; set({ day: day ? 0 : now }); }; foot.append(book, ...(host ? [swap] : []));
+  if (day) { const r = todays(day), D = law(day), L = [["1人", r.solo], ["2人", r.duo]].filter((q) => q[1]); return e.replaceChildren(node("div", "dt", `<b><small>${label(day)}</small>今日の道連れ</b>`), node("p", "ds", `<b>${D.n}</b>${D.t}`), node("p", "dx", L.length ? "今日の最高 " + L.map(([k, q]) => `${k} ${best(q)}`).join("　") : "だれが遊んでも同じ地図と山札"), foot); }
+  const r = record(), top = host ? r.top : n, D = DEEP[open ?? n - 1], go = (d) => () => { open = null; choose(n + d); set({ deep: n + d }); };
   const head = node("div", "dt"), less = node("button", "dl"), more = node("button", "dm"), name = node("b", "", n ? `<small>地獄の</small>${n}<small>丁目</small>` : "地獄の入口"); less.type = more.type = "button"; less.ariaLabel = "浅くする"; more.ariaLabel = "深くする"; less.disabled = !host || n < 1; more.disabled = !host || n >= top; less.onclick = go(-1); more.onclick = go(1); head.append(...(host ? [less, name, more] : [name]));
-  const say = node("p", "ds", D ? `<b>${D.n}</b>${D.t}` : "はじめての旅はここから"), row = node("div", "dk"); DEEP.slice(0, n).forEach((q, i) => { const b = node("button", (open ?? n - 1) === i ? "on" : "", q.m); b.type = "button"; b.ariaLabel = q.n; b.onclick = () => { open = i; lobby(e, n, host, set); }; row.append(b); });
+  const say = node("p", "ds", D ? `<b>${D.n}</b>${D.t}` : "はじめての旅はここから"), row = node("div", "dk"); DEEP.slice(0, n).forEach((q, i) => { const b = node("button", (open ?? n - 1) === i ? "on" : "", q.m); b.type = "button"; b.ariaLabel = q.n; b.onclick = () => { open = i; lobby(e, n, host, set, day, run); }; row.append(b); });
   const next = node("p", "dx", !host ? "深さは部屋を作った人が選ぶ" : n < top ? "" : top >= DEEPS ? "ここが地獄の底" : `道の主を討てば${top + 1}丁目が開く`), men = node("div", "df");
   for (const id in CAST) { const k = r.seal[id], d = node("div", k ? "on" : ""); d.append(faceNode(id, 34, 32, 1, k ? CAST[id].col : "#3a2a30")); if (k) d.append(node("i", "", k > 1 ? String(k - 1) : "済")); men.append(d); }
-  const book = node("button", "dy", `妖怪帳<small>${Object.keys(r.foes).length}/${Object.keys(FOE).length}</small>`); book.type = "button"; book.onclick = () => yokai();
-  e.replaceChildren(head, say, ...(n > 1 ? [row] : []), ...(next.textContent ? [next] : []), men, node("small", "dn", `主を討ったリーダー ${Object.keys(r.seal).length}/${Object.keys(CAST).length}`), book);
+  e.replaceChildren(head, say, ...(n > 1 ? [row] : []), ...(next.textContent ? [next] : []), men, node("small", "dn", `主を討ったリーダー ${Object.keys(r.seal).length}/${Object.keys(CAST).length}`), foot);
 }
 
 /* ---- 妖怪帳 ---- */

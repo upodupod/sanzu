@@ -6,6 +6,7 @@ import * as T from "./michi-table.js";
 import * as U from "./michi-ui.js";
 import { chart } from "./michi-map.js";
 import * as D from "./michi-deep.js";
+import { law, note } from "./michi-day.js";
 import { YOKAI } from "./michi-gear.js";
 import { summon } from "./yokai.js";
 import { CAST } from "./cast.js";
@@ -20,12 +21,13 @@ import { heat, music, ready, sfx } from "./sound.js";
 import * as C3 from "./cut.js";
 import { hit } from "./feat.js";
 
-const SAVE = "sanzu-michi", box = (v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(SAVE)); v ? localStorage.setItem(SAVE, JSON.stringify(v)) : localStorage.removeItem(SAVE); } catch {} return null; };
+// 続きの記録。day があれば今日の道連れの分。ふつうの旅とは別に残る
+const box = (v, day) => { const at = day ? "sanzu-michi-today" : "sanzu-michi"; try { if (v === undefined) return JSON.parse(localStorage.getItem(at)); v ? localStorage.setItem(at, JSON.stringify(v)) : localStorage.removeItem(at); } catch {} return null; };
 let io = null, G = null, K = null, seatNo = 0, sent = 0, fly = null, flying = null, tut = 0, scr = null, turn = 0, prev = new Map(), view = "", atlas = null, foeNow = null; // fly: めくれている札、flying: 出したばかりでまだ返事が来ていない自分の札、atlas: 地図
 const two = () => K.p.length > 1 && !K.p[1].out, me = () => ({ id: K.p[0].id, ch: new Set(K.p[0].ch), lv: K.p[0].lv }), send = (o) => io.send(o), MINT = T.MINT;
 // 届いた持ち物から手元の台を作る。p は [自分, 敵, 相棒]
 function board(foe) {
-  const H = { co: 1, field: [], deck: [], web: [], cap: [], keep: [], gone: [], tmp: {}, mk: K.mk, cut: K.cut, mix: K.mix, ka: [], rel: new Set(K.rel), mult: 1, carry: 0, koi: 0, n: 0, wall: 0, hush: 0, doku: 0, bead: 0, deep: K.deep || 0, wish: [], up: null, life: K.life, max: K.max, act: null, over: null, foe: foe ? { ...foe, max: foe.life, bone: 0, wind: 0 } : { id: "susu", life: 1, max: 1 }, ground: foe ? M.FOE[foe.id].home : "toba", log: [], story: [] };
+  const H = { co: 1, field: [], deck: [], web: [], cap: [], keep: [], gone: [], tmp: {}, mk: K.mk, cut: K.cut, mix: K.mix, ka: [], rel: new Set(K.rel), mult: 1, carry: 0, koi: 0, n: 0, wall: 0, hush: 0, doku: 0, bead: 0, deep: K.deep || 0, day: K.day, law: law(K.day), wish: [], up: null, life: K.life, max: K.max, act: null, over: null, foe: foe ? { ...foe, max: foe.life, bone: 0, wind: 0 } : { id: "susu", life: 1, max: 1 }, ground: foe ? M.FOE[foe.id].home : "toba", log: [], story: [] };
   const man = (q) => Object.assign(M.mate(H, q), { ch: new Set(q.ch), lv: { ...q.lv }, g: { ...q.g }, out: !!q.out }), none = { id: H.foe.id, ch: new Set(), lv: {}, mk: {}, tmp: {}, g: {}, hand: [], cap: [], x: 0, by: {}, st: blank(), out: true, get life() { return H.foe.life; }, get max() { return H.foe.max; } };
   H.p = [man(K.p[0]), none, ...(two() ? [man(K.p[1])] : [])]; return H;
 }
@@ -184,7 +186,7 @@ async function gift(q) {
 }
 const ids = () => K.p.map((p) => p.id), mapOf = (q, o = {}) => chart(q, { T: atlas.m, trail: atlas.a, K, two: two(), ids: ids(), bag: bag(), ...o });
 function face(q) { // 地図、秘宝選び、寄り道
-  if (stage === "road" && q.t !== "road") sfx(q.k === "fire" ? "fire" : q.ev === "ten" ? "ten" : "foot"); stage = q.t; rest = q.t === "stop" ? q : null; desk(); turn++; hush(); if (q.t === "road") { atlas = { m: q.save.m, a: q.save.a }; bow(mapOf(q, { send })); box(q.save.s > 0 && { n: two() ? 2 : 1, i: two() ? seatNo : 0, d: q.save }); } else if (q.t === "trove") bow(U.trove(q, K, two(), bag(), send)); else bow(U.stop(q, K, me(), two(), bag(), send));
+  if (stage === "road" && q.t !== "road") sfx(q.k === "fire" ? "fire" : q.ev === "ten" ? "ten" : "foot"); stage = q.t; rest = q.t === "stop" ? q : null; desk(); turn++; hush(); if (q.t === "road") { atlas = { m: q.save.m, a: q.save.a }; bow(mapOf(q, { send })); box(q.save.s > 0 && { n: two() ? 2 : 1, i: two() ? seatNo : 0, d: q.save }, K.day); } else if (q.t === "trove") bow(U.trove(q, K, two(), bag(), send)); else bow(U.stop(q, K, me(), two(), bag(), send));
 }
 // 届いた番号を手元の並び(0 自分、1 敵、2 相棒)に直す
 function mend(q) { const f = (o) => o && o.i === 1 && (o.i = 2); f(q); f(q.a); f(q.v?.a); q.fx?.forEach(f); return q; }
@@ -208,7 +210,7 @@ async function trip(m) {
     if (q.t === "meet") { turn++; stage = ""; ready(tune(q.foe)); desk(); V.over.textContent = ""; bow(null); foeNow = q.foe; await V.versus(K.p[0].id, q.foe.id, two() ? K.p[1].id : null, ["gate", { rate: M.BOSS.includes(q.foe.id) ? 0.86 : 1 }]); stop(); table(q.foe); if (D.meet(q.foe.id)) { hit(D.cho()); await U.greet(q.foe.id, two()); } music(tune(q.foe)); continue; }
     if (q.t === "won") { if (G) { G.life = K.life; life(0, K.life, K.max); const [x, y] = heart(0); if (q.rest) pop(x + 30 * L.u, y - 30 * L.u, "+" + q.rest, { col: "#7dff9e", size: 34 }); sfx("heal"); await nap(620); } if (tut) { tut = 0; P.co = 1; keep(); } continue; }
     if (q.t === "bye") { pop(innerWidth / 2, innerHeight * 0.4, "ここから1人<small>敵も1人分に軽くなる</small>", { size: 30, ms: 2200, up: 6 }); if (G?.p[2]) { alone(); place(G, true); hud(); } continue; }
-    if (q.t === "over") { desk(); turn++; box(null); if (q.won) { music("win"); sfx("fanfare"); } else hush(); U.ending(q, K.p[0].id, q.names, send, q.won ? D.clear(q.deep, K.p[0].id) : null, seatNo === 0); if (q.won) hit(...D.won(q.deep, q.who.length > 1)); await race(new Promise(() => {})); }
+    if (q.t === "over") { desk(); turn++; box(null, q.day); if (q.won) { music("win"); sfx("fanfare"); } else hush(); U.ending(q, K.p[0].id, q.names, send, q.day ? { top: note(q) } : q.won ? D.clear(q.deep, K.p[0].id) : null, seatNo === 0); if (q.won) hit(...D.won(q.deep, q.who.length > 1)); await race(new Promise(() => {})); }
   }
 }
 // 自分の出番、相棒の札選び待ち、放つかこいこいか
@@ -222,9 +224,9 @@ export const michi = (o) => ((io = o), {
   snap(m) { for (const q of m.q) { mend(q); if (q.t !== "yell") post(q); else if (G) { T.bubble(T.CALL[q.n]); sfx("call", { vol: 0.5 }); act(2, "cast"); } } },
   over: (m) => { post({ ...m, t: "over", names: o.room().cast.map((p) => p.name) }); return new Promise(() => {}); }, // 結果は自分の画面で出す
   stop() { $("#game")?.parentNode.querySelector(".c3s")?.remove(); C3.drop(); ctl.mode = ""; clearTimeout(ctl.hold); G = null; turn++; halt(); T.dress(false); S.co = null; M.wear(false); }, resume() {}, unbook() {},
-  bye: () => (K && two() ? "相棒はそのまま1人で続ける" : box()?.d ? "ロビーの「続きから」で再開できる" : "記録はまだない。次は最初から"), early: () => true,
+  bye: () => (K && two() ? "相棒はそのまま1人で続ける" : box(undefined, K?.day)?.d ? "ロビーの「続きから」で再開できる" : "記録はまだない。次は最初から"), early: () => true,
   // 記録。人数が同じ時だけ続きから遊べる
-  saved(n) { const s = box(); return s?.n === n && s.d?.v === 2 ? { t: (s.d.e ? M.nth(s.d.e) + " " : "") + (s.d.s >= R.LAST ? "道の主の手前から" : `${s.d.s + 1}段目から`), load: (at) => { const d = { ...s.d, p: [...s.d.p] }; if (n > 1 && at !== s.i) d.p.reverse(); return d; } } : null; },
+  saved(n, day) { const s = box(undefined, day); return s?.n === n && s.d?.v === 2 && (!day || s.d.y === day) ? { t: (s.d.e ? M.nth(s.d.e) + " " : "") + (s.d.s >= R.LAST ? "道の主の手前から" : `${s.d.s + 1}段目から`), load: (at) => { const d = { ...s.d, p: [...s.d.p] }; if (n > 1 && at !== s.i) d.p.reverse(); return d; } } : null; },
   deep: D,
   peek: () => ({ G, K, ctl, S, L, scr, U, T, M, R, spot, bits, P, atlas, state, view }),
 });
