@@ -9,6 +9,10 @@ import { DEEPS } from "../public/michi-gear.js";
 
 const MAX = 4, GAMES = { tama: Tama, oni: Oni, michi: Michi }, GOALS = { tama: [7, 9, 11, 20] }, TAG = 15, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)], FLOORS = ["rand", ...Object.keys(GROUND)];
 // GOALS: 何点先取か。無いゲームは点数を使わない。[2人, 3人, 4人, 上限]。TAG: 魂撃ちの2対2
+// リンクを貼った時の見出しと絵。絵の場所は https から書かないと読まれない。部屋のリンクには番号をのせる
+const card = (res, { origin, searchParams: q }) => {
+  const r = /^\d{4}$/.test(q.get("r") || "") && q.get("r"), put = (k, v) => ["meta[property=\"og:" + k + "\"]", { element: (e) => e.setAttribute("content", v) }], R = new HTMLRewriter().on(...put("image", `${origin}/og.jpg`)); if (r) R.on(...put("title", `三途　あいことば ${r}`)).on(...put("description", "ここを開いて、なまえを入れるだけ。同じ部屋で遊べる。")); return R.transform(res);
+};
 const json = (o) => Response.json(o, { headers: { "cache-control": "no-store" } });
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
 
@@ -177,6 +181,6 @@ export default {
       if (req.headers.get("upgrade") !== "websocket") return new Response("websocket only", { status: 426 });
       return room(ws[1]).fetch(req);
     }
-    return env.ASSETS.fetch(req);
+    const res = await env.ASSETS.fetch(req); return pathname === "/" && res.ok ? card(res, new URL(req.url)) : res;
   },
 };

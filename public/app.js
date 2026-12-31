@@ -49,7 +49,7 @@ function draw(now) {
   if (inGame()) return; nextDraw(screen !== "home" ? 300 : eco.on || now - touched > 15000 ? 83 : 42);
   const d = Math.min(2, devicePixelRatio || 1), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d), flat = innerHeight <= 520 && innerWidth >= 640, W = screen !== "home" ? innerWidth : flat ? innerWidth / 2 : Math.min(innerWidth, 460); // flat: 横向きのスマホ。左に絵、右に入力欄
   if (bg.width !== w || bg.height !== h) { bg.width = w; bg.height = h; } const k = [screen, w, h].join(); if (screen !== "home" && laid === k) return; laid = k;
-  g.setTransform(d, 0, 0, d, 0, 0); g.save(); if (innerWidth > W) { g.fillStyle = INK; g.fillRect(0, 0, innerWidth, innerHeight); g.translate(flat ? 0 : (innerWidth - W) / 2, 0); g.beginPath(); g.rect(0, 0, W, innerHeight); g.clip(); } scene(g, W, innerHeight, now / 1000, screen === "home"); g.restore();
+  g.setTransform(d, 0, 0, d, 0, 0); g.save(); if (innerWidth > W) { g.fillStyle = INK; g.fillRect(0, 0, innerWidth, innerHeight); g.translate(flat ? 0 : (innerWidth - W) / 2, 0); g.beginPath(); g.rect(0, 0, W, innerHeight); g.clip(); } scene(g, W, innerHeight, now / 1000, screen === "home"); g.restore(); bg.classList.add("on");
 }
 
 // 音の切り替え
@@ -211,5 +211,5 @@ eye?.addEventListener("resize", () => document.documentElement.classList.toggle(
 $("play").addEventListener("contextmenu", (e) => e.preventDefault()); // 長押しで端末のメニューを出さない
 document.addEventListener("visibilitychange", () => { if (!document.hidden && inGame()) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); });
 if (/^(localhost|127\.)/.test(location.hostname)) { window.__mods = mods; window.__room = () => { room = { ...room, seat: 0, cast: [{ name: "あかり" }, { name: "亡者・壱" }, { name: "さくらこ" }, { name: "ゆうと" }] }; screen = "play"; }; }
-mode(); show("home"); prime(GAMES.map(sign));
+mode(); show("home"); prime(GAMES.map(sign)); if ($("enter").dataset.wait) $("enter").requestSubmit(); // 読みこみが終わる前に押した人
 if (joining && store(sessionStorage, "sanzu-in") === link) connect(link); // 途中で読みこみ直した人は、そのまま元の部屋へ

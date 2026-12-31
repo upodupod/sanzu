@@ -13,7 +13,7 @@ button,input{font:inherit;color:inherit;border:0;border-radius:0}
 .big,.big *{touch-action:pinch-zoom!important}
 button{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:pan-x pan-y}
 :focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-#bg{position:absolute;inset:0;width:100%;height:100%}
+#bg{opacity:0;transition:opacity .3s}#bg.on{opacity:1}#home button:empty{visibility:hidden}#bg{position:absolute;inset:0;width:100%;height:100%}
 .screen{position:absolute;inset:0;max-width:460px;margin:auto;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;padding:max(16px,env(safe-area-inset-top)) 20px max(18px,env(safe-area-inset-bottom))}
 /* 斜めに切った板。::before が面、::after がずれた影 */
 .main,#invite,#games button,.seg button,#goal button,#bomb{position:relative;isolation:isolate;background:none}

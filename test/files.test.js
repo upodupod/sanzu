@@ -19,3 +19,7 @@ test("画面のファイル: お守りと秘宝の絵、札の裏の絵が全部
   const at = (f) => import(new URL(f, DIR)), [{ CHARM }, { RELIC }, { WHERE }, { BACK }, ...M] = await Promise.all(["oni-core.js", "michi-core.js", "feat.js", "oni-back.js", "mark/a.js", "mark/b.js", "mark/rel.js"].map(at)), has = Object.assign({}, ...M.map((m) => m.default));
   for (const k of [...Object.keys(CHARM), ...Object.keys(RELIC)]) assert.equal(typeof has[k], "function", k); assert.deepEqual(Object.keys(BACK).sort(), ["oni", ...Object.keys(WHERE)].sort());
 });
+
+test("画面のファイル: はじめに読む一覧がいまの取りこみと合っている(ずれたら node preload.mjs)", async () => {
+  const { graph, page } = await import("../preload.mjs"), s = readFileSync(new URL("index.html", DIR), "utf8"); assert.ok(graph().length > 100); assert.ok(s === page(s), "node preload.mjs を実行"); for (const f of ["og.jpg", "icon-180.png", "icon-512.png"]) assert.ok(readFileSync(new URL(f, DIR)).length > 1e4, f); JSON.parse(readFileSync(new URL("app.webmanifest", DIR), "utf8"));
+});
