@@ -206,11 +206,14 @@ async function fight(T, F) {
 }
 const copy = (o) => JSON.parse(JSON.stringify(o)); // 途中の記録。いま動いている分とつながらないように写しで残す
 const bag = (T) => ({ rest: 1, p: [player(T.me, T.life, T.ch, T.mk, T.lv, T.g)] }); // 相手のいない場面で自分の強化を見る時
+// 今日の記録。抜いた人数の多い方、全員抜きなら局数の少ない方を残す
+const score = (day, got, deals) => { if (P.day?.d > day) return; const q = P.day?.d === day ? P.day : { d: day, n: 0, got: -1, deals: 0 }; if (got > q.got || (got > 5 && deals < q.deals)) Object.assign(q, { got, deals }); q.n++; P.day = q; };
 let lane = "run"; // 今どちらを遊んでいるか。ふつうの6人抜き(run)か今日の6人抜き(drun)
 async function trip(o) {
   const day = o.day, slot = day ? "drun" : "run", T = day && !o.run ? D_.open(day) : o.run ? copy(o.run) : T_.begin(o.me, o.lv, o.deep), rookie = !P.seen && !day; info = T.info || { deals: 0, big: 0, bn: "", koi: 0, zap: 0 }; const save = () => { P[slot] = copy({ ...T, info }); keep(); }, R = (k) => (T.day ? D_.dice(T.day, T.s, 50 + k) : k < 3 && T.loot ? D_.dice(T.luck, T.s, 50 + k) : Math.random), H = T.heal || T_.HEAL; lane = slot;
   const get = async (spoil = [], o = {}, r = R(1)) => T_.pocket(T, await race(V.reward(T, "ch", T_.charms(T, r, spoil), { from: spoil, again: (L) => T_.charms(T, r, spoil, L), times: T_.redo(T.me), n: T_.take(T), ...o })));
   const ink = async (r = R(2)) => { const L = () => T_.marks(T, r), A = L(); if (!A.length) return; const m = await race(V.reward(T, "mk", A, { again: L, times: T_.redo(T.me), G: bag(T) })); for (const k of m.C) T.mk[k] = m.k; };
+  if (day && !o.run && P.drun?.day === day) { score(day, T_.nth(P.drun) - 1, P.drun.info?.deals || 0); P.drun = null; keep(); } // やり直し。途中までの分も記録に入れる
   let near = HOME[T.met.at(-1)] || HOME[T.me]; const hush = () => music(near, { soft: true }); // 選ぶ間は、さっきまでいたステージの曲が奥で鳴る
   if (!rookie && !o.run) { hush(); await get(); if (T_.early(T.me)) await ink(); }
   for (; T.s < 6; T.s++) {
@@ -218,7 +221,7 @@ async function trip(o) {
     if (!rookie || T.s) { T.gate ||= T_.gates(T, R(3)); save(); } hush(); let F; if (rookie && !T.s) { F = T_.foe(T.me === "tanu" ? "kapa" : "tanu", 0, T.lvl, Math.random); F.ch = ["chiri"]; F.lv = {}; await race(V.gate(T, [F])); } else F = await race(V.gate(T, T.gate)); T.gate = null; T.met.push(F.id); near = HOME[F.id]; const spoil = [...F.ch], won = await fight(T, F); if (!day) P.best = Math.max(P.best, T.s + (won ? 1 : 0)); if (!won) { P[slot] = null; keep(); break; } if (T.s === 5) { T.s = 6; break; }
     T.life = Math.min(T.max, T.life + H); T.loot = spoil; T.luck = Math.floor(Math.random() * 1e9); save(); T.s--;
   }
-  const won = T.s === 6, got = T.s; P[slot] = null; if (day) { const q = P.day?.d === day ? P.day : { d: day, n: 0, got: -1, deals: 0 }; if (got > q.got || (won && info.deals < q.deals)) Object.assign(q, { got, deals: info.deals }); q.n++; if (won) F_.hit("hi"); P.day = q; T.brag = D_.brag(T, got, info.deals, location.origin); } if (won) { if (!day) { P.won = { ...P.won, [T.lvl]: (P.won[T.lvl] || 0) + 1 }; P.crown = { ...P.crown, [T.me]: Math.max(P.crown?.[T.me] || 0, Object.keys(T_.LEVEL).indexOf(T.lvl) + 1) }; const H = (P.hell ||= { top: 0, seal: {} }), D = T.deep || 0, next = Math.min(T_.DEPTH, D + 1); if (D) H.seal[T.me] = Math.max(H.seal[T.me] || 0, D); if (T.lvl !== "yasashii" && next > H.top) { H.top = T.open = next; } F_.hit(F_.trip(Object.keys(T_.LEVEL).indexOf(T.lvl), P.crown, D)); } T.s = 5; music("win"); sfx("fanfare"); } else hush(); keep(); return race(V.ending(T, won, info));
+  const won = T.s === 6, got = T.s; P[slot] = null; if (day) { score(day, got, info.deals); if (won) F_.hit("hi"); T.brag = D_.brag(T, got, info.deals, location.origin); } if (won) { if (!day) { P.won = { ...P.won, [T.lvl]: (P.won[T.lvl] || 0) + 1 }; P.crown = { ...P.crown, [T.me]: Math.max(P.crown?.[T.me] || 0, Object.keys(T_.LEVEL).indexOf(T.lvl) + 1) }; const H = (P.hell ||= { top: 0, seal: {} }), D = T.deep || 0, next = Math.min(T_.DEPTH, D + 1); if (D) H.seal[T.me] = Math.max(H.seal[T.me] || 0, D); if (T.lvl !== "yasashii" && next > H.top) { H.top = T.open = next; } F_.hit(F_.trip(Object.keys(T_.LEVEL).indexOf(T.lvl), P.crown, D)); } T.s = 5; music("win"); sfx("fanfare"); } else hush(); keep(); return race(V.ending(T, won, info));
 }
 
 // 押せるところ
@@ -234,7 +237,7 @@ let free = false; $("#game").addEventListener("pointerdown", () => (free = !ask 
 host.addEventListener("contextmenu", (e) => e.preventDefault());
 
 // 1人用。表紙で「部屋へ」を押したら back を呼ぶ
-function alone(back) { home = back; link = null; run(async () => { for (let again = null; ;) { $("#game").hidden = true; let o = again; if (!o) { music("select"); o = await race(V.title(P)); keep(); if (!o) return back(); } const r = await trip(o), me = o.run?.me || o.me; again = !r ? null : o.day ? { day: o.day } : { me, lv: o.run?.lvl || o.lv, deep: r === true ? o.run?.deep || o.deep : (P.deep = r) }; if (again?.deep) again.lv = "futsu"; } }).catch(() => {}); }
+function alone(back) { home = back; link = null; run(async () => { for (let again = null; ;) { $("#game").hidden = true; let o = again; if (!o) { music("select"); o = await race(V.title(P)); keep(); if (!o) return back(); } const r = await trip(o), me = o.run?.me || o.me; again = !r ? null : o.day ? { day: D_.today() } : { me, lv: o.run?.lvl || o.lv, deep: r === true ? o.run?.deep || o.deep : (P.deep = r) }; if (again?.deep) again.lv = "futsu"; } }).catch(() => {}); }
 export const oni = (io) => ({
   begin(m) { link = { send: io.send }; seated = m.me; run(() => duel(m)).catch(() => {}); },
   snap(m) { for (const q of m.q) { q.at = performance.now(); if (q.t !== "yell") Q.push(q); else if (S.G) { const y = CAST[S.G.p[1].id.split(":")[0]].yell; say(1, y[q.n % y.length]); sfx("call", { vol: 0.4 }); men[1]?.act("cast"); } } if (Q.length) bell?.(); },
@@ -243,7 +246,7 @@ export const oni = (io) => ({
   async book(k) { host.dataset.book = 1; await fonts(); if (!host.dataset.book || S.on) return; size(); host.hidden = false; V.over.textContent = ""; V[k](null); }, unbook,
   kinds: Object.keys(CHARM).length, early: () => !S.G, front: () => alone(home), fold: () => { const e = V.over.lastElementChild; if (!e?.matches(".ref")) return false; V.shut(e); return true; },
   hint() { const d = D_.today(), r = P.drun?.day === d ? P.drun : null; return P.run ? `続き ${T_.nth(P.run)}人目` : !P.seen ? "" : r ? `今日の続き ${T_.nth(r)}人目` : P.day?.d === d ? `今日の記録 ${P.day.got}人抜き` : "今日の6人抜き 未挑戦"; }, // ロビーのボタンに添える一言
-  saved: () => (P[lane] ? `${T_.nth(P[lane])}人目の${P[lane].loot ? "前" : "最初"}から再開できる` : "ここまでの分は残らない"),
+  saved: () => (lane === "drun" && P.drun && P.drun.day !== D_.today() ? "日付が変わった。続きは残らない" : P[lane] ? `${T_.nth(P[lane])}人目の${P[lane].loot ? "前" : "最初"}から再開できる` : "ここまでの分は残らない"),
   stop: halt, resume() {}, solo: alone,
   note(s) { if (S.on) pop(innerWidth / 2, 70, s, { size: 20, ms: 2600, up: 10 }); }, // 遊んでいる最中の知らせ
   who: (m, i) => (i !== seated && m.who[0] === m.who[1] ? m.who[i] + ":1" : m.who[i]), hue: (m, i) => (i !== seated && m.who[0] === m.who[1] ? skin(m.who[i] + ":1") : CAST[m.who[i]]).col, paint: (g, x, y, w, m) => poster(g, x, y, w, m.who[m.win]),
