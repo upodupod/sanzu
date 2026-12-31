@@ -1,11 +1,12 @@
 import { DurableObject } from "cloudflare:workers";
 import { Tama } from "./tama.js";
 import { Oni } from "./oni.js";
+import { Michi } from "./michi.js";
 import * as brains from "./brains.js";
 import { STAGES } from "../public/tama-core.js";
 import { GROUND } from "../public/oni-core.js";
 
-const MAX = 4, GAMES = { tama: Tama, oni: Oni }, GOALS = { tama: [7, 9, 11, 20] }, TAG = 15, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)], FLOORS = ["rand", ...Object.keys(GROUND)];
+const MAX = 4, GAMES = { tama: Tama, oni: Oni, michi: Michi }, GOALS = { tama: [7, 9, 11, 20] }, TAG = 15, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)], FLOORS = ["rand", ...Object.keys(GROUND)];
 // GOALS: 何点先取か。無いゲームは点数を使わない。[2人, 3人, 4人, 上限]。TAG: 魂撃ちの2対2
 const json = (o) => Response.json(o, { headers: { "cache-control": "no-store" } });
 const seed = () => crypto.getRandomValues(new Uint32Array(1))[0];
@@ -59,9 +60,10 @@ export class Room extends DurableObject {
     if (m.t === "hello") return this.hello(ws, m);
     const i = this.players.findIndex((q) => q.ws === ws);
     if (i < 0) return;
-    if (m.t === "start" && (this.phase === "lobby" || this.phase === "over")) return this.begin(m.game);
+    if (m.t === "start" && (this.phase === "lobby" || this.phase === "over")) return this.begin(m.game, m.load);
     if (m.t === "exit") return this.exit(this.players[i]);
     if (m.t === "lobby" && (this.phase === "over" || (this.cast.includes(this.players[i]) && this.cast.some((q) => !q.cpu && !q.ws)))) return this.lobby();
+    if (m.t === "alone" && this.paused && this.coop) return this.part(); // 切れた相棒を待たずに1人で続ける
     if (m.t === "ok" && this.phase === "teach") { (this.players[i].seen ||= {})[this.next] = 1; return this.taught(); }
     if (m.t === "cpu" && (this.phase === "lobby" || this.phase === "over")) { // 空いた席にCPUを入れる・外す
       if (m.on && this.players.length + this.cpus.length < MAX) this.join(false); else if (!m.on && this.cpus.splice((m.n | 0) - this.players.length, 1).length) { this.set.duo = 0; for (const c of this.cpus) c.auto = false; } // 1人外したら個人戦に戻る
@@ -80,9 +82,16 @@ export class Room extends DurableObject {
     const i = this.cast.indexOf(p); if (i < 0 || !["teach", "ready", "play"].includes(this.phase)) return;
     this.paused = false; const rest = this.cast.filter((q) => q !== p && !q.cpu), news = (cpu) => rest.forEach((q) => this.send(q, { t: "news", name: p.name, cpu }));
     if (!rest.length) return this.lobby();
+    if (this.coop && this.game) return this.part(i);
     this.cast[i] = { cpu: true, name: p.name, wins: 0 };
     if (this.cast.length > 2) { this.seats[i].cpu = true; this.sync(); news(1); return this.taught(); }
     if (this.game?.leave(i)) this.finish(); else this.lobby(); news(0);
+  }
+  // 協力の遊び。1人抜けても残った人がそのまま続ける
+  get coop() { return GAMES[this.next]?.least === 1; }
+  part(i) {
+    this.paused = false; this.cast.forEach((p, k) => { if (p.cpu || (i === undefined ? p.ws : k !== i)) return; this.cast[k] = { cpu: true, name: p.name, wins: 0 }; this.game.leave(k); this.deal(() => ({ t: "news", name: p.name })); });
+    this.sync(); if (this.game.over) this.finish();
   }
   hello(ws, m) {
     if (this.players.some((q) => q.ws === ws)) return;
@@ -105,12 +114,12 @@ export class Room extends DurableObject {
   }
   intro(i, wait) { return { ...this.game.intro(i), t: "begin", game: this.game.constructor.id, wait }; }
   result() { return { ...this.game.over, t: "over", game: this.game.constructor.id, tag: this.tag }; }
-  begin(id) {
+  begin(id, load) {
     const Game = Object.hasOwn(GAMES, id) ? GAMES[id] : null;
-    const here = this.players.filter((q) => q.ws), max = Game?.seats || MAX;
-    if (!Game || here.length + this.cpus.length < 2 || here.length > max) return; // 2人専用の遊びは、人が3人以上だと始められない
+    const here = this.players.filter((q) => q.ws), max = Game?.seats || MAX, cpus = Game?.least ? [] : this.cpus;
+    if (!Game || here.length + cpus.length < (Game.least || 2) || here.length > max) return; // 2人専用の遊びは、人が3人以上だと始められない
     this.stop(); this.players = here; this.paused = false; if (this.set.duo) this.fill();
-    this.cast = [...here, ...this.cpus].slice(0, max); this.seats = this.cast.map((p) => ({ away: false, cpu: !!p.cpu, wit: this.set.wit }));
+    this.cast = [...here, ...(Game.least ? [] : this.cpus)].slice(0, max); this.load = load; this.seats = this.cast.map((p) => ({ away: false, cpu: !!p.cpu, wit: this.set.wit }));
     this.next = id; this.game = null; this.phase = "teach"; this.sync(); this.deal(() => ({ t: "teach", game: id }));
     this.timer = setTimeout(() => this.launch(), 45000); this.taught();
   }
@@ -118,7 +127,7 @@ export class Room extends DurableObject {
   taught() { if (this.phase === "teach" && this.cast.some((q) => q.ws) && this.cast.every((p) => p.cpu || !p.ws || p.seen?.[this.next])) this.launch(); }
   launch() {
     clearTimeout(this.timer); const id = this.next, Game = GAMES[id], { goals, ...set } = this.rules();
-    this.tag = seed().toString(36); this.game = Object.assign(new Game({ seats: this.seats, seed: seed(), goal: goals[id], was: this.was, ...set }), brains[id]); this.was = this.game.ground || this.was;
+    this.tag = seed().toString(36); this.game = Object.assign(new Game({ seats: this.seats, seed: seed(), goal: goals[id], was: this.was, load: this.load, ...set }), brains[id]); this.was = this.game.ground || this.was;
     this.phase = "ready"; this.sync(); this.deal((i) => this.intro(i, this.game.wait));
     this.timer = setTimeout(() => { this.phase = "play"; this.sync(); this.run(Game.fps); }, this.game.wait * 1000);
   }
@@ -127,10 +136,10 @@ export class Room extends DurableObject {
     this.loop = setInterval(() => {
       const now = Date.now(), gone = this.cast.filter((p) => !p.cpu && !p.ws);
       // 接続が切れた人を少し待つ。戻らなければ、その人ぬきで続ける（相手がいなくなれば部屋に戻る）
-      const alone = this.cast.every((p) => p.cpu || !p.ws) || this.cast.length - gone.length < 2, limit = alone ? this.hold() : 8000, wait = gone.some((p) => now - p.gone < limit);
+      const alone = this.cast.every((p) => p.cpu || !p.ws) || (!this.coop && this.cast.length - gone.length < 2), limit = alone || this.coop ? this.hold() : 8000, wait = gone.some((p) => now - p.gone < limit);
       if (wait !== !!this.paused) { this.paused = wait; this.sync(); }
       if (wait) return void (last = now);
-      if (alone) return this.lobby();
+      if (alone) return this.lobby(); if (this.coop && gone.length) return this.part();
       this.cast.forEach((p, i) => (this.seats[i].away = !p.cpu && !p.ws));
       acc = Math.min(0.25, acc + (now - last) / 1000); last = now;
       while (acc >= 1 / fps) {
@@ -143,7 +152,7 @@ export class Room extends DurableObject {
   }
   finish() {
     this.stop(); this.phase = "over";
-    const { win, team } = this.game.over; this.cast.forEach((p, i) => { if (i === win || (team && team[i] === team[win])) p.wins++; });
+    const { win, team, co } = this.game.over; if (!co) this.cast.forEach((p, i) => { if (i === win || (team && team[i] === team[win])) p.wins++; });
     this.sync(); this.deal(() => this.result());
   }
   stop() { clearTimeout(this.timer); clearInterval(this.loop); }

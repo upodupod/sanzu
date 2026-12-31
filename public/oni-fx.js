@@ -11,7 +11,7 @@ export const petals = (c, n, v) => { const [x, y] = spot(c); burst(x, y, BLOOM[m
 // クラスごとの光り方。音と粒の形で、どの系統が効いたか分かる
 const AURA = { baku: ["#ff3b52", GOLD, "ember"], noroi: ["#c9a0ff", "#6a3dff", "wisp"], mori: ["#8fc4ff", "#fff", "shard"], meki: ["#8fe0c0", "#fff", "spark"], hori: ["#ffa64d", INK, "ink"] };
 export const tone = (k) => "f_" + (CHARM[k]?.k || "all");
-export function glow(i, k) { const o = $(`.of[data-c="${k}"]`, side(i)); if (!o) return; const r = o.getBoundingClientRect(), [a, b, kind] = AURA[CHARM[k]?.k] || [GOLD, "#fff", "petal"], x = r.left + r.width / 2, y = r.top + r.height / 2; ring(x, y, a, 46, 7); burst(x, y, [a, b], 12, 210, kind); }
+export function glow(i, k) { if (i > 1) return; const o = $(`.of[data-c="${k}"]`, side(i)); if (!o) return; const r = o.getBoundingClientRect(), [a, b, kind] = AURA[CHARM[k]?.k] || [GOLD, "#fff", "petal"], x = r.left + r.width / 2, y = r.top + r.height / 2; ring(x, y, a, 46, 7); burst(x, y, [a, b], 12, 210, kind); }
 
 // いまのリーダーの姿を写して、帯の上に大きく立たせる
 function art(i) { const s = $(".hero", side(i)), c = el("canvas", "art"); if (s?.width) { c.height = Math.min(s.height, 320); c.width = Math.round((c.height * s.width) / s.height); c.getContext("2d").drawImage(s, 0, 0, c.width, c.height); } return c; }
