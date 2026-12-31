@@ -42,7 +42,7 @@ function layout() {
   L.pal = { x: 146 * u, y: py, w: W - 150 * u, h: ph };
   const Z = Math.min(1.6, devicePixelRatio || 1), cv = (c, x, y, w, h, fit) => { at(c, x, y, w, h); c.width = w * Z; c.height = h * Z; c.z = Z; c.fit = fit; };
   // 敵。画面の上半分に大きく立たせる
-  const fw = W * 0.86, fhh = L.foe.h - 22 * u, s = Math.min((fhh - 6 * u) / 415, (W * 0.98) / 560); cv(C[1], W - fw, 22 * u, fw, fhh, { x: fw * 0.52, y: fhh - 4 * u, s });
+  const fw = W * 0.86, fhh = L.foe.h - 22 * u, s = Math.min((fhh - 6 * u) / 415, (W * 0.98) / 560); L.fx = sp < 110 * u ? 0.66 : 0.587; cv(C[1], W - fw, 22 * u, fw, fhh, { x: L.fx * W - (W - fw), y: fhh - 4 * u, s }); // 低い画面では右へ寄せて、攻撃の予告から顔を離す
   // 2人。胸から上
   const bust = (id, w, h, m) => { const [ax, ay, z] = aimOf(id), k = (h / 172) * z; return { x: w / 2 - ax * k * (m ? -1 : 1), y: h * 0.42 - ay * k, s: k }; }, G = S.G;
   cv(C[0], 0, py - 14 * u, two ? 104 * u : 150 * u, ph + 14 * u, G && bust(G.p[0].id, two ? 104 * u : 150 * u, ph + 14 * u, 0)); C[2].hidden = !two; if (two) cv(C[2], W - 112 * u, py - 14 * u, 112 * u, ph + 14 * u, bust(G.p[2].id, 112 * u, ph + 14 * u, 1)); else C[2].width = 0; easels(C);
@@ -81,7 +81,7 @@ export function lifeBar(i, v, max, now) {
 // 次に減る分を帯の上に重ねる
 const ghost = (i, v, d, max) => { const g = $("u", lifeBox[i]), n = Math.min(v, d); g.style.left = ((v - n) / max) * 100 + "%"; g.style.width = (n / max) * 100 + "%"; };
 const mid = (e) => { const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
-export const heart = (i) => { if (i === 1) return [L.ox + L.W * 0.58, L.foe.h * 0.54]; if (i === 2 && pal()) return [L.ox + L.W - 56 * L.u, L.me.y + 26 * L.u]; const r = q(".pl").getBoundingClientRect(); return [r.left + 60 * L.u, r.top + r.height / 2]; };
+export const heart = (i) => { if (i === 1) return [L.ox + L.W * (L.fx || 0.58), L.foe.h * 0.54]; if (i === 2 && pal()) return [L.ox + L.W - 56 * L.u, L.me.y + 26 * L.u]; const r = q(".pl").getBoundingClientRect(); return [r.left + 60 * L.u, r.top + r.height / 2]; };
 export const seatAt = (i) => (i === 2 ? heart(2) : i === 1 ? heart(1) : [L.ox + 50 * L.u, L.me.y + 26 * L.u]);
 
 /* ---- 敵の予告 ---- */

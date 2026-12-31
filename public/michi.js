@@ -45,7 +45,7 @@ let state = ""; // 相棒がいま何をしているか
 const passing = () => ctl.mode === "play" && ctl.sel !== null && M.canPass(G, 0);
 const mine = () => (ctl.mode === "pick" ? "どれを取る?" : ctl.mode === "play" ? (G.p[2] ? "あなたの番" : `あなたの番 あと${G.p[0].left}枚`) : view === "decide" ? "相談中" : G.p[0].held && G.p[2] ? "動けない" : "あなた");
 function hud(off) {
-  labels(); burn(G.koi > 0); heat(G.koi ? 1 : G.life <= G.max * 0.3 || G.foe.mad ? 0.6 : 0); bar(M.seen(G, 0)); T.forecast(off === "none" ? { ...G, act: null } : G, off === "none" ? "" : off); T.refresh(off === "none" ? { ...G, act: null } : G); T.seats(off === "none" ? { ...G, act: null } : G, state, passing(), mine(), !!ctl.mode); eyes();
+  labels(); burn(G.koi > 0); heat(heated()); bar(M.seen(G, 0)); T.forecast(off === "none" ? { ...G, act: null } : G, off === "none" ? "" : off); T.refresh(off === "none" ? { ...G, act: null } : G); T.seats(off === "none" ? { ...G, act: null } : G, state, passing(), mine(), !!ctl.mode); eyes();
 }
 const lives = () => { life(0, G.life, G.max); life(1, G.foe.life, G.foe.max); };
 function jot(q) { // 戦闘ログ
@@ -86,13 +86,13 @@ async function show(q) {
   if (t === "pass") { sfx("card"); place(G); const [x, y] = from(i ? 0 : 2); ring(x, y, GOLD, 60, 8); if (i) { pop(innerWidth / 2, L.hy - L.bh * 0.8, "相棒から1枚", { size: 26, col: GOLD, ms: 1200 }); fresh([q.c]); setTimeout(() => S.G && fresh(), 2200); } await nap(260); return hud(); }
   if (t === "nagare") { sfx("nagare"); await banner("流れ", "次の局は倍率+1から", "k", 850); return; }
   if (t === "slay") { D.slay(G.foe.id); ctl.off(); const [x, y] = heart(1); lives(); act(1, "die"); act(0, "win"); act(2, "win"); music(null); burn(false); sfx("ko"); await wait(110); flash("#fff", 0.8); shake(1.6); crush(x, y); ring(x, y, GOLD, 220, 26); burst(x, y, [RED, GOLD, "#fff", "#000"], 40, 620, "shard"); whose(1); await banner("撃破", T.nmOf(G.foe.id) + "をたおした", "g", 1300); await nap(150); return; }
-  if (t === "fall") { ctl.off(); act(0, "die"); act(2, "die"); act(1, "win"); music(null); burn(false); sfx("ko"); flash("#fff", 0.7); shake(1.4); whose(1); await banner("敗北", "命が尽きた", "k", 1300); await nap(200); }
+  if (t === "fall") { ctl.off(); act(0, "die"); act(2, "die"); act(1, "win"); music(null); burn(false); sfx("lose"); flash("#fff", 0.7); shake(1.4); whose(1); await banner("敗北", "命が尽きた", "k", 1300); await nap(200); }
 }
 // 変わり札。まんなかで大きく見せて、起きたことを1行で出す
 const SAID = { ten: (v) => (v ? `${v}枚さらった` : "場は空っぽ"), fuku: () => "倍率+1", kusu: () => "命+6", kaze: () => "攻撃を吹き飛ばす", onibi: () => "敵を焼く", nise: () => "何も取れない", akumu: () => "命-3", bin: (v) => (v ? "倍率-1" : "倍率はもう最低") };
 async function odd(q) {
-  const D = M.KA[q.k], u = L.u, x = innerWidth / 2, y = (L.fy0 + L.fy1) / 2, bad = !D.good; put(q.c, L.W / 2, y, L.fs * 1.7, 0, 62, true); sfx(bad ? "nagare" : "reveal", { vol: 0.8 }); if (q.i !== 1) act(q.i, "cast"); await nap(150); ring(x, y, D.c, 110, 12); if (!bad) rays(x, y, D.c, 190, 0.5); pop(x, y + L.fh * 1.02, `${D.n}<small>${SAID[q.k](q.n)}</small>`, { size: 32, ms: 1500, up: 4, col: D.c });
-  if (q.k === "ten") { sfx("swing"); C3.swoop({ host: $("#game").parentNode, y: Math.max(0, L.fy0 - 70 * u), h: L.fy1 - L.fy0 + 140 * u, left: q.i === 1 }); burst(x, y, ["#fff6e4", RED, "#160a10"], 26, 420, "shard"); } else if (q.k === "kaze") { sfx("swing"); for (const k of [-0.3, 0, 0.3]) slash(x, y + k * 160 * u, k * 0.6, 330, D.c, 12); } else if (q.k === "akumu") { hurt(G, 0, q.n, { by: D.n }); act(0, "hurt"); act(2, "hurt"); } else burst(x, y, [D.c, "#fff", GOLD], 18, 260, bad ? "wisp" : "spark");
+  const D = M.KA[q.k], u = L.u, x = innerWidth / 2, y = (L.fy0 + L.fy1) / 2, bad = !D.good; put(q.c, L.W / 2, y, L.fs * 1.7, 0, 62, true); sfx(q.k === "ten" ? "ten" : bad ? "nagare" : "reveal", { vol: 0.8 }); if (q.i !== 1) act(q.i, "cast"); await nap(150); ring(x, y, D.c, 110, 12); if (!bad) rays(x, y, D.c, 190, 0.5); pop(x, y + L.fh * 1.02, `${D.n}<small>${SAID[q.k](q.n)}</small>`, { size: 32, ms: 1500, up: 4, col: D.c });
+  if (q.k === "ten") { C3.swoop({ host: $("#game").parentNode, y: Math.max(0, L.fy0 - 70 * u), h: L.fy1 - L.fy0 + 140 * u, left: q.i === 1 }); burst(x, y, ["#fff6e4", RED, "#160a10"], 26, 420, "shard"); } else if (q.k === "kaze") { sfx("swing"); for (const k of [-0.3, 0, 0.3]) slash(x, y + k * 160 * u, k * 0.6, 330, D.c, 12); } else if (q.k === "akumu") { hurt(G, 0, q.n, { by: D.n }); act(0, "hurt"); act(2, "hurt"); } else burst(x, y, [D.c, "#fff", GOLD], 18, 260, bad ? "wisp" : "spark");
   await nap(430); const e = node(q.c); if (e) { e.style.opacity = 0; e.style.transition = "opacity .16s"; } await nap(150); wipe(q.c); place(G); lives(); hud();
 }
 // 敵の技。名前と、実際に起きたことの数字を出す
@@ -169,22 +169,26 @@ function coach() { if (tut && tut < 3) hint(STEP[tut - 1](), L.ny + 2 * L.u); el
 function status() { const p = G.p[2], on = ctl.mode; state = !p ? "" : view === "decide" ? "talk" : view === "other" ? "pick" : p.held ? "held" : p.left > 0 && p.hand.length ? "think" : "done"; whose(on ? 0 : 1); T.seats(G, state, passing(), mine(), !!on); eyes(); }
 const bow = (o) => { scr = o; }; // いま重ねて出している画面
 function table(foe) { foeNow = foe; G = board(foe); flying = fly = null; prev = new Map(); G.hp = [G.life, G.foe.life]; S.G = G; $("#game").hidden = false; V.over.textContent = ""; bare(); T.dress(true); size(); seatMen(G.p[0].id, G.p[1].id, G.p[2]?.id); life(0, G.life, G.max, true); life(1, G.foe.life, G.foe.max, true); T.refresh(G); feed(G); whose(1); }
-const desk = () => { S.G = G = null; ctl.mode = ""; T.shutBox(); $("#game").hidden = true; calmly(); };
-let near = "toba", rest = null; // rest: いまいる寄り道
-const hush = () => music(near, { soft: true });
+const desk = () => { S.G = G = null; heat(0); ctl.mode = ""; T.shutBox(); $("#game").hidden = true; calmly(); };
+let rest = null, stage = ""; // rest: いまいる寄り道、stage: いま出ている画面
+const hush = () => music("tabi");
+// 戦いの曲。道の主と強敵には専用の曲、ふつうの敵は段ごとに場所の曲と入れかわり
+const tune = (f) => (M.BOSS.includes(f.id) ? "nushi" : f.hard || K.step % 2 ? "michi" : M.FOE[f.id].home);
+// 曲の重ね。こいこいの間、半分まで弱った主、命の4分の1を持っていく攻撃の前に全部重なる
+const heated = () => (G.koi || (M.BOSS.includes(G.foe.id) && G.foe.life <= G.foe.max / 2) || (G.act?.n || 0) >= G.life / 4 ? 1 : G.life <= G.max * 0.3 || G.foe.mad ? 0.6 : 0);
 async function gift(q) {
-  rest = null; desk(); hush(); if (q.done) return bow(U.idle("相棒を待っている", bag())); const H = { me: K.p[0].id, ch: [...K.p[0].ch], lv: K.p[0].lv }, my = ++turn, B = bag(), go = async (k, o) => { const a = await V.reward(H, k, q[k][0], { again: (_, n) => q[k][n], times: q[k].length - 1, G: B, ...o }); return my === turn ? a : new Promise(() => {}); }; bow(null);
+  rest = null; stage = "gift"; desk(); hush(); if (q.done) return bow(U.idle("相棒を待っている", bag())); const H = { me: K.p[0].id, ch: [...K.p[0].ch], lv: K.p[0].lv }, my = ++turn, B = bag(), go = async (k, o) => { const a = await V.reward(H, k, q[k][0], { again: (_, n) => q[k][n], times: q[k].length - 1, G: B, ...o }); return my === turn ? a : new Promise(() => {}); }; bow(null);
   const c = await go("ch", { n: q.n }), k = q.mk && (await go("mk")); send({ t: "got", c, m: k ? q.mk.flat().indexOf(k) : 0 });
 }
 const ids = () => K.p.map((p) => p.id), mapOf = (q, o = {}) => chart(q, { T: atlas.m, trail: atlas.a, K, two: two(), ids: ids(), bag: bag(), ...o });
 function face(q) { // 地図、秘宝選び、寄り道
-  rest = q.t === "stop" ? q : null; desk(); turn++; hush(); if (q.t === "road") { atlas = { m: q.save.m, a: q.save.a }; bow(mapOf(q, { send })); box(q.save.s > 0 && { n: two() ? 2 : 1, i: two() ? seatNo : 0, d: q.save }); } else if (q.t === "trove") bow(U.trove(q, K, two(), bag(), send)); else bow(U.stop(q, K, me(), two(), bag(), send));
+  if (stage === "road" && q.t !== "road") sfx(q.k === "fire" ? "fire" : q.ev === "ten" ? "ten" : "foot"); stage = q.t; rest = q.t === "stop" ? q : null; desk(); turn++; hush(); if (q.t === "road") { atlas = { m: q.save.m, a: q.save.a }; bow(mapOf(q, { send })); box(q.save.s > 0 && { n: two() ? 2 : 1, i: two() ? seatNo : 0, d: q.save }); } else if (q.t === "trove") bow(U.trove(q, K, two(), bag(), send)); else bow(U.stop(q, K, me(), two(), bag(), send));
 }
 // 届いた番号を手元の並び(0 自分、1 敵、2 相棒)に直す
 function mend(q) { const f = (o) => o && o.i === 1 && (o.i = 2); f(q); f(q.a); f(q.v?.a); q.fx?.forEach(f); return q; }
 async function trip(m) {
-  seatNo = m.me; sent = m.v?.k0 || 0; tut = P.co ? 0 : 1; K = m.kit; view = ""; atlas = null; if (m.now) mend(m.now); if (m.ph === "lead") { if (!m.set[m.me]) { music("select"); const my = ++turn; V.lead(P, Infinity, "これで行く", "相棒を待っている").then((id) => { if (my !== turn) return; keep(); send({ t: "lead", id }); }); } else bow(U.idle("相棒が選んでいる")); }
-  if (m.ph === "fight") { near = M.FOE[m.foe.id].home; table(m.foe); mend({ v: m.v }); sync(m.v); make(G.mk, {}, G.p[0].id); stain(G); if (m.now.t === "wait" && m.now.c >= 0) { fly = m.now.c; sync(m.v); const [x, y] = deckAt(); put(fly, x + 6 * L.u, y - 14 * L.u, L.fs * 1.2, 0, 44, true, 0); } prev = new Map(M.whole(G).L.map((y) => [y.k, y.pts])); lives(); music(near); hud(); hand0(); post(m.now); } else if (m.now) post(m.now);
+  seatNo = m.me; sent = m.v?.k0 || 0; tut = P.co ? 0 : 1; K = m.kit; view = ""; atlas = null; if (m.now) mend(m.now); if (m.ph === "lead") { if (!m.set[m.me]) { music("select"); ready("tabi"); const my = ++turn; V.lead(P, Infinity, "これで行く", "相棒を待っている").then((id) => { if (my !== turn) return; keep(); send({ t: "lead", id }); }); } else bow(U.idle("相棒が選んでいる")); }
+  if (m.ph === "fight") { table(m.foe); mend({ v: m.v }); sync(m.v); make(G.mk, {}, G.p[0].id); stain(G); if (m.now.t === "wait" && m.now.c >= 0) { fly = m.now.c; sync(m.v); const [x, y] = deckAt(); put(fly, x + 6 * L.u, y - 14 * L.u, L.fs * 1.2, 0, 44, true, 0); } prev = new Map(M.whole(G).L.map((y) => [y.k, y.pts])); lives(); music(tune(m.foe)); hud(); hand0(); post(m.now); } else if (m.now) post(m.now);
   for (;;) {
     const q = await next(); pace(); stop(); while (ctl.drag?.on) await nap(40); if (q.kit) { K = q.kit; C3.want(["dai", ...K.p.map((p) => p.id)]); }
     if (q.v && G) { // 戦いの出来事
@@ -199,7 +203,7 @@ async function trip(m) {
     if (q.t === "lot") { await scr?.lot?.(q.v, q.pick, wait); stop(); continue; } if (q.t === "look") { scr?.look?.(q.s, q.v); continue; } if (q.t === "prize") { turn++; await U.prize(q.k); stop(); continue; }
     if (q.t === "done") { turn++; V.over.textContent = ""; bow(rest ? U.stop({ ...rest, done: 1 }, K, me(), true, bag(), send) : U.idle("相棒を待っている", bag())); continue; } if (q.t === "mate") { scr?.life?.(K, q.rel); if (rest) rest.rel = q.rel; pop(innerWidth / 2, 66, "相棒 " + q.s, { size: 22, ms: 1600, up: 8, col: GOLD }); sfx("tick"); continue; }
     if (q.t === "news") { turn++; await U.result(q, K, scr); stop(); continue; }
-    if (q.t === "meet") { turn++; near = M.FOE[q.foe.id].home; ready(near); desk(); V.over.textContent = ""; bow(null); foeNow = q.foe; await V.versus(K.p[0].id, q.foe.id, two() ? K.p[1].id : null); stop(); table(q.foe); if (D.meet(q.foe.id)) await U.greet(q.foe.id, two()); music(M.BOSS.includes(q.foe.id) ? "fight" : near); continue; }
+    if (q.t === "meet") { turn++; stage = ""; ready(tune(q.foe)); desk(); V.over.textContent = ""; bow(null); foeNow = q.foe; await V.versus(K.p[0].id, q.foe.id, two() ? K.p[1].id : null, ["gate", { rate: M.BOSS.includes(q.foe.id) ? 0.86 : 1 }]); stop(); table(q.foe); if (D.meet(q.foe.id)) await U.greet(q.foe.id, two()); music(tune(q.foe)); continue; }
     if (q.t === "won") { if (G) { G.life = K.life; life(0, K.life, K.max); const [x, y] = heart(0); if (q.rest) pop(x + 30 * L.u, y - 30 * L.u, "+" + q.rest, { col: "#7dff9e", size: 34 }); sfx("heal"); await nap(620); } if (tut) { tut = 0; P.co = 1; keep(); } continue; }
     if (q.t === "bye") { pop(innerWidth / 2, innerHeight * 0.4, "ここから1人<small>敵も1人分に軽くなる</small>", { size: 30, ms: 2200, up: 6 }); if (G?.p[2]) { alone(); place(G, true); hud(); } continue; }
     if (q.t === "over") { desk(); turn++; box(null); if (q.won) { music("win"); sfx("fanfare"); } else hush(); U.ending(q, K.p[0].id, q.names, send, q.won ? D.clear(q.deep, K.p[0].id) : null, seatNo === 0); await race(new Promise(() => {})); }
