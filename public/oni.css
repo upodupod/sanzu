@@ -328,3 +328,9 @@ h1{font-size:44px}
 @media (orientation:landscape) and (max-height:520px){.fin .tx:not(.dim){align-self:flex-start;background:rgba(11,5,7,.82);padding:4px 10px}}
 /* 今日の道連れの決まり */
 .dl1{color:var(--gold)}.dl1 b{font:400 18px/1.2 Fude,Goth;margin-right:8px}.dyl{justify-content:center}.top1{color:var(--gold);font:400 20px/1.2 Fude,Goth}
+/* 猫又: 化ける先の月(mo)と、化けたあとの月(bk)。塗り壁: 壁を崩せる札(kz) */
+.k.tgt.mo::before{width:auto;height:auto;padding:calc(4*var(--u)) calc(5*var(--u));right:-5%;top:-3%;clip-path:none;border-radius:calc(9*var(--u));font-size:calc(13*var(--u));box-shadow:0 0 0 calc(1.5*var(--u)) var(--ink)}.k.sm.tgt.mo::before{width:auto;height:auto;font-size:calc(24*var(--u))}
+.bk{position:absolute;left:-6%;top:-4%;z-index:5;padding:calc(4*var(--u)) calc(5*var(--u));font:400 calc(16*var(--u))/1 Fude,Goth;color:#fff;background:#b0208a;box-shadow:0 0 0 calc(1.5*var(--u)) var(--ink),0 0 0 calc(3*var(--u)) #ff7ad0;border-radius:calc(9*var(--u));white-space:nowrap}.k.sm .bk{font-size:calc(27*var(--u))}
+.k.kz:not(.tgt)::before{content:"崩";position:absolute;right:-5%;top:-3%;z-index:4;padding:calc(3*var(--u)) calc(4*var(--u));font:400 calc(14*var(--u))/1 Fude,Goth;color:#0b0507;background:#e8d6b4;box-shadow:0 0 0 calc(1.5*var(--u)) var(--ink)}.k.sm.kz:not(.tgt)::before{font-size:calc(22*var(--u))}
+/* 手札は右どなりの札が重なる。印は左、月の数字のすぐ下に置く */
+.k.hd.tgt::before,.k.hd.tgt.mo::before{right:auto;left:-7%;top:21%}.k.hd.kz:not(.tgt)::before{right:auto;left:-6%;top:22%}
