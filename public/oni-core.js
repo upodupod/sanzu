@@ -250,10 +250,12 @@ const MAKE = ["chiri", "fuki", "tanza", "kusa", "obi", "kemono", "bake", "kasa",
 // 相手のお守りの説明は、読む側から見た言い方にする
 export const facing = (s, foe) => (foe ? s.replace(/相手|自分/g, (q) => (q === "相手" ? "自分" : "相手")) : s);
 function made(p, sum) { const out = []; for (const c of MAKE) if (p.ch.has(c)) { p.ch.delete(c); const d = sum - yaku(p).sum; p.ch.add(c); if (d > 0) out.push([c, d]); } return out; }
-export const hits = (G, c, i, hand) => (hand && c === WILD && G.p[i].ch.has("oni") ? [...G.field] : G.field.filter((f) => month(f) === month(c)));
+// 札を合わせる時の月。bake: 道連れの猫又に月を化かされた札
+export const moon = (G, c) => G.bake?.[c] ?? month(c);
+export const hits = (G, c, i, hand) => (hand && c === WILD && G.p[i].ch.has("oni") ? [...G.field] : G.field.filter((f) => moon(G, f) === moon(G, c)));
 // 手札や山札の1枚で取れる組。選べる時は2つ以上
 export function grabs(G, c, i, hand) {
-  const p = G.p[i], h = hits(G, c, i, hand), m = h.filter((f) => month(f) === month(c)), far = h.filter((f) => !m.includes(f)); if (hand && p.ch.has("sumizome") && mkOf(p, c)) for (const f of G.field) if (mkOf(p, f) && !h.includes(f)) far.push(f);
+  const p = G.p[i], h = hits(G, c, i, hand), m = h.filter((f) => moon(G, f) === moon(G, c)), far = h.filter((f) => !m.includes(f)); if (hand && p.ch.has("sumizome") && mkOf(p, c)) for (const f of G.field) if (mkOf(p, f) && !h.includes(f)) far.push(f);
   return m.length === 3 || (m.length === 2 && p.ch.has("nekoso")) ? [m, ...far.map((f) => [f])] : [...m, ...far].map((f) => [f]);
 }
 // 一度に減る命は最大でも半分まで。どんな大技でも、半分より多く残っていれば必ず耐える。free の人(6人抜きの相手)には上限がない
