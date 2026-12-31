@@ -2,7 +2,8 @@ import { SOUL, Sparks } from "./art.js";
 import { GEM, HELP, ODD, ULT, SIZES, STAGES, CLASS, CARDS, COMBO, EVO, R, arts, stats, fogAt, fly, stride } from "./tama-core.js";
 import { GOLD, Floor, crowd, paint, slash, swirl, halo, crown, feed } from "./tama-art.js";
 import { hud, hud2 } from "./tama-hud.js";
-import { LEAD } from "./chibi.js";
+import { LEAD, warm } from "./chibi.js";
+import { chore, later } from "./leaders.js";
 import { GRADE, knows, learn, look, rec, wear } from "./skin.js";
 import { CAST as LEADER } from "./cast.js";
 import { KIN } from "./kin.js";
@@ -24,6 +25,11 @@ const wideOf = (w, h) => w > 600 && w > h * 1.5, FLAT = 0.8, span = (g, w, h) =>
 const $ = (id) => document.getElementById(id), still = (r) => r?.ph === "pick" || r?.ph === "class" || r?.ph === "side";
 export const ROSTER = Object.entries(CLASS).map(([c, q]) => ({ c, id: LEAD[c], name: q.name, en: LEADER[LEAD[c]].en, col: LEADER[LEAD[c]].col, role: q.role, one: q.text, text: `ボタンで「${q.act}」 ${q.note}\n奥義「${q.ult[0]}」 ${q.ult[1]}`, bars: q.bars.map((n, i) => [["射程", "威力", "動き"][i], n]) }));
 const raw = (c) => ROSTER.find((q) => q.c === c), idOf = (o, i) => look(LEAD[o.cls[i]], o.skin?.[i]), lead = (o, i) => wear(raw(o.cls[i]), idOf(o, i));
+
+// 小さなリーダーの部品を先に作る。選ばれた時から VS の画面までに少しずつ進めて、戦いの初めの引っかかりをなくす
+const coats = new Map(), coat = (id, col) => { const k = id + col; let q = coats.get(k); if (!q) { q = { it: warm(id, col), done: 0 }; coats.set(k, q); later({ next: () => { const n = q.done ? { done: true } : q.it.next(); if (n.done) q.done = 1; return n; } }); } return q; };
+// いますぐ使う分を ms だけ進める。できあがっていたら true
+const dress = (id, col, ms) => { const q = coat(id, col), t = performance.now(); while (!q.done && performance.now() - t < ms) if (q.it.next().done) q.done = 1; return q.done; };
 
 // 組で勝った時の、もう1人
 const mateOf = (m) => (m.team ? m.team.findIndex((t, i) => i !== m.win && t === m.team[m.win]) : -1);
@@ -95,7 +101,7 @@ export function tama(io) {
     if (r.ph === "side") return camp?.draw(g, w, h, dt, { side: r.side, left: Math.max(0, Math.ceil(left)) });
     if (r.ph === "class") return sel?.draw(g, w, h, dt, { names, me, hue, picks: r.cls.map((c) => c && LEAD[c]), left: Math.max(0, Math.ceil(left)) });
     if (still(r)) { g.fillStyle = INK; g.fillRect(0, 0, w, h); const u = grow?.m; if (u) grow.draw(g, w, h, dt, { top: 58, c: r.c[me], title: u.picks ? (r.gold && u.offer.some((k) => k[0] === "*") ? "金の夜! 合体技を1つ" : u.picks < grow.most ? `あと${u.picks}つ取る` : `${u.two ? "撃破なし。" : ""}力を${u.picks}つ取る`) : names.length > 2 ? "ほかの人を待っている" : "相手がえらんでいる", who: order().map((i) => ({ name: names[i], id: idOf(r, i), col: hue[i], c: r.c[i], wait: r.wait[i], me: i === me })) }); return bar(g, w, now / 1000); } if (!world) return; const flat = wideOf(w, h); if (flat) { g.scale(FLAT, FLAT); w /= FLAT; h /= FLAT; }
-    if (vs) { if (r.ph === "ready" && left > 1.9) return vs.draw(g, w, h, dt, { left: left - 1.9, title: r.team ? "2対2" : "" }); vs = null; }
+    if (vs) { if (r.ph === "ready" && left > 1.9) return vs.draw(g, w, h, dt, { left: left - 1.9, title: r.team ? "2対2" : "" }), chore(5); vs = null; }
     if (froze > now) { if (punch) { punch = 0; negative(g, w, h); } return void ahead.run(now); } g.save(); const HH = h, z0 = Math.max(0.35, z); h -= 58; g.translate(0, 58); g.beginPath(); g.rect(0, 0, w, h); g.clip();
     const dpr = g.canvas.width / w, W = world.W, H = world.H, time = now / 1000, all = Math.min((w - 8) / (W + 0.3), (h - 4) / (H + 1.95)), S = flat ? Math.max(all, h / 10.2) : all >= w / 17.5 ? all : w / 13.5, sh = fx.shake * fx.shake * 0.3, P = smooth.at(now), e = Math.exp(-dt * 11), f = Math.exp(-dt * 13);
     ahead.run(now); g.fillStyle = INK; g.fillRect(0, 0, w, h); t += dt * z; if (r.ph === "fight" && rest > 0 && (rest -= dt) <= 0) ch = Math.min(st[me].ch, ch + 1); if (lock > 0 && (lock -= dt * z) <= 0 && soon) { soon = false; act(); }
@@ -146,13 +152,14 @@ export function tama(io) {
   // リーダーを選ぶ画面。始まるまでは選び直せる。右上で、実際の戦い方を動かして見せる
   function classes(m) {
     clock(m, !r.cls[me]); if (sel) return; camp = null; mock = {}; full(true); snd.music("select"); snd.sfx("v_choose"); snd.ready("fight");
-    sel = new Select({ roster: ROSTER, first: "kitsune", onpick: (id, k) => { const c = ROSTER.find((q) => q.id === id).c; r.cls[me] = c; io.send({ t: "cls", c, k, g: rec(id).g }); }, evo: (id) => { const c = ROSTER.find((q) => q.id === id).c, own = arts(c, true); return r.menu[c].map((k) => ({ k, own: own.includes(k), name: EVO[k][0], text: `${COMBO[k].need.map((n) => CARDS[n].name).join(" ＋ ")}\n${EVO[k][3] || EVO[k][1]}` })); }, inset: (g, id, x, y, w, h, dt, k, e) => { const c = ROSTER.find((q) => q.id === id).c, d = (mock[c + (e || "")] ||= e ? grown(c, e, hue[me]) : new Demo(c, {}, null, hue[me], true)); d.skin = [k]; d.into(g, w, h, performance.now() / 1000, dt); } }); if (r.cls[me]) sel.sent = LEAD[r.cls[me]];
+    sel = new Select({ roster: ROSTER, first: "kitsune", onpick: (id, k) => { const c = ROSTER.find((q) => q.id === id).c; r.cls[me] = c; io.send({ t: "cls", c, k, g: rec(id).g }); }, evo: (id) => { const c = ROSTER.find((q) => q.id === id).c, own = arts(c, true); return r.menu[c].map((k) => ({ k, own: own.includes(k), name: EVO[k][0], text: `${COMBO[k].need.map((n) => CARDS[n].name).join(" ＋ ")}\n${EVO[k][3] || EVO[k][1]}` })); }, inset: (g, id, x, y, w, h, dt, k, e) => { const c = ROSTER.find((q) => q.id === id).c, d = (mock[c + (e || "")] ||= e ? grown(c, e, hue[me]) : new Demo(c, {}, null, hue[me], true)); d.skin = [k]; if (dress(look(id, k), hue[me], 14)) d.into(g, w, h, performance.now() / 1000, dt); else { g.fillStyle = INK; g.fillRect(0, 0, w, h); } } }); if (r.cls[me]) sel.sent = LEAD[r.cls[me]];
   }
   // 2対2の組分け。好きな方を押すだけ。始まるまでは入れ替われる
   function sides(m) { clock(m, r.side[me] === null); if (camp) return; full(true); snd.music("select"); camp = new Camp({ names, me, cpu: io.room().cast.map((p) => p.cpu), onpick: (k) => io.send({ t: "side", k }) }); }
   function round(n) {
     const next = !r || n.n !== r.n, old = r?.ph; if (next) { if (n.m) { floor = new Floor(n.m.w, n.m.h, n.stage, 56, 0, ODD[n.m.odd]); } an = names.map(() => ({})); log = []; froze = 0; chain = 0; call = null; koAt = null; punch = 0; dead = 0; talk = []; if (n.m) world = { W: n.m.w, H: n.m.h, g: new Set(n.m.graves.map(([x, y]) => y * n.m.w + x)), stones: n.m.graves, gone: "", river: n.m.river, hell: n.m.hell, gate: n.m.gate, pots: (n.m.pots || []).map(([x, y]) => ({ x, y, k: 1, on: 1 })) }; ahead.reset(null); smooth.clear(); bul = new Map(); men = new Map(); rings = []; gales = []; cuts = []; pools = []; lobs = []; mines = []; lanes = []; zs = []; things = []; gem = null; cut = null; fx = new Sparks(); hold = rest = lock = 0; soon = false; flash = {}; beat = 0; off = []; cam = { x: 0, y: 0, w: 0, h: 0 }; eye = me; last = null; }
     r = n; hue = r.team ? r.team.map((k) => TEAM[k].col) : SOUL; $("bomb").style.setProperty("--c", hue[me]); st = r.c.map((c, i) => r.cls[i] && stats(r.cls[i], c, r.m?.odd)); if (next) ch = st[me]?.ch || 1; const s = still(r); $("pads").style.visibility = s ? "hidden" : ""; if (!s) { grow = null; $("bomb").textContent = CLASS[r.cls[me]].act; $("bomb").classList.remove("on"); if (r.cls[me] === "biwa") $("bomb").append(document.createElement("i"), document.createElement("b")); sel = null; }
+    if (r.ph !== "side") names.forEach((_, i) => r.cls[i] && coat(idOf(r, i), hue[i]));
     if (old !== r.ph) { if (r.ph === "ready" && r.n === 1 && old === "class") { full(true); const o = order(); vs = new Versus(o.map((i) => ({ id: idOf(r, i), name: names[i], col: hue[i], lead: lead(r, i), sub: lead(r, i).role, dan: GRADE[r.dan?.[i] || 0][0], me: i === me, pal: r.team && ours(i) }))); } if (r.ph === "ready") { const N = names.map((_, i) => brink(i)), some = N.includes(true); low = names.map((_, i) => Math.max(r.n > 1 ? low[i] || 0 : 0, Math.max(...names.map((_, j) => total(j))) - total(i))); snd.heat(some ? 1 : Math.min(0.5, (r.n - 1) * 0.12)); snd.music("fight"); if (r.m?.odd) { snd.sfx("toll", { at: 0.25 }); snd.sfx("gold", { at: 0.3, vol: 0.7 }); navigator.vibrate?.([0, 280, 40]); } if (some) snd.sfx("v_final", { at: r.m?.odd ? 0.9 : 0.35 }); } if (r.ph === "fight") { full(false); snd.sfx("go"); snd.sfx("v_fight"); call = { t: 0, big: "撃て!", T: 0.7, px: 130, y: 0.4 }; } if (r.ph === "pick") { full("pick"); snd.heat(); snd.music("fight", { soft: true }); if (r.gold) snd.sfx("gold"); } if (r.ph === "end" && old === "fight") { const w = r.won, done = r.sc.some((_, i) => total(i) >= r.goal), win = w >= 0 && ours(w); snd.sfx(done || win ? "ko" : "end"); if (w < 0) snd.sfx("v_tie", { at: 0.4 }); const A = up(), p = win && last?.[me][5] ? last[me][4] / last[me][10] : -1, say = w < 0 ? "" : done && low[w] >= Math.max(3, r.goal * 0.4) ? "大逆転!" : done ? "" : p >= 1 ? "無傷" : p > 0 && p < 0.13 ? "紙一重!" : ""; if (say) snd.sfx({ 無傷: "v_flawless", "大逆転!": "v_break" }[say] || "gold", { at: 0.8 }); call = { t: -0.25, T: done ? 2.4 : 1.9, big: say === "大逆転!" ? say : done ? "決着" : w < 0 ? "相打ち" : win ? (r.team ? "この戦い 勝ち" : "生き残った") : "K.O.", sub: say === "大逆転!" ? "決着" : say || done || w < 0 || win ? "" : r.team ? "相手の組が残った" : `${names[w]}が残った`, px: r.team && win && !done ? 84 : 116, y: 0.36, col: win ? GOLD : "#fff", seal: say && say !== "大逆転!" ? say : "" }; } }
   }
   function words() { // 戦いの始まりに、取った力を頭の上に出す
