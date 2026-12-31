@@ -1,4 +1,4 @@
-import { cover } from "./cover.js";
+import { cover, prime } from "./cover.js";
 import { C, KIN, SOUL } from "./art.js";
 import { scene, dress, blot, stroke, halftone, INK, RED } from "./punk.js";
 import { eco, faceNode } from "./leaders.js";
@@ -24,6 +24,7 @@ const GAMES = [
   { id: "michi", el: "oni", name: "道連れ", desc: "2人で組んで花札で妖怪をたおす旅。1人でも行ける。", max: 2, co: 1, note: "協力 試作" },
 ];
 
+const sign = (q) => [q.id, q.co ? 352 : 176, q.co ? 84 : innerHeight < 500 ? 76 : 140]; // 看板の大きさ。横向きのスマホでは平たい
 let ws, code = null, room = { players: [], cast: [], you: 0, seat: -1, phase: "lobby" }, tries = 0, pick = GAMES.find((q) => q.id === store(localStorage, "sanzu-pick"))?.id || "tama", screen = "", lock;
 const id = store(sessionStorage, "sanzu-id") || Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
 store(sessionStorage, "sanzu-id", id);
@@ -115,7 +116,7 @@ function render() {
   const q = GAMES.find((q) => q.id === pick), people = room.players.filter((p) => !p.cpu).length;
   $("games").replaceChildren(...GAMES.map((q) => {
     const b = document.createElement("button"), add = (t, s) => b.append(Object.assign(document.createElement(t), { textContent: s })); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", q.id === pick);
-    b.className = "big" + (q.co ? " wide" : ""); b.append(cover(q.id, q.co ? 352 : 176, q.co ? 84 : 116)); add("b", q.name); if (q.max) add("i", q.note || `${q.max}人用`); b.onclick = () => { if (pick !== q.id) { snd.wake(); snd.pick(); snd.pack(kit(q.id)); } pick = q.id; store(localStorage, "sanzu-pick", pick); render(); }; return b;
+    b.className = "big" + (q.co ? " wide" : ""); b.append(cover(...sign(q))); add("b", q.name); if (q.max) add("i", q.note || `${q.max}人用`); b.onclick = () => { if (pick !== q.id) { snd.wake(); snd.pick(); snd.pack(kit(q.id)); } pick = q.id; store(localStorage, "sanzu-pick", pick); render(); }; return b;
   }), Object.assign(document.createElement("p"), { textContent: q.desc })); const goal = room.goals[pick]; $("goal").hidden = !goal; $("len").hidden = $("ground").hidden = $("books").hidden = pick !== "oni"; $("stage").hidden = $("size").hidden = pick !== "tama"; $("team").hidden = pick !== "tama"; $("rise").hidden = pick !== "tama" || n !== 4 || !room.duo; $("wit").hidden = q.co || people === n; $("goalN").textContent = `${goal}${q.unit || "点"}`; const kept = q.co && mods[pick].saved(people); $("solo").hidden = !(kept || (q.solo && people < 2)); const tag = kept ? kept.t : q.solo && mods[pick].hint(); $("solo").replaceChildren(kept ? "続きから" : q.solo || "", ...(tag ? [Object.assign(document.createElement("small"), { textContent: tag })] : [])); $("less").disabled = goal <= 1; $("more").disabled = goal >= (q.top || 20);
   seg("stage", [["rand", "ランダム"], ...Object.entries(STAGES).map(([k, s]) => [k, s.name])], room.stage); seg("size", SIZES.map((s, k) => [k, s.name]), room.size); seg("wit", [[0, "弱い"], [1, "ふつう"], [2, "強い"], ...(pick === "tama" ? [[3, "鬼"]] : [])], pick === "tama" ? room.wit : Math.min(2, room.wit), "wit", (v) => (v === 3 ? { deep: fiend.next() } : {}));
   { const F = $("fiend"), n = room.deep, [a, b, c, d] = F.children; F.hidden = $("wit").hidden || pick !== "tama" || room.wit !== 3; b.textContent = `鬼${n}`; a.disabled = n <= 1; c.disabled = n >= fiend.next(); d.replaceChildren(...[...fiend.tell(n), ...(c.disabled && n < fiend.TOP ? [`勝てば鬼${n + 1}が開く`] : [])].map((t) => Object.assign(document.createElement("i"), { textContent: t, className: t[0] === "勝" ? "go" : "" }))); } seg("len", [[0, "短い"], [1, "ふつう"], [2, "長い"]], room.len);
@@ -208,5 +209,5 @@ eye?.addEventListener("resize", () => document.documentElement.classList.toggle(
 $("play").addEventListener("contextmenu", (e) => e.preventDefault()); // 長押しで端末のメニューを出さない
 document.addEventListener("visibilitychange", () => { if (!document.hidden && inGame()) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); });
 if (/^(localhost|127\.)/.test(location.hostname)) { window.__mods = mods; window.__room = () => { room = { ...room, seat: 0, cast: [{ name: "あかり" }, { name: "亡者・壱" }, { name: "さくらこ" }, { name: "ゆうと" }] }; screen = "play"; }; }
-mode(); show("home");
+mode(); show("home"); prime(GAMES.map(sign));
 if (joining && store(sessionStorage, "sanzu-in") === link) connect(link); // 途中で読みこみ直した人は、そのまま元の部屋へ
