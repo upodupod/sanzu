@@ -21,6 +21,8 @@ export const FEAT = {
   n1: { g: "oni", n: "六人抜き", t: "6人抜き「やさしい」を制す", b: "kitsune" },
   n2: { g: "oni", n: "六人抜き 弐", t: "6人抜き「ふつう」を制す", b: "dokuro" },
   n3: { g: "oni", n: "六人抜き 鬼", t: "6人抜き「鬼」を制す", b: "kabuto" },
+  h3: { g: "oni", n: "地獄の三丁目", t: "6人抜き 地獄3丁目を制す" },
+  h8: { g: "oni", n: "地獄の底", t: "6人抜き 地獄8丁目を制す" },
   hi: { g: "oni", n: "今日の主役", t: "今日の6人抜きを全員抜き", b: "nami" },
   roku: { g: "oni", n: "六人の顔役", t: "6人のリーダーで6人抜きを制す" },
   zen: { g: "oni", n: "十三の制", t: "13人全員で6人抜きを制す" },
@@ -57,8 +59,8 @@ export const worn = () => { const b = get("sanzu-ura"); return typeof b === "str
 export function agari({ w, koi = 0, left = 0 }) { const k = new Set(w.L.map((y) => y.k)), q = (c, id) => c && id; return ["hatsu", q(k.has("isc"), "isc"), q(k.has("aka") && k.has("ao"), "nitan"), q(k.has("sake8") && k.has("sake28"), "hashi"), q(k.has("shiko") || k.has("ame"), "shiko"), q(k.has("goko"), "goko"), q(k.size > 3, "yon"), q(koi > 2, "koi3"), q(left > 4, "haya"), q(w.dmg >= 50, "d50"), q(w.dmg >= 120, "d120")].filter(Boolean); }
 // 勝負に勝った。me: 自分、top: お守りの一番上のレベル
 export const win = ({ life, max, ch, lv }, top) => [life <= 5 && "kiri", life >= max && "man", [...ch].some((c) => lv[c] >= top) && "lv", [...ch].length > 9 && "hako"].filter(Boolean);
-// 6人抜き。lvl: 強さの番号、crown: リーダーごとの制の印
-export const trip = (lvl, crown = {}) => { const n = Object.keys(crown).length; return ["n1", lvl > 0 && "n2", lvl > 1 && "n3", n > 5 && "roku", n > 12 && "zen"].filter(Boolean); };
+// 6人抜き。lvl: 強さの番号、deep: 地獄の深さ、crown: リーダーごとの制の印
+export const trip = (lvl, crown = {}, deep = 0) => { const n = Object.keys(crown).length; return ["n1", lvl > 0 && "n2", lvl > 1 && "n3", deep > 2 && "h3", deep > 7 && "h8", n > 5 && "roku", n > 12 && "zen"].filter(Boolean); };
 // 対戦(魂撃ちと鬼札のスマホ2台)の通算から。満たした物を返す
 export const total = (B) => { const R = sums(B); return Object.keys(FEAT).filter((k) => FEAT[k].s?.(R)); };
 const sums = (B) => { const L = Object.values(B || {}), sum = (k) => L.reduce((a, q) => a + (+q[k] || 0), 0), most = (k) => Math.max(0, ...L.map((q) => +q[k] || 0)); return { w: sum("w"), b: most("b"), k: L.filter((q) => +q.w > 0).length, x: most("x") }; };

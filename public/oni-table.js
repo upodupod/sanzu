@@ -7,9 +7,9 @@ import { Fighter, eco, faceNode, tempo } from "./leaders.js";
 import { CAST } from "./cast.js";
 import { skin } from "./skin.js";
 import { INK, RED, GOLD, brush, blot, seeded } from "./punk.js";
-import { scenic } from "./oni-stage.js";
+import { live, scenic } from "./oni-stage.js";
 export const host = document.getElementById("oni"), root = host.attachShadow({ mode: "open" });
-root.innerHTML = `<link rel="stylesheet" href="oni.css"><div id="app"><canvas id="bg"></canvas><div id="game" hidden>
+root.innerHTML = `<link rel="stylesheet" href="oni.css"><div id="app"><canvas id="bg"></canvas><canvas id="air"></canvas><div id="game" hidden>
 <section class="side foe"><canvas class="hero"></canvas><button class="tap" aria-label="相手に話しかける"></button><button class="ofuda" aria-label="相手のお守り"></button><button class="lab" aria-label="役の一覧"></button><div class="plate"><b class="tn">相手の番</b><b class="nm"></b><div class="life"><b>0</b><i></i></div></div><div class="now"></div><div class="warn"></div></section>
 <section class="side me"><canvas class="hero"></canvas><button class="tap" aria-label="ひとこと言う"></button><button class="ofuda" aria-label="自分のお守り"></button><button class="lab" aria-label="役の一覧"></button><div class="plate"><div class="life"><b>0</b><i></i></div><b class="tn">あなたの番</b><b class="nm"></b></div><div class="now"></div></section>
 <button id="feed" aria-label="戦闘ログを開く"></button><button id="near" aria-label="役の一覧を開く"></button><div id="cards"></div><i id="burn"></i><div id="tip" role="status"></div><div class="calls foe"></div><div class="calls me"></div><div class="bits foe"></div><div class="bits me"></div>
@@ -37,7 +37,7 @@ export const rank = (r, cls = "") => `<span class="rk r${r} ${cls}">${["", "並"
 export const relic = (k, tag = "span") => { const e = el(tag, "of rel", MORE[k].g); e.style.setProperty("--f", ["", "#d8c7b4", "#8fc4ff", "#ffd21f"][MORE[k].r]); e.dataset.c = k; if (tag === "button") e.setAttribute("aria-label", MORE[k].n); return pict(e, k); }; // 秘宝の印
 export const seal = (k) => { const e = el("span", "of mark", MG[k][0]); e.style.setProperty("--f", MG[k][1]); return e; }; // 札効果の印
 // お守り・札効果・リーダーの持ち味の印
-export const emblem = (k, lv) => { if (k[0] !== "@") return CHARM[k] ? ofu(k, "span", lv) : MORE[k] ? relic(k) : seal(k); const e = el("span", "of led"), id = k.slice(1); e.append(faceNode(id, 40, 44, 1, CAST[id].col)); return e; };
+export const emblem = (k, lv) => { if (k[0] !== "@") return CHARM[k] ? ofu(k, "span", lv) : MORE[k] ? relic(k) : seal(k); const e = el("span", "of led"), id = k.slice(1); if (CAST[id]) e.append(faceNode(id, 40, 44, 1, CAST[id].col)); else e.className = "of hel", (e.textContent = "主"); return e; };
 export const fee = (D, foe) => (D.b ? `<p class="cost"><i>代償</i>${facing(D.b, foe)}</p>` : ""), sign = (v) => (v > 0 ? "+" : "") + v;
 // 札の下に付ける札効果の帯。自分の分は効きめ、相手の分は黒い帯に「敵の雷」。小さく置いた札では1字だけ
 const band = (k, id, foe) => el("span", "st" + (foe ? " o" : ""), `<b>${MG[k][0]}</b><i>${foe ? "敵の" + MG[k][0] : def(k, id).s}</i>`);
@@ -56,9 +56,10 @@ export function size() {
   // 取った札の置き場。[左, 上, 幅, 高さ]
   const gx = (i) => (i ? 5 * u : 150 * u), gw = W - 155 * u, rh = 37 * u; L.g = [0, 1].map((i) => { const y = i ? L.foe.y + 42 * u + (L.foe.h - 130 * u) * 0.7 : L.me.y + 40 * u + (L.me.h - 122 * u) * 0.7, x = gx(i); return { 8: [x, y, gw * 0.4, rh], 4: [x + gw * 0.42, y, gw * 0.58, rh], 2: [x, y + rh + 3 * u, gw * 0.5, rh], 1: [x + gw * 0.52, y + rh + 3 * u, gw * 0.48, rh] }; });
   // ex: 左上の「退出」の幅
-  const ex = Math.max(0, 27 - L.ox); L.hh = { x: 12 * u + ex, y: 21 * u, w: 117 * u - 12 * u - ex }; const bw = Math.max(41, 40 * u); L.cs = 0; L.of = [{ x: 120 * u, y: L.g[0][8][1] - 35 * u - L.me.y, w: W - 2 * bw - 62 * u - 120 * u }, { x: 131 * u, y: 5 * u, w: W - 131 * u - 128 * u }]; side.forEach((e, i) => ($(".ofuda", e).style.cssText = `left:${L.of[i].x}px;top:${L.of[i].y}px;width:${L.of[i].w}px;height:${32 * u}px`));
+  const ex = Math.max(0, 27 - L.ox); L.hh = { x: 12 * u + ex, y: 21 * u, w: 117 * u - 12 * u - ex }; const bw = Math.max(41, 40 * u), wide = u < 0.9 && L.ox > 3 * bw + 60; // wide: 横向きのスマホ。ボタンを台の右の空きに出す
+  L.cs = 0; L.of = [{ x: 120 * u, y: L.g[0][8][1] - 35 * u - L.me.y, w: W - 2 * bw - 62 * u - 120 * u }, { x: 131 * u, y: 5 * u, w: W - 131 * u - 128 * u }]; side.forEach((e, i) => ($(".ofuda", e).style.cssText = `left:${L.of[i].x}px;top:${L.of[i].y}px;width:${L.of[i].w}px;height:${32 * u}px`));
   $(".now", side[1]).style.cssText = `right:${64 * u}px;bottom:${-13 * u}px`; $(".now", side[0]).style.cssText = `left:${60 * u}px;bottom:${32 * u}px`; $(".bits.foe").style.cssText = `right:${62 * u}px;bottom:${ih - L.foe.h + 40 * u}px`; $(".bits.me").style.cssText = `left:${60 * u}px;bottom:${ih - L.me.y - L.me.h + 62 * u}px`; $(".warn", side[1]).style.cssText = `left:${5 * u}px;bottom:${-12 * u}px`;
-  $("#near").style.cssText = `left:${5 * u}px;right:${5 * u}px;top:${L.ny}px;height:${38 * u}px`; $("#tip").style.cssText = `left:${5 * u}px;right:${5 * u}px;top:${L.ny}px;height:${38 * u}px`; $(".calls.foe").style.cssText = `left:0;right:0;top:${L.foe.h + 12 * u}px`; $(".calls.me").style.cssText = `left:0;right:0;bottom:${ih - L.ny + 28 * u}px`; $("#feed").style.cssText = `left:${5 * u}px;right:${5 * u}px;top:${L.ny - 26 * u}px;height:${23 * u}px`; [["#bLog", 0], ["#bList", 1], ["#bCharm", 2]].forEach(([k, n]) => ($(k).style.cssText = `right:${3 * u + n * bw}px;top:${L.g[0][8][1] - 42 * u}px`));
+  $("#near").style.cssText = `left:${5 * u}px;right:${5 * u}px;top:${L.ny}px;height:${38 * u}px`; $("#tip").style.cssText = `left:${5 * u}px;right:${5 * u}px;top:${L.ny}px;height:${38 * u}px`; $(".calls.foe").style.cssText = `left:0;right:0;top:${L.foe.h + 12 * u}px`; $(".calls.me").style.cssText = `left:0;right:0;bottom:${ih - L.ny + 28 * u}px`; $("#feed").style.cssText = `left:${5 * u}px;right:${5 * u}px;top:${L.ny - 26 * u}px;height:${23 * u}px`; [["#bLog", 0], ["#bList", 1], ["#bCharm", 2]].forEach(([k, n]) => ($(k).style.cssText = `right:${wide ? -(3 - n) * bw - 8 : 3 * u + n * bw}px;top:${L.g[0][8][1] - 42 * u}px`));
   for (const k of K) if (k) dress(k); if (S.G) { S.co?.layout?.(); labels(); place(S.G, true); }
 }
 // 背景。ステージの絵を敷き、札の置かれる所を暗く落とす。相手の側だけ相手の色をかぶせる
@@ -136,9 +137,14 @@ export function awake(on) { S.on = on; host.hidden = !on; cancelAnimationFrame(r
 function loop(t) {
   raf = 0; if (!S.on) return; const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t; if (busy) tempo(dt); busy = false;
   if (!game.hidden && men[0]) for (const i of [0, 1, 2]) { const m = men[i]; if (!m || !lg[i]?.width) continue; const rest = !m.a && (calm || m.rest > 0.9); if (!rest) busy = true; if (t - at[i] > (rest ? 66 : cost > 12 ? 95 : cost > 5.5 ? 55 : 30)) { const d = Math.min(0.1, (t - at[i]) / 1000); at[i] = t; rest ? still(i, m) : act(i, m, d); } }
-  spark(dt); if (bits_.length || dirty || shk > 0) busy = true; if (busy) raf = requestAnimationFrame(loop); else nap = setTimeout(() => (raf = requestAnimationFrame(loop)), 70);
+  air(t); spark(dt); if (bits_.length || dirty || shk > 0) busy = true; if (busy) raf = requestAnimationFrame(loop); else nap = setTimeout(() => (raf = requestAnimationFrame(loop)), 70);
 }
 function man(i, m, d) { const c = lg[i], g = c.getContext("2d"), z = c.z, w = c.width / z, h = c.height / z, s = h / 246; g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, w, h); if (c.fit) { m.draw(g, c.fit.x, c.fit.y, c.fit.s, !!i, d, { rimw: 9 }); c.now = -1; return; } m.draw(g, w * (i ? 0.55 : 0.43), h + 100 * s, s, !!i, d, { rimw: 9 }); c.now = -1; }
+// 背景の動き(灯り、水面、火の粉)。1秒に12回。省エネと「動きを減らす」の時、時間のかかるスマホでは止める
+const veil = $("#over"); let when = 0, heavy = 0, clean = true; function air(t) {
+  if (t - when < 60) return; when = t; const c = $("#air"), W = innerWidth, H = innerHeight, g = c.getContext("2d"), off = calm || eco.on || heavy > 40 || rough || !S.G?.ground || game.hidden || veil.firstChild; if (off) { if (!clean) g.clearRect(0, 0, c.width, c.height); clean = true; return; }
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } else g.clearRect(0, 0, W, H); clean = false; const t0 = performance.now(); live(g, S.G.ground, W, H, t / 1000); heavy = Math.max(0, heavy + (performance.now() - t0 > 4 ? 3 : -1));
+}
 // リーダーの絵に時間がかかるスマホでは、描く回数と細かさを減らして札の動きをなめらかに保つ
 function act(i, m, d) { const t0 = performance.now(); man(i, m, d); cost += (performance.now() - t0 - cost) * 0.05; if (cost > 10 && !rough) { rough = true; cost = 6; for (const c of lg) if (c.z > 1.2) { const k = 1.2 / c.z; c.width *= k; c.height *= k; c.z = 1.2; } } }
 // 待っている間の絵。吸って吐くまでの1息を描きため、あとは往復で使い回す。描き直しがほぼいらない

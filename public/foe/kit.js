@@ -1,5 +1,5 @@
 // 妖怪の部品。大きな目玉、牙、下からの光、裂けた紙、鎧の板。どの敵もここから組む
-import { INK, clamp } from "../paper.js";
+import { INK, bend, clamp, tube } from "../paper.js";
 const r2 = (n) => Math.round(n * 100) / 100;
 export const D = (s, ...v) => s.reduce((a, b, i) => a + b + (i < v.length ? r2(v[i]) : ""), "");
 export const S = Math.sin, C = Math.cos;
@@ -44,3 +44,5 @@ export const byou = (p, x, y, r, c = "#ffcf2e") => { p.s(oval(x, y, r), c, { lw:
 export const naka = (p, ...v) => { if (!p.rim) p.part(...v); };
 // 背丈をそろえる。k 倍に縮め、顔の切り抜きも合わせる
 export const sized = (a, k) => ({ ...a, aim: [a.aim[0] * k, a.aim[1] * k, a.aim[2] / k], draw: (p, ...v) => p.at(0, 0, 0, () => a.draw(p, ...v), k, k) });
+// 指。L: [x, y, 向き(0で上), 長さ, 太さ, 曲がり]。nail: 爪の色、n: 爪の長さ
+export const yubi = (p, L, col, { nail = "#1a0a14", n = 1, lw = 3 } = {}) => { for (const [x, y, a, l, w, b = 0] of L) p.at(x, y, a, () => { p.s(tube(bend([0, w * 0.7], [b * 0.2, -l * 0.36], [b, -l * 0.7], [b * 0.6, -l]), (k) => w * (1.14 - k * 0.34)), col, { lw, sh: w * 0.34, hi: 1.8, grad: 0.2 }); p.t(D`M${b * 0.5 - w * 0.3} ${-l * 0.52} L${b * 0.5 + w * 0.3} ${-l * 0.54}`, "rgba(40,6,40,.45)", 2.2); if (nail) { const u = b * 0.6; p.s(D`M${u - w * 0.36} ${-l + w * 0.42} C${u - w * 0.44} ${-l - w * 0.1} ${u - w * 0.2} ${-l - w * 0.5 * n} ${u + b * 0.1} ${-l - w * n} C${u + w * 0.3} ${-l - w * 0.4 * n} ${u + w * 0.42} ${-l} ${u + w * 0.36} ${-l + w * 0.42} Q${u} ${-l + w * 0.1} ${u - w * 0.36} ${-l + w * 0.42}Z`, nail, { lw: lw * 0.8, sh: w * 0.2, hi: 1.6, light: 0.9, grad: 0 }); } }); };
