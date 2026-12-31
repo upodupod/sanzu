@@ -89,7 +89,7 @@ export function idle(s, bag, sub = "") { const e = V.open("low"), p = el("div", 
 // 旅の終わり
 // got: 討った時の記録 {open 新しく開いた深さ, seal 印が付いたか, top 今日の最高か}、host: 深さを選べる人か
 export function ending(m, me, names, send, got, host) {
-  V.champ(m.won ? me : m.foe, m.won); const e = $(".ov", V.over), p = el("div", "pan end"), two = m.who.length > 1; p.append(el("h1", "", m.won ? "道の主を討った" : `${nmOf(m.foe)}に敗れた`), el("div", "dpw", badge(m.deep, m.day))); if (two) { const f = el("div", "duo"); m.who.forEach((id, i) => { const d = el("div"); d.append(faceNode(id, 64, 60, 1, CAST[id].col), el("b", "", names[i] || "")); f.append(d); }); p.append(f); }
+  V.champ(m.won ? me : m.foe, m.won, 1); const e = $(".ov", V.over), p = el("div", "pan end"), two = m.who.length > 1; p.append(el("h1", "", m.won ? "道の主を討った" : `${nmOf(m.foe)}に敗れた`), el("div", "dpw", badge(m.deep, m.day))); if (two) { const f = el("div", "duo"); m.who.forEach((id, i) => { const d = el("div"); d.append(faceNode(id, 64, 60, 1, CAST[id].col), el("b", "", names[i] || "")); f.append(d); }); p.append(f); }
   p.append(el("p", "tx", `${m.won ? `残りの命 <b>${m.left}</b>` : `<b>${m.step + 1}</b>段目まで登った`}　たおした敵 <b>${m.down}</b><br>最大の一撃 <b>${m.big}</b>${m.bn ? `（${m.bn}）` : ""}`)); if (m.rel?.length) { const r = el("div", "rr"); for (const k of m.rel) r.append(relic(k)); p.append(r); }
   if (got?.open) { const D = M.DEEP[got.open - 1], o = el("div", "dop", `<h3>${got.open}丁目が開いた</h3><p><i>${D.m}</i><b>${D.n}</b>${D.t}</p>`); p.append(o); setTimeout(() => o.isConnected && sfx("up"), 1900); } else if (got?.seal) p.append(el("p", "tx", `${CAST[me.split(":")[0]].name}に踏破の印`));
   if (m.day) p.append(el("ul", "dls dyl", rule(m.day)), ...(got?.top ? [el("p", "tx top1", "今日の最高記録")] : []));
