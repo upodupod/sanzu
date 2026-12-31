@@ -84,7 +84,7 @@ export function play(id, { host, name, text, tag = "奥義", sfx = () => {}, len
 /* ---- 大天狗 ---- */
 const setKeys = (S, { keys, cam: c, on = [] }) => { S.keys = steps(keys, S.d.stand); S.A = { ...S.act.default, cam: c, on }; S.reset(); };
 // 出来事の絵の中に立つ姿。g へ写す
-export function portrait(g, x, y, w, h, t, r = 1.5) { const S = able("dai") && sets.get("dai"); if (!S || S.mode === "swoop") return false; if (S.mode !== "stand") { S.mode = "stand"; setKeys(S, { ...S.act.default, cam: [[0, [0, 0.46, 4.6], [0, 0.46, 0], 0]] }); } S.keys[0][1] = { ...S.d.stand, ...S.act.portrait(t) }; size(w, h, r); S.step(t, 0.03); paint(S); g.drawImage(gl.domElement, x, y, w, h); return true; }
+export function portrait(g, x, y, w, h, t, r = 1.5) { const S = able("dai") && sets.get("dai"); if (!S || S.mode === "swoop") return false; if (S.mode !== "stand") { S.mode = "stand"; setKeys(S, { ...S.act.default, cam: [[0, [0, 0.46, 5.24], [0, 0.46, 0], 0]] }); } S.keys[0][1] = { ...S.d.stand, ...S.act.portrait(t) }; x -= w * 0.07; y -= h * 0.07; w *= 1.14; h *= 1.14; size(w, h, r); S.step(t, 0.03); paint(S); g.drawImage(gl.domElement, x, y, w, h); return true; } // 広げた翼が切れないよう、ひとまわり大きく写す
 // 天狗札。大天狗が横切って札をさらう。約1秒。遊びは止めない
 export function swoop({ host, y, h, left = false }) {
   const S = able("dai") && sets.get("dai"); if (!S || document.querySelector(".c3")) return false; S.mode = "swoop"; setKeys(S, S.act.swoop(left ? -1 : 1));

@@ -88,7 +88,7 @@ export class Model {
   bone(name, p, parent = null, spring = null) { this.B.push({ name, p, parent, spring }); return this; }
   // 部品。bone: 骨の名前、または [骨a, 骨b, [曲がる中心], [aからbへの向き], なじませる幅]。mat: 色の名前。res: 網の細かさ(小さいほど細かい)
   // sol に配列を渡せる。1つずつ別の形になり、重なりに墨の線が出る(毛束、羽、歯、爪、指、鱗はこれ)
-  // paint: { name, proj: "front"|"cyl", o:[原点], x:[横の向き], y:[上の向き], k: 細かさ, both, R }。line: ふちどりの太さの倍率、soft: [x,y,z,a,b,c,k] 影をなめらかにする玉
+  // paint: { name, proj: "front"|"cyl", o:[原点], x:[横の向き], y:[上の向き], k: 細かさ, both, R }。line: ふちどりの太さの倍率、soft: [x,y,z,a,b,c,k,far] 影をなめらかにする玉。far: 玉から出た鼻などには効かせない
   part(name, sol, bone, mat, o = {}) { if (sol) this.P.push({ name, sol, bone, mat, ...o }); return this; }
 }
 // 毛束・羽・葉。a 根もと、b 先、w 太さ、bow: まんなかのふくらむ向きと量
