@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { COMMON, CHARM, CLASS, CUP, GROUND, HOME, MARK, KIND, LIGHT, RED, TOP, TRAIT, WILD, bits, classOf, deal, def, facing, gain, player, reach, road, say, sees, worth, yaku } from "../public/oni-core.js";
 import { brain, plays, run } from "../public/oni-cpu.js";
+import { RULE, brag, daily, dice, open } from "../public/oni-day.js";
 import { LEVEL, STAGE, begin, charms, choose, early, foe, gates, marks, pocket, redo, take } from "../public/oni-trip.js";
 import { CAST } from "../public/cast.js";
 import { tell } from "../public/oni-story.js";
@@ -72,9 +73,14 @@ test("鬼札: 6人抜きが最後まで続けられる", () => {
       const G = { turn: 0, mult: 1, field: [], deck: [], p: [player(T.me, 999, T.ch, T.mk, T.lv, T.g), player(F.id, F.life, F.ch, F.mk || {}, F.lv)] }; let n = 0; while (G.p[1].life && n++ < 200) run(G, r, [me, brain(F.sk, 6, F.bo)]); assert.equal(G.p[1].life, 0, `${T.s + 1}人目`); T.ch = [...G.p[0].ch]; T.g = G.p[0].g; if (T.s < 5) { const c = charms(T, r, F.ch); assert.equal(new Set(c).size, 5); const L = choose(T, c, r); assert.equal(new Set(L).size, take(T)); pocket(T, L); assert.ok(L.every((q) => T.ch.includes(q))); assert.equal(new Set(T.ch).size, T.ch.length); const m = marks(T, r); assert.equal(m.length, 3); for (const c of m[0].C) T.mk[c] = m[0].k; } } }
 });
 
+test("鬼札: 今日の6人抜き。同じ日は同じ相手と同じお守り、違う日は違う組み合わせ", () => {
+  const seen = new Set(), days = Array.from({ length: 104 }, (_, i) => { const d = new Date(Date.UTC(2027, 0, 1 + i)); return d.getUTCFullYear() * 1e4 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); });
+  for (const d of days) { const q = daily(d); assert.ok(CAST[q.me] && RULE[q.k]); seen.add(q.me + q.k); const go = () => { const T = open(d); return JSON.stringify([T, gates(T, dice(d, 0, 53)), charms(T, dice(d, 0, 51))]); }; assert.equal(go(), go()); const T = open(d), L = charms(T, dice(d, 0, 51)); assert.equal(new Set(L).size, L.length); assert.ok(L.length >= take(T) && T.life > 0 && T.life <= T.max); for (const F of gates(T, dice(d, 0, 53))) assert.equal(F.ch.length, STAGE[0].n + (RULE[q.k].set.foe || 0)); }
+  assert.equal(seen.size, 104); assert.match(brag(open(days[0]), 4, 9, "https://x"), /1\/1\n.+\n●●●●○○ 4人抜き\nhttps/);
+});
 test("鬼札: 画面が指で拡大されない。文に無駄な読点が無い", () => {
   const read = (f) => readFileSync(new URL("../public/" + f, import.meta.url), "utf8"), css = read("oni.css"); assert.ok(!/touch-action:(manipulation|auto)/.test(css)); assert.ok(read("app.js").includes('"#play,#oni"'));
-  for (const f of ["oni-play.js", "oni-sheets.js", "oni-table.js", "oni-fx.js", "oni-assist.js", "oni-trip.js"]) for (const line of read(f).split("\n")) for (const [q] of line.replace(/(^|[;{ ])\/\/ .*$/, "").matchAll(/["`>][^"`<>]*、[^"`<>]*["`<]/g)) assert.fail(f + ": " + q);
+  for (const f of ["oni-play.js", "oni-sheets.js", "oni-table.js", "oni-fx.js", "oni-assist.js", "oni-trip.js", "oni-day.js"]) for (const line of read(f).split("\n")) for (const [q] of line.replace(/(^|[;{ ])\/\/ .*$/, "").matchAll(/["`>][^"`<>]*、[^"`<>]*["`<]/g)) assert.fail(f + ": " + q);
 });
 
 

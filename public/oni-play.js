@@ -2,6 +2,7 @@
 import { CHARM, GROUND, HOME, WILD, bits, deal, def, facing, lvOf, mkOf, nameOf, player, reach, worth, yaku } from "./oni-core.js";
 import { ahead, brain, plays } from "./oni-cpu.js";
 import * as T_ from "./oni-trip.js";
+import * as D_ from "./oni-day.js";
 import { CAST } from "./cast.js";
 import { skin } from "./skin.js";
 import { dress as ink, GOLD, RED } from "./punk.js";
@@ -15,7 +16,7 @@ import { burn, crush, glow, impact, koiban, petals, tone, volley, yakuban } from
 import { heat, music, ready, sfx } from "./sound.js";
 
 const store = (v) => { try { return v === undefined ? JSON.parse(localStorage.getItem("sanzu-oni")) : localStorage.setItem("sanzu-oni", JSON.stringify(v)); } catch { return null; } };
-const P = Object.assign({ me: "oni", lv: "futsu", help: true, fast: false, seen: false, won: {}, best: 0, run: null }, store()), keep = () => store(P);
+const P = Object.assign({ me: "oni", lv: "futsu", help: true, fast: false, seen: false, won: {}, best: 0, run: null, drun: null, day: null }, store()), keep = () => store(P);
 if (P.run) { const has = (L) => L.every((c) => CHARM[c]); P.run.ch = P.run.ch.map((c) => (c === "chochin" ? "kagari" : c)).filter((c, i, A) => CHARM[c] && A.indexOf(c) === i); if (typeof P.run.lv === "string") { const T = P.run, me = T_.LEVEL[T.lv].me; Object.assign(T, { lvl: T.lv, lv: {}, g: {}, life: Math.max(1, Math.round((T.life / T.max) * me)), max: me, gate: null }); for (let n = T.ch.length; n < 3 + T.s * 2; n += 2) T_.pocket(T, T_.choose(T, T_.charms(T, Math.random), Math.random, 2)); } P.run.lv ||= {}; P.run.g ||= {}; if (P.run.gate && !P.run.gate.every((F) => has(F.ch))) P.run.gate = null; } // 前の版の続き。無くなったお守りを外し、今の数に足りない分をおまかせで足す
 // 画面を閉じていた間などに3番より多く溜まった時だけ、早送りで追いつく
 export const pace = () => (S.fast = (P.fast < 0 ? 0.62 : P.fast ? 1.7 : 1) * (Q.filter((q) => q.t === "turn").length > 3 ? 2.5 : 1)); P.set = (k, v) => { P[k] = v; pace(); if (k === "help" && ask) ask.redraw(); keep(); };
@@ -192,26 +193,27 @@ async function gift(G, q) {
 /* ---- 1人用 6人抜き ---- */
 const TUT = [8, 34, 24, 37, 2, 13, 46, 20, 5, 17, 29, 30, 14, 41, 47, 22, 10, 32, 26, 38, 6, 16, 45, 42, 25, 31, 21, 3];
 async function fight(T, F) {
-  const G = { ground: HOME[F.id], n: 1, turn: 0, mult: 1, field: [], deck: [], hid: 0, p: [player(T.me, T.life, T.ch, T.mk, T.lv, T.g), player(F.id, F.life, F.ch, F.mk || {}, F.lv)] }; G.p[0].max = T.max; G.p[1].free = true; told = {}; table(G, T.me, F.id); const mind = brain(F.sk, 40, F.bo), boss = T.s === 5; music(boss ? "fight" : G.ground); calmly(); await banner(CAST[F.id].name, `${T.s + 1}人目${boss ? " 最後の相手" : ""} ${GROUND[G.ground]}`, boss ? "" : "k", 1000); stop(); if (P.seen) say(1, one(CAST[F.id].yell));
+  const G = { ground: HOME[F.id], lead: T.lead || 0, n: 1, turn: 0, mult: 1, field: [], deck: [], hid: 0, p: [player(T.me, T.life, T.ch, T.mk, T.lv, T.g), player(F.id, F.life, F.ch, F.mk || {}, F.lv)] }; G.p[0].max = T.max; G.p[1].free = true; told = {}; table(G, T.me, F.id); const mind = brain(F.sk, 40, F.bo), boss = T.s === 5; music(boss ? "fight" : G.ground); calmly(); await banner(CAST[F.id].name, `${T.s + 1}人目${boss ? " 最後の相手" : ""} ${GROUND[G.ground]}`, boss ? "" : "k", 1000); stop(); if (P.seen) say(1, one(CAST[F.id].yell));
   while (G.p[0].life && G.p[1].life) {
-    const first = !P.seen && T.s === 0 && G.n === 1; G.fix = first ? [...TUT, ...Array.from({ length: 48 }, (_, c) => c).filter((c) => !TUT.includes(c)).sort(() => Math.random() - 0.5)] : null; tut = first ? 1 : 0; const g = deal(G, Math.random); let a = g.next(), fx = [];
+    const first = !P.seen && T.s === 0 && G.n === 1; G.fix = first ? [...TUT, ...Array.from({ length: 48 }, (_, c) => c).filter((c) => !TUT.includes(c)).sort(() => Math.random() - 0.5)] : null; tut = first ? 1 : 0; const g = deal(G, T.day ? D_.dice(T.day, T.s, G.n) : Math.random); let a = g.next(), fx = [];
     while (!a.done) { const q = a.value; let ans; if (q.ask) { if (q.i) { if (q.ask === "koi") await nap(250); ans = mind(G, q, Math.random); } else if (q.ask === "play") { const step = coach(G); ans = await race(askPlay(G)); guide(""); tut = step; } else if (q.ask === "pick") ans = q.hand && q.h.includes(G.want) ? G.want : await race(askPick(G, q)); else { if (tut) guide(KOI); const h = P.help && reach(G, 0, q.w.dmg).life ? ahead(G, 0, Math.random, 90) : null; const k = V.koi(G, q.w, h, P.help); pin(); ans = await race(k); guide(""); sfx(ans ? "lock" : "go", { vol: 0.8 }); } } else { if (q.t === "agari" || (q.t === "zap" && AFTER.includes(q.by))) fx.push(...q.fx); await show(G, q); } stop(); a = g.next(ans); }
     info.deals++; whose(-1); clear(); tip(""); if (tut) { P.seen = true; keep(); tut = 0; } const o = G.over; calmly(); if (!G.p[0].life || !G.p[1].life) { await ko(G); break; } if (o.win >= 0) G.turn = o.win; await race(V.closing(G, { ...o, fx })); G.n++;
   }
   T.life = G.p[0].life; T.ch = [...G.p[0].ch]; T.lv = G.p[0].lv; T.g = G.p[0].g; info.by = F.id; S.G = null; $("#game").hidden = true; return G.p[1].life <= 0;
 }
 const bag = (T) => ({ rest: 1, p: [player(T.me, T.life, T.ch, T.mk, T.lv, T.g)] }); // 相手のいない場面で自分の強化を見る時
+let lane = "run"; // 今どちらを遊んでいるか。ふつうの6人抜き(run)か今日の6人抜き(drun)
 async function trip(o) {
-  const T = o.run ? { ...o.run, ch: [...o.run.ch], lv: { ...o.run.lv }, g: { ...o.run.g }, mk: { ...o.run.mk } } : T_.begin(o.me, o.lv), rookie = !P.seen; info = T.info || { deals: 0, big: 0, bn: "", koi: 0, zap: 0 }; const save = () => { P.run = T.s < 6 ? { ...T, info } : null; keep(); };
-  const get = async (spoil = [], o = {}) => T_.pocket(T, await race(V.reward(T, "ch", T_.charms(T, Math.random, spoil), { from: spoil, again: (L) => T_.charms(T, Math.random, spoil, L), times: T_.redo(T.me), n: T_.take(T), ...o })));
-  const ink = async () => { const L = () => T_.marks(T, Math.random), m = await race(V.reward(T, "mk", L(), { again: L, times: T_.redo(T.me), G: bag(T) })); for (const k of m.C) T.mk[k] = m.k; };
+  const day = o.day, slot = day ? "drun" : "run", T = day && !o.run ? D_.open(day) : o.run ? { ...o.run, ch: [...o.run.ch], lv: { ...o.run.lv }, g: { ...o.run.g }, mk: { ...o.run.mk } } : T_.begin(o.me, o.lv), rookie = !P.seen && !day; info = T.info || { deals: 0, big: 0, bn: "", koi: 0, zap: 0 }; const save = () => { P[slot] = { ...T, info }; keep(); }, R = (k) => (T.day ? D_.dice(T.day, T.s, 50 + k) : Math.random), H = T.heal || T_.HEAL; lane = slot;
+  const get = async (spoil = [], o = {}, r = R(1)) => T_.pocket(T, await race(V.reward(T, "ch", T_.charms(T, r, spoil), { from: spoil, again: (L) => T_.charms(T, r, spoil, L), times: T_.redo(T.me), n: T_.take(T), ...o })));
+  const ink = async (r = R(2)) => { const L = () => T_.marks(T, r), m = await race(V.reward(T, "mk", L(), { again: L, times: T_.redo(T.me), G: bag(T) })); for (const k of m.C) T.mk[k] = m.k; };
   let near = HOME[T.met.at(-1)] || HOME[T.me]; const hush = () => music(near, { soft: true }); // 選ぶ間は、さっきまでいたステージの曲が奥で鳴る
   if (!rookie && !o.run) { hush(); await get(); if (T_.early(T.me)) await ink(); }
   for (; T.s < 6; T.s++) {
-    if (!rookie || T.s) save(); hush(); let F; if (rookie && !T.s) { F = T_.foe(T.me === "tanu" ? "kapa" : "tanu", 0, T.lvl, Math.random); F.ch = ["chiri"]; F.lv = {}; await race(V.gate(T, [F])); } else F = await race(V.gate(T, (T.gate ||= T_.gates(T, Math.random)))); T.gate = null; T.met.push(F.id); near = HOME[F.id]; const spoil = [...F.ch], won = await fight(T, F); P.best = Math.max(P.best, T.s + (won ? 1 : 0)); if (!won) { P.run = null; keep(); break; } if (T.s === 5) { T.s = 6; break; }
-    T.life = Math.min(T.max, T.life + T_.HEAL); hush(); await get(spoil, { G: bag(T) }); await ink();
+    if (!rookie || T.s) save(); hush(); let F; if (rookie && !T.s) { F = T_.foe(T.me === "tanu" ? "kapa" : "tanu", 0, T.lvl, Math.random); F.ch = ["chiri"]; F.lv = {}; await race(V.gate(T, [F])); } else F = await race(V.gate(T, (T.gate ||= T_.gates(T, R(3))))); T.gate = null; T.met.push(F.id); near = HOME[F.id]; const spoil = [...F.ch], won = await fight(T, F); if (!day) P.best = Math.max(P.best, T.s + (won ? 1 : 0)); if (!won) { P[slot] = null; keep(); break; } if (T.s === 5) { T.s = 6; break; }
+    T.life = Math.min(T.max, T.life + H); hush(); await get(spoil, { G: bag(T) }); await ink();
   }
-  const won = T.s === 6; P.run = null; if (won) { P.won = { ...P.won, [T.lvl]: (P.won[T.lvl] || 0) + 1 }; T.s = 5; music("win"); sfx("fanfare"); } else hush(); keep(); return race(V.ending(T, won, info));
+  const won = T.s === 6, got = T.s; P[slot] = null; if (day) { const q = P.day?.d === day ? P.day : { d: day, n: 0, got: -1, deals: 0 }; if (got > q.got || (won && info.deals < q.deals)) Object.assign(q, { got, deals: info.deals }); q.n++; P.day = q; T.brag = D_.brag(T, got, info.deals, location.origin); } if (won) { if (!day) { P.won = { ...P.won, [T.lvl]: (P.won[T.lvl] || 0) + 1 }; P.crown = { ...P.crown, [T.me]: Math.max(P.crown?.[T.me] || 0, Object.keys(T_.LEVEL).indexOf(T.lvl) + 1) }; } T.s = 5; music("win"); sfx("fanfare"); } else hush(); keep(); return race(V.ending(T, won, info));
 }
 
 // 押せるところ
@@ -227,14 +229,14 @@ let free = false; $("#game").addEventListener("pointerdown", () => (free = !ask 
 host.addEventListener("contextmenu", (e) => e.preventDefault());
 
 // 1人用。表紙で「部屋へ」を押したら back を呼ぶ
-function alone(back) { home = back; link = null; run(async () => { for (let again = null; ;) { $("#game").hidden = true; let o = again; if (!o) { music("select"); o = await race(V.title(P)); keep(); if (!o) return back(); } again = (await trip(o)) ? { me: P.me, lv: P.lv } : null; } }).catch(() => {}); }
+function alone(back) { home = back; link = null; run(async () => { for (let again = null; ;) { $("#game").hidden = true; let o = again; if (!o) { music("select"); o = await race(V.title(P)); keep(); if (!o) return back(); } again = (await trip(o)) ? (o.day ? { day: o.day } : { me: P.me, lv: P.lv }) : null; } }).catch(() => {}); }
 export const oni = (io) => ({
   begin(m) { link = { send: io.send }; seated = m.me; run(() => duel(m)).catch(() => {}); },
   snap(m) { for (const q of m.q) { q.at = performance.now(); if (q.t !== "yell") Q.push(q); else if (S.G) { const y = CAST[S.G.p[1].id.split(":")[0]].yell; say(1, y[q.n % y.length]); sfx("call", { vol: 0.4 }); men[1]?.act("cast"); } } if (Q.length) bell?.(); },
   over: (m) => new Promise((ok) => { Q.push({ ...m, t: "over", ok }); bell?.(); }), // 最後の一撃を見せ終えたら結果を出す
   // 部屋から見る一覧。charms はお守り、list は役
   async book(k) { host.dataset.book = 1; await fonts(); if (!host.dataset.book || S.on) return; size(); host.hidden = false; V.over.textContent = ""; V[k](null); }, unbook,
-  kinds: Object.keys(CHARM).length, early: () => !S.G, front: () => alone(home), saved: () => (P.run ? `${P.run.s + 1}人目の最初から再開できる` : "ここまでの分は残らない"),
+  kinds: Object.keys(CHARM).length, early: () => !S.G, front: () => alone(home), saved: () => (P[lane] ? `${P[lane].s + 1}人目の最初から再開できる` : "ここまでの分は残らない"),
   stop: halt, resume() {}, solo: alone,
   note(s) { if (S.on) pop(innerWidth / 2, 70, s, { size: 20, ms: 2600, up: 10 }); }, // 遊んでいる最中の知らせ
   who: (m, i) => (i !== seated && m.who[0] === m.who[1] ? m.who[i] + ":1" : m.who[i]), hue: (m, i) => (i !== seated && m.who[0] === m.who[1] ? skin(m.who[i] + ":1") : CAST[m.who[i]]).col, paint: (g, x, y, w, m) => poster(g, x, y, w, m.who[m.win]),

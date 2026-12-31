@@ -225,7 +225,7 @@ const sting = (p, i, fx) => { if (!p.st.cut && p.life && p.ch.has("gekirin")) fx
 const fill = (p, i, n, fx) => { const v = Math.max(0, Math.min(n, p.max - p.life)); p.life += v; if (n > 0 && !p.st.heal) { p.st.heal = 1; if (p.ch.has("waki")) fx.push(tag(i, "waki", "この局+5文")); } return v; };
 export function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export function setup(G, r) {
-  for (const p of G.p) { p.cap = []; p.x = 0; p.by = {}; p.tmp = {}; p.st = fresh(); p.st.sore = p.sore ? 1 : 0; if (p.sore && p.ch.has("kaeri")) lift(p, "kaeri", num(p, "kaeri")); if (p.ch.has("nenrin")) p.g.nenrin = (p.g.nenrin || 0) + 1; p.up = p.sore && p.ch.has("oki"); p.sore = 0; p.koi = 0; p.base = 0; p.told = new Set(); } G.mult = 1 + (G.carry || 0); G.over = null;
+  for (const p of G.p) { p.cap = []; p.x = 0; p.by = {}; p.tmp = {}; p.st = fresh(); p.st.sore = p.sore ? 1 : 0; if (p.sore && p.ch.has("kaeri")) lift(p, "kaeri", num(p, "kaeri")); if (p.ch.has("nenrin")) p.g.nenrin = (p.g.nenrin || 0) + 1; p.up = p.sore && p.ch.has("oki"); p.sore = 0; p.koi = 0; p.base = 0; p.told = new Set(); } G.mult = 1 + (G.carry || 0) + (G.lead || 0); G.over = null;
   for (;;) {
     const d = shuffle(Array.from({ length: 48 }, (_, i) => i), r); if (G.fix) { d.length = 0; d.push(...G.fix); }
     const pull = (f) => { const k = d.findIndex(f); return k < 0 ? [] : d.splice(k, 1); };

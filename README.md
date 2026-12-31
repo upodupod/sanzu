@@ -194,6 +194,15 @@
 
 - 1人用。2人の相手から選んで戦い、勝ってお守りを奪う。ほかのクラスの専用を持てるのはこの時だけ。6人目が最後の相手。続きから再開できる
 - 強さは3段階。進みぐあいはそのスマホの中だけに残る
+- 全員抜きしたリーダーの顔に「制」の印。色で強さが分かる（銅はやさしい、銀はふつう、金は鬼）
+
+### 今日の6人抜き
+
+- 日替わり。リーダー、相手、並ぶお守り、山札がその日は全員同じ
+- 決まりが1日に1つ。全8種（倍率2から始まる、命がどちらも半分、最初から極のお守りを1つ、など）
+- 何度でも挑戦可。その日の一番いい結果が表紙に残る
+- 「結果を送る」で勝ち抜いた数を●で見せる短い文を共有
+- ふつうの6人抜きとは別に途中の記録が残る
 
 ## 手元で動かす
 
@@ -317,7 +326,7 @@ npm run deploy
 - `src/tama.js` … 魂撃ちの進行。すべてサーバー側で進み、選べる力などは本人にだけ送る
 - `src/oni.js` … 鬼札の進行。手札も山札も伏せたお守りもサーバー側だけで持ち、相手には送らない
 - `public/oni-core.js` … 鬼札の札・役・お守り・札効果と1局の流れ。サーバーと1人用で同じものを使う
-- `public/oni-cpu.js` `public/oni-trip.js` … 鬼札のCPUの考え方と6人抜きの道中
+- `public/oni-cpu.js` `public/oni-trip.js` `public/oni-day.js` … 鬼札のCPUの考え方、6人抜きの道中、今日の6人抜き
 - `public/oni-play.js` `public/oni-table.js` `public/oni-fx.js` `public/oni-sheets.js` `public/oni-assist.js` `public/oni.css` … 鬼札の画面。進行、台、見せ場の演出、重ねて出す画面、役の補助
 - `public/oni-cards.js` … 花札48枚の絵
 - `public/oni-stage.js` … ステージ5つの絵。遠景と床を別々に描くので、あとから片方だけ動かせる
@@ -325,15 +334,17 @@ npm run deploy
 - `src/michi.js` … 道連れの進行。2人の手札は両方に送る
 - `public/michi-core.js` `public/michi-road.js` `public/michi-gear.js` … 道連れの戦いの決まり、地図とごほうびと続きの記録、敵と技と秘宝と奥義の表
 - `public/michi.js` … 道連れの画面の進行。戦いの台は `michi-table.js`、地図は `michi-map.js`、秘宝選びと寄り道と結果は `michi-ui.js`。札と演出は鬼札と共通
-- `public/michi-event.js` `public/michi-scene.js` … 道連れの出来事26種の中身と絵
-- `public/yokai.js` `public/yokai2.js` … 道連れの妖怪16体の絵
+- `public/michi-event.js` `public/scene/` … 道連れの出来事26種の中身と絵
 - `public/michi-deep.js` … 地獄の丁目の記録、ロビーの選ぶ欄、妖怪帳
+- `public/yokai.js` `public/foe/` … 道連れの妖怪の絵。1体ずつ1ファイル。`yokai2.js` にまだ移していない7体
+- `public/cut.js` `public/3d/` … 奥義の立体カットイン。形は `m/`、動きは `act/`。道連れを遊ぶ時だけ読みこむ。用意が間に合わない時と「長もち」の時は2Dの帯
+- `models/sculpt/` … 立体の形を彫る計算。作り方は `models/README.md`
 - `public/ahead.js` … スマホ側で先に動かし、通信の遅れを隠す計算
 - `public/tama-core.js` … 魂撃ちの攻撃と力の一覧、戦いの計算。サーバー、スマホの先読み、カードの見本で同じものを使う
 - `public/tama-place.js` … 魂撃ちの場所ごとの床の模様と灯籠流しや火の粉などの空気
 - `public/cast.js` … 13人の名前・色・セリフ
 - `public/cover.js` … ロビーの絵
-- `public/leaders.js` `public/chibi.js` … 動くリーダーの絵（大きな姿と走り回る小さな姿）。遅いスマホでは自動で軽くする
+- `public/leaders.js` `public/who/` `public/chibi.js` … 動くリーダーの絵（大きな姿と走り回る小さな姿）。遅いスマホでは自動で軽くする
 - `public/skin.js` … リーダーの色違い（1人4色。0・0・3・10勝で使える。勝ち数と選んだ色はそのスマホの中だけに残る）とリーダーごとの段位（亡者→餓鬼→獄卒→修羅→夜叉→鬼神→閻魔。勝つと3、負けても1たまる。強さは変わらない）
 - `public/arena.js` … リーダー選択、VS、勝利画面
 - `public/camp.js` … 2対2の組分けの画面と組の色・旗

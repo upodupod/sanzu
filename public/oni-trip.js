@@ -5,29 +5,30 @@ export const LEVEL = { yasashii: { n: "やさしい", hp: 0.62, sk: -0.3, me: 65
 export const STAGE = [{ hp: 10, sk: 0.5, bo: 0.4, n: 1, lv: 1 }, { hp: 18, sk: 0.65, bo: 0.6, n: 2, lv: 1 }, { hp: 28, sk: 0.8, bo: 0.8, n: 2, lv: 1 }, { hp: 40, sk: 0.9, bo: 0.9, n: 3, lv: 2 }, { hp: 58, sk: 1, bo: 1, n: 3, lv: 2 }, { hp: 85, sk: 1, bo: 1, n: 4, lv: 3 }]; // lv: 相手のお守りのレベル
 export const HEAL = 8;
 const keys = Object.keys(CHARM), pick = (L, r) => L[Math.floor(r() * L.length)];
-export function rare(r, s) { const v = r(), k3 = [0, 0.04, 0.08, 0.13, 0.18, 0.2][s], k2 = [0.25, 0.32, 0.4, 0.45, 0.5, 0.5][s]; return v < k3 ? 3 : v < k3 + k2 ? 2 : 1; }
-const draw = (L, r, s) => { for (let n = 0; n < 40 && L.length; n++) { const k = rare(r, s), M = L.filter((c) => CHARM[c].r === k); if (M.length) return pick(M, r); } return pick(L, r); };
+export function rare(r, s, lux) { const v = r(), k3 = lux ? 0.42 : [0, 0.04, 0.08, 0.13, 0.18, 0.2][s], k2 = [0.25, 0.32, 0.4, 0.45, 0.5, 0.5][s]; return v < k3 ? 3 : v < k3 + k2 ? 2 : 1; }
+const draw = (L, r, s, lux) => { for (let n = 0; n < 40 && L.length; n++) { const k = rare(r, s, lux), M = L.filter((c) => CHARM[c].r === k); if (M.length) return pick(M, r); } return pick(L, r); };
 // その人に出る専用。異形はどのクラスでも。彫り師の専用は札効果を持っている人だけ
-const common = (c) => !CHARM[c].k, only = (T) => { const k = classOf(T.me), ink = k === "hori" || Object.keys(T.mk || {}).length > 0; return (c) => { const q = CHARM[c].k; return !!q && (q === k || (k === "igyo" && (q !== "hori" || ink))); }; };
+const common = (c) => !CHARM[c].k;
+export const only = (T) => { const k = classOf(T.me), ink = k === "hori" || Object.keys(T.mk || {}).length > 0; return (c) => { const q = CHARM[c].k; return !!q && (q === k || (k === "igyo" && (q !== "hori" || ink))); }; };
 export const early = (me) => classOf(me) === "hori"; // 1局目から札効果をもらえるか
-export const take = (T) => (T.ch.length || early(T.me) ? 2 : 3); // 最初は3つ、そのあとは2つもらう。彫り師は最初も2つで、代わりに札効果がつく
+export const take = (T) => (T.ch.length > (T.gem || 0) || early(T.me) ? 2 : 3) + (T.more || 0); // 最初は3つ、そのあとは2つもらう。彫り師は最初も2つで、代わりに札効果がつく
 // もらえるお守りの並び。専用3つと共通2つ。3回に1回ほど、そのうち1つがレベルのないお守りになる
 // 育てられるお守りを持っていれば、1つは必ず並ぶ。from: 倒した相手のお守り(1人用だけ)。not: 引き直しの前に並んだもの
 export const RARE = 0.35;
 export function charms(T, r, from = [], not = []) {
-  const have = new Set(T.ch), lv = T.lv || {}, no = new Set(not), full = (c) => have.has(c) && (!CHARM[c].v || (lv[c] || 1) >= TOP), mine = only(T), out = [], n = T.me === "moku" && !T.co ? 6 : 5;
-  const put = (c) => { if (c) { no.add(c); out.push(c); } return !!c; }, one = (ok) => put(draw(keys.filter((c) => !no.has(c) && !full(c) && ok(c)), r, T.s)), grow = (ok) => (c) => !!CHARM[c].v && ok(c);
+  const have = new Set(T.ch), lv = T.lv || {}, no = new Set(not), full = (c) => have.has(c) && (!CHARM[c].v || (lv[c] || 1) >= TOP), mine = only(T), out = [], n = (T.me === "moku" && !T.co ? 6 : 5) + (T.more || 0);
+  const put = (c) => { if (c) { no.add(c); out.push(c); } return !!c; }, one = (ok) => put(draw(keys.filter((c) => !no.has(c) && !full(c) && ok(c)), r, T.s, T.lux)), grow = (ok) => (c) => !!CHARM[c].v && ok(c);
   put(pick(from.filter((c) => !full(c) && !no.has(c)), r)); if (r() < RARE) { const own = r() < 0.65; one((c) => !CHARM[c].v && (own ? mine(c) : common(c))); }
   if (!out.some((c) => have.has(c))) put(pick(T.ch.filter((c) => !full(c) && !no.has(c)), r));
   while (out.length < n && ((out.filter(mine).length < 3 && one(grow(mine))) || one(grow(common)) || one(grow(mine)) || one(() => true))); return shuffle(out, r);
 }
 // 1人用の相手。専用と好きな系統を混ぜて持つ。彫り師は札効果つき、玉藻と百目は2つ引いてレア度の高いほうを持ってくる
 const INK = { kaji: "rai", biwa: "yakuso" };
-export function foe(id, s, lv, r) {
-  const S = STAGE[s], ch = new Set(), mine = only({ me: id }), get = (ok) => draw(keys.filter((c) => !ch.has(c) && ok(c)), r, s), one = () => get(r() < 0.5 ? mine : ch.size < 2 || r() < 0.5 ? (c) => CHARM[c].f === LIKE[id] : common) || get(common); while (ch.size < S.n) { const L = [one(), ...(id === "kitsune" || id === "moku" ? [one()] : [])]; ch.add(L[1] && CHARM[L[1]].r > CHARM[L[0]].r ? L[1] : L[0]); }
-  return { id, life: Math.round(S.hp * LEVEL[lv].hp), sk: Math.min(1, Math.max(0.25, S.sk + LEVEL[lv].sk)), bo: S.bo, ch: [...ch], lv: Object.fromEntries([...ch].filter((c) => CHARM[c].v).map((c) => [c, S.lv])), mk: INK[id] ? Object.fromEntries(shuffle(Array.from({ length: 48 }, (_, c) => c), r).slice(0, 3 + s).map((c) => [c, INK[id]])) : {} };
+export function foe(id, s, lv, r, T = {}) { // T: 今日の決まり(相手のお守りの数と命)
+  const S = STAGE[s], N = S.n + (T.foe || 0), ch = new Set(), mine = only({ me: id }), get = (ok) => draw(keys.filter((c) => !ch.has(c) && ok(c)), r, s), one = () => get(r() < 0.5 ? mine : ch.size < 2 || r() < 0.5 ? (c) => CHARM[c].f === LIKE[id] : common) || get(common); while (ch.size < N) { const L = [one(), ...(id === "kitsune" || id === "moku" ? [one()] : [])]; ch.add(L[1] && CHARM[L[1]].r > CHARM[L[0]].r ? L[1] : L[0]); }
+  return { id, life: Math.round(S.hp * LEVEL[lv].hp * (T.cut || 1)), sk: Math.min(1, Math.max(0.25, S.sk + LEVEL[lv].sk)), bo: S.bo, ch: [...ch], lv: Object.fromEntries([...ch].filter((c) => CHARM[c].v).map((c) => [c, S.lv])), mk: INK[id] ? Object.fromEntries(shuffle(Array.from({ length: 48 }, (_, c) => c), r).slice(0, 3 + s).map((c) => [c, INK[id]])) : {} };
 }
-export const gates = (T, r) => { const L = shuffle(Object.keys(LIKE).filter((k) => k !== T.me && !T.met.includes(k)), r), a = L[0], b = L.find((k) => classOf(k) !== classOf(a)) || L[1]; return [a, b].map((k) => foe(k, T.s, T.lvl, r)); };
+export const gates = (T, r) => { const L = shuffle(Object.keys(LIKE).filter((k) => k !== T.me && !T.met.includes(k)), r), a = L[0], b = L.find((k) => classOf(k) !== classOf(a)) || L[1]; return [a, b].map((k) => foe(k, T.s, T.lvl, r, T)); };
 // 札効果の3択。彫り師は札がいつも1枚多い
 export function marks(T, r) { const L = shuffle(Object.keys(MARK).filter((k) => MARK[k].r === 1 || r() < 0.25 + T.s * 0.12), r).slice(0, 3), used = new Set(Object.keys(T.mk).map(Number)); return L.map((k) => { const M = MARK[k], C = shuffle(Array.from({ length: 48 }, (_, c) => c).filter((c) => !used.has(c) && M.ok(c)), r).slice(0, M.k + (classOf(T.me) === "hori" ? 1 : 0)).sort((a, b) => a - b); for (const c of C) used.add(c); return { k, C }; }).filter((q) => q.C.length); }
 export const redo = (me) => (me === "kitsune" ? 2 : 1); // 引き直しの回数

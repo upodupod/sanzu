@@ -135,7 +135,7 @@ function loop(t) {
   if (!game.hidden && men[0]) for (const i of [0, 1, 2]) { const m = men[i]; if (!m || !lg[i]?.width) continue; const rest = !m.a && (calm || m.rest > 0.9); if (!rest) busy = true; if (t - at[i] > (rest ? 66 : cost > 12 ? 95 : cost > 5.5 ? 55 : 30)) { const d = Math.min(0.1, (t - at[i]) / 1000); at[i] = t; rest ? still(i, m) : act(i, m, d); } }
   spark(dt); if (bits_.length || dirty || shk > 0) busy = true; if (busy) raf = requestAnimationFrame(loop); else nap = setTimeout(() => (raf = requestAnimationFrame(loop)), 70);
 }
-function man(i, m, d) { const c = lg[i], g = c.getContext("2d"), z = c.z, w = c.width / z, h = c.height / z, s = h / 246, n = m.who === "kubi" ? 0.72 : 1; g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, w, h); if (c.fit) { m.draw(g, c.fit.x, c.fit.y, c.fit.s, !!i, d, { rimw: 9 }); c.now = -1; return; } m.draw(g, w * (i ? 0.55 : 0.43), h + (n < 1 ? 87 : 100) * s, s * n, !!i, d, { rimw: 9 }); c.now = -1; }
+function man(i, m, d) { const c = lg[i], g = c.getContext("2d"), z = c.z, w = c.width / z, h = c.height / z, s = h / 246; g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, w, h); if (c.fit) { m.draw(g, c.fit.x, c.fit.y, c.fit.s, !!i, d, { rimw: 9 }); c.now = -1; return; } m.draw(g, w * (i ? 0.55 : 0.43), h + 100 * s, s, !!i, d, { rimw: 9 }); c.now = -1; }
 // リーダーの絵に時間がかかるスマホでは、描く回数と細かさを減らして札の動きをなめらかに保つ
 function act(i, m, d) { const t0 = performance.now(); man(i, m, d); cost += (performance.now() - t0 - cost) * 0.05; if (cost > 10 && !rough) { rough = true; cost = 6; for (const c of lg) if (c.z > 1.2) { const k = 1.2 / c.z; c.width *= k; c.height *= k; c.z = 1.2; } } }
 // 待っている間の絵。吸って吐くまでの1息を描きため、あとは往復で使い回す。描き直しがほぼいらない
