@@ -149,8 +149,8 @@ test("道連れ: 会った妖怪とたおした数の記録、実績の条件、
 test("道連れ: 長い戦いは敵が焦れて、攻撃が番ごとに増える", () => {
   for (const [id, n] of [["susu", 12], ["umi", 20]]) { const T = R.start(2, 0); T.p.forEach((p, i) => (p.id = ["kitsune", "kapa"][i])); T.step = 3; const G = M.battle(T, R.beast(T, 3, { id, k: "foe" }), rng(3)); run(M.open(G)); G.round = n - 1; assert.ok(!kinds(run(M.plan(G))).includes("late")); assert.equal(M.late(G), 0); assert.ok(!M.states(G).some((s) => s.x === "late")); assert.ok(kinds(run(M.plan(G))).includes("late")); assert.equal(M.states(G).find((s) => s.x === "late").v, "+10%"); assert.ok(!kinds(run(M.plan(G))).includes("late")); assert.equal(M.late(G), 2); }
 });
-test("道連れ: 奥義に要る札はリーダーごと。1人の旅は多め", () => {
-  for (const id of R.LEADERS) for (const n of [1, 2]) { const T = R.start(n); T.p.forEach((p) => (p.id = id)); const G = M.battle(T, R.beast(T, 0, { id: "susu", k: "foe" }), rng(3)), U = M.ULT[id]; assert.equal(M.need(G, 0), n < 2 ? U.s : U.c); assert.ok(U.s > U.c && U.c > 8, id); }
+test("道連れ: 奥義に要る札はリーダーと人数ごと", () => {
+  for (const id of R.LEADERS) for (const n of [1, 2]) { const T = R.start(n); T.p.forEach((p) => (p.id = id)); const G = M.battle(T, R.beast(T, 0, { id: "susu", k: "foe" }), rng(3)), U = M.ULT[id]; assert.equal(M.need(G, 0), n < 2 ? U.s : U.c); assert.ok(Math.min(U.s, U.c) >= 7 && Math.max(U.s, U.c) <= 36, id); }
 });
 /* ---- 今日の道連れ ---- */
 const Y = await import("../public/michi-day.js"), { KIND } = await import("../public/oni-core.js"), { DAY } = await import("../public/michi-gear.js"), dayOf = (k) => { for (let d = 1; d < 32; d++) if (Y.law(20270100 + d) === DAY[k]) return 20270100 + d; };

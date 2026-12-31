@@ -37,6 +37,7 @@ const pal = () => { const p = S.G?.p[2]; return p && !p.out ? p : null; };
 /* ---- 置き場 ---- */
 const at = (e, x, y, w, h) => (e.style.cssText = `left:${x}px;top:${y}px;${w ? `width:${w}px;` : ""}${h ? `height:${h}px` : ""}`);
 // 横に持ったスマホ。右の列に場と手札、左の列に敵と2人の席。共用の台 (#game) は右の列に重なり、左の列は負の位置に置く
+export const axis = (r) => L.ox + (r ? L.W / 2 : L.lx + L.lw / 2); // 列のまんなか。r: 場と手札の列。縦持ちはどちらも画面のまんなか
 const inset = (k) => parseFloat(getComputedStyle(box).getPropertyValue(k)) || 0;
 function spread() {
   const iw = innerWidth, ih = innerHeight, on = iw > ih * 1.5 && ih <= 520, game = $("#game"); L.wide = on; L.lx = 0; L.lw = L.W; box.classList.toggle("wide", on); $("#bMenu").style.right = on ? "-30px" : ""; if (!on) return void (game.style.left = "");
