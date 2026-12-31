@@ -7,7 +7,7 @@ import { CAST } from "./cast.js";
 import { skin } from "./skin.js";
 import { dress as ink, GOLD, RED } from "./punk.js";
 import { poster } from "./arena.js";
-import { $, L, MG, S, awake, banner, bare, bit, bolt, burst, call, can, clear, deckAt, el, emblem, fire, flash, fresh, hand, heart, host, hurry, labels, life, make, men, mini, node, ofudas, place, pop, sign, put, rays, ring, root, say, seat, seatMen, shake, size, slash, slots, spot, stain, styled, swap, thunder, tidy, under, wait, warm, whose } from "./oni-table.js";
+import { $, L, MG, S, awake, banner, bare, bit, bolt, burst, call, can, clear, deckAt, el, emblem, fire, flash, fresh, glance, hand, heart, host, hurry, labels, life, make, men, mini, node, ofudas, place, pop, sign, put, rays, ring, root, say, seat, seatMen, shake, size, slash, slots, spot, stain, styled, swap, thunder, tidy, under, wait, warm, whose } from "./oni-table.js";
 import { closer, near, nm, options } from "./oni-assist.js";
 import { feed } from "./oni-log.js";
 import { tell } from "./oni-story.js";
@@ -26,7 +26,7 @@ const one = (a) => a[Math.floor(Math.random() * a.length)], buzz = (n) => { try 
 // 途中でやめても、前の流れが残らないようにする。やめる時は out を投げて全部ほどく
 const out = {}; let quit = null, ask = null, turn = 0, home = null, seated = 0, flow = null, Q = [], bell = null, link = null, told = {}, info = null, tut = 0;
 // 読む時間。画面を押したら先へ進む
-const read = async (ms) => { let f; await Promise.race([wait(ms), new Promise((ok) => addEventListener("pointerdown", (f = ok), { once: true }))]); removeEventListener("pointerdown", f); stop(); };
+const read = async (ms) => { await glance(ms); stop(); };
 const stop = () => { if (S.quit) throw out; }, race = (p) => Promise.race([p, new Promise((_, no) => { quit = () => no(out); })]), nap = async (ms) => { await wait(ms); stop(); };
 function kill() { S.quit = true; ask?.off(); ask = null; quit?.(); hurry(); }
 export async function run(f) { const t = ++turn; Q = []; bell = null; kill(); await flow; if (t !== turn) return; S.quit = false; quit = null; told = {}; pace(); let done; flow = new Promise((ok) => (done = ok)); try { await fonts(); stop(); awake(true); return await f(); } catch (e) { if (e !== out) { console.error(e); throw e; } } finally { S.G = null; guide(""); clock(0); V.over.textContent = ""; $("#game").hidden = true; calmly(); done(); } }
