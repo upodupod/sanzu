@@ -26,6 +26,8 @@ export function chibi(g, wear, q, an, time, dt) {
   g.save(); g.translate(q.x, q.y + 0.42); g.scale(K * S, K); const gx = -dx * S / K, gy = -dy / K; if (q.dash) { g.save(); rig.trail(g, fm, [0.95, 0.62, 0.3].map((n) => [gx * n * 1.6, gy * n * 1.6 + up * n * 0.5, 0.6 - n * 0.5])); g.restore(); }
   if (q.ghost) rig.veil(g, 0.55 + Math.sin(time * 22) * 0.25); else { rig.paint(g, 1); rig.paint(g, 0); } g.restore();
 }
+// ろくろ首の、体から離れた頭だけ。(x,y) はあごの下
+export function crown(g, wear, col, x, y) { rig.start(wear, KIT.kubi, col, ""); rig.put("kao", x, y); rig.paint(g, 0); }
 // 足もとの印。席の色の輪と、向いている方の矢じり
 function foot(g, q, dx, dy) {
   g.fillStyle = "rgba(11,5,7,.5)"; if (q.bare) { if (!q.air) { g.beginPath(); g.ellipse(q.x + 0.05, q.y + 0.45, 0.5, 0.2, 0, 0, TAU); g.fill(); } return; }

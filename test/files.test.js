@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
-const DIR = new URL("../public/", import.meta.url), FILES = ["", "who/", "foe/", "scene/", "mark/", "3d/", "3d/act/", "3d/m/"].flatMap((d) => { try { return readdirSync(new URL(d, DIR)).filter((f) => f.endsWith(".js") && f !== "three.js").map((f) => d + f); } catch { return []; } }), read = (f) => readFileSync(new URL(f, DIR), "utf8");
+const DIR = new URL("../public/", import.meta.url), FILES = ["", "who/", "chibi/", "foe/", "scene/", "mark/", "3d/", "3d/act/", "3d/m/"].flatMap((d) => { try { return readdirSync(new URL(d, DIR)).filter((f) => f.endsWith(".js") && f !== "three.js").map((f) => d + f); } catch { return []; } }), read = (f) => readFileSync(new URL(f, DIR), "utf8");
 
 test("画面のファイル: どれも文法が正しい", () => { for (const f of FILES) execFileSync(process.execPath, ["--check", new URL(f, DIR).pathname], { stdio: "pipe" }); });
 

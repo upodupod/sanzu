@@ -1,8 +1,7 @@
 // あとから加わった8人の、戦場での絵。弾、連れているもの、体からのびるもの(尾・首・光線)、広がるもの(音の輪・津波)、一瞬の技
 import { INK, RED, GOLD, TAU, ease, seeded, text } from "./punk.js";
 import { U, art, burst, dot, inked, kite, path, put, tail } from "./stamp.js";
-import { chibi, wisp } from "./chibi.js";
-import { mug } from "./leaders.js";
+import { chibi, crown, wisp } from "./chibi.js";
 import { dye, look } from "./skin.js";
 import { halo2, rays } from "./kin-moku.js";
 import { neck } from "./kin-kubi.js";
@@ -40,8 +39,17 @@ const shot = {
   26: (g, b, c, a, time, k) => { wisp(g, b.x - C(a) * 0.2, b.y - S1(a) * 0.2, 0.2, "#ff7ae0", time + b.x, a + Math.PI); head(g, "kubi", c, b.x, b.y, 0.42 + k * 0.5, C(a) < 0 ? -1 : 1, S1(time * 9 + b.x) * 0.2); },
 };
 export function kinBullet(g, b, c, time) { const f = shot[b.ev]; if (!f) return false; f(g, b, c, Math.atan2(b.vy, b.vx), time, b.r); return true; }
-// 首だけの絵。(x,y) が顔のまん中
-function head(g, id, col, x, y, z, s, a, flat = null) { g.save(); g.translate(x, y); g.rotate(a); g.scale(K * z * s, K * z); g.drawImage(mug(id, col, flat), -122, -122, 240, 230); g.restore(); }
+// 首だけの絵。(x,y) が顔のまん中。頭は体と同じ絵
+function head(g, id, col, x, y, z, s, a) { g.save(); g.translate(x, y); g.rotate(a); g.scale(K * z * s * 1.25, K * z * 1.25); crown(g, id, col, 0, 38); g.restore(); }
+// 生きた首。うねりながらのびる肌、片側の影、横じわ。L: 通り道、v: 太さ、sway: うねり、tail: 根もとを尾のように細く
+function throat(g, L, c, v, time, D, sway = 0.15, tail = 0) {
+  const Q = soft(L, 0.16), n = Q.length - 1; if (n < 1) return; const len = n * 0.16, w = sway * Math.min(1, len / 2.4), P = [], N = [];
+  for (let k = 0; k <= n; k++) { const a = Q[Math.max(0, k - 1)], b = Q[Math.min(n, k + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / d, ny = (b[0] - a[0]) / d, h = S1(k * 0.36 - time * 8) * w * S1((k / n) * Math.PI) ** 0.6; N.push([nx, ny]); P.push([Q[k][0] + nx * h, Q[k][1] + ny * h]); }
+  const up = N[n >> 1][1] < 0 ? -1 : 1, line = (o) => { g.beginPath(); P.forEach(([x, y], k) => g.lineTo(x + N[k][0] * o * up, y + N[k][1] * o * up)); }; g.lineCap = g.lineJoin = "round";
+  const T = (k) => (tail ? Math.min(1, k * 1.7) ** 0.75 : 1); if (tail) { const q = (o) => P.map(([x, y], k) => [x + N[k][0] * o * up * T(k / n), y + N[k][1] * o * up * T(k / n)]); ribbon(g, P, (k) => 0.1 * v * T(k), [[0.2 * v, c], [0.09 * v, INK], [0, D(BONE)]]); ribbon(g, q(0.062 * v), (k) => 0.036 * v * T(k), [[0, D("#e7b3b4")]]); ribbon(g, q(-0.055 * v), (k) => 0.014 * v * T(k), [[0, "#fff"]]); }
+  else { line(0); coats(g, [[0.4 * v, c], [0.29 * v, INK], [0.2 * v, D(BONE)]]); line(0.062 * v); coats(g, [[0.075 * v, D("#e7b3b4")]]); line(-0.055 * v); coats(g, [[0.03 * v, "#fff"]]); }
+  g.beginPath(); for (let k = 2; k < n - 1; k += 2) { const [x, y] = P[k], [a, b] = N[k], r = 0.075 * v * T(k / n); g.moveTo(x - a * r, y - b * r); g.lineTo(x + a * r, y + b * r); } coats(g, [[0.024 * v, D("#c98a90")]]);
+}
 
 // ---- 連れているもの ----
 // 小さな姿を絵にしておいて使い回す。n: 足の運び
@@ -172,13 +180,13 @@ export class Kin {
   wave(g, w, al, time, own) { const u = w.r / w.q, big = w.look === 2, f = Math.max(0.15, 1 - Math.max(0, u - 0.75) * 2.6), r = w.r + (w.out ? 0.1 : 0); g.globalAlpha = al * f * (own ? (w.look === 1 ? 0.3 : w.turn ? 0.28 : big ? 0.8 : 0.6) : w.look === 1 ? 0.6 : w.turn ? 0.8 : 1); const n = big ? 60 : 44, j = (big ? 0.13 : 0.07) * Math.min(1, w.r / 1.4), L = big ? 15 : 11; g.beginPath(); for (let k = 0; k <= n; k++) { const a = (k / n) * TAU, d = r + S1(a * L + time * 26) * j; g.lineTo(w.x + C(a) * d, w.y + S1(a) * d); } g.lineJoin = "round"; coats(g, w.look === 1 || (own && w.turn) ? [[w.w * 0.3 + 0.03, w.c]] : [[w.w * 0.8 + 0.13, INK], [w.w * 0.8, big ? GOLD : w.c], [w.w * 0.28, "#fff"]]); g.globalAlpha = 1; }
   // のびた首と、その先の頭
   necks(g, p, s, c, z, S, time) {
-    const id = look("kubi", S.skin?.[p.i]), root = [p.x, p.y - 0.2], draw = (L, k, v) => { ribbon(g, soft(L), () => 0.1 * v, [[0.23 * v, c], [0.13 * v, INK], [0, BONE]]); const [x, y] = L.at(-1), q = L.at(-2), a = Math.atan2(y - q[1], x - q[0]); head(g, id, c, x, y, v * 0.78, C(a) < 0 ? -1 : 1, S1(a) * 0.35 * (C(a) < 0 ? -1 : 1), k); };
+    const id = look("kubi", S.skin?.[p.i]), D = dye(id) || plain, root = [p.x, p.y - 0.38], draw = (L, v, sway) => { throat(g, L, c, v, time + p.i, D, sway); const [x, y] = L.at(-1), q = L.at(-2), a = Math.atan2(y - q[1], x - q[0]); head(g, id, c, x, y, v * 0.78, C(a) < 0 ? -1 : 1, S1(a) * 0.35 * (C(a) < 0 ? -1 : 1)); };
     if (p.dash) { wisp(g, p.x, p.y, 0.62, "#ff7ae0", time, p.f + Math.PI); return head(g, id, c, p.x, p.y, 1.05, C(p.f) < 0 ? -1 : 1, 0); }
-    for (const n of z.N || []) { const L = neck({ L: [[p.x, p.y], ...n.L.slice(1)], u: n.u }); L[0] = root; if (L.length < 2) continue; if (Math.hypot(L[1][0] - root[0], L[1][1] - root[1]) < 0.05) L[1][1] -= 0.1; draw(L, null, (z.N.length > 3 ? 0.78 : 1)); }
-    if (z.W) for (let k = 0; k < (s.E?.kubiwa > 1 ? 2 : 1); k++) { const a = z.W[0] + k * Math.PI, q = z.W[1], v = s.sty === "kubiwa" ? 1.25 : 0.85; draw([root, [p.x + C(a - 0.4) * q * 0.5, p.y + S1(a - 0.4) * q * 0.5], [p.x + C(a) * q, p.y + S1(a) * q]], null, v); }
+    for (const n of z.N || []) { const L = neck({ L: [[p.x, p.y], ...n.L.slice(1)], u: n.u }); L[0] = root; if (L.length < 2) continue; if (Math.hypot(L[1][0] - root[0], L[1][1] - root[1]) < 0.05) L[1][1] -= 0.1; draw(L, z.N.length > 3 ? 0.78 : 1); }
+    if (z.W) for (let k = 0; k < (s.E?.kubiwa > 1 ? 2 : 1); k++) { const a = z.W[0] + k * Math.PI, q = z.W[1], v = s.sty === "kubiwa" ? 1.25 : 0.85; draw([root, [p.x + C(a - 0.4) * q * 0.5, p.y + S1(a - 0.4) * q * 0.5], [p.x + C(a) * q, p.y + S1(a) * q]], v, 0.08); }
   }
   // 奥義の巨大な首
-  giant(g, q, S, time) { let L = this.trail.get(q.id); if (!L) this.trail.set(q.id, (L = [])); if (!L.length || Math.hypot(L[0][0] - q.x, L[0][1] - q.y) > 0.3) L.unshift([q.x, q.y]); if (L.length > 34) L.pop(); const c = S.cols[q.by], P = [[q.x, q.y], ...L], a = P.length > 2 ? Math.atan2(P[0][1] - P[2][1], P[0][0] - P[2][0]) : 0; ribbon(g, P, (k) => 0.4 * (1 - k * 0.55), [[0.4, INK], [0.28, c], [0.13, INK], [0, BONE]]); g.beginPath(); for (let k = 3; k < P.length - 2; k += 4) { const [x, y] = P[k], b = Math.atan2(P[k - 1][1] - P[k + 1][1], P[k - 1][0] - P[k + 1][0]) + 1.57, r = 0.3 * (1 - (k / P.length) * 0.55); g.moveTo(x + C(b) * r, y + S1(b) * r); g.lineTo(x - C(b) * r, y - S1(b) * r); } coats(g, [[0.06, "#e8b9b0"]]); for (const [n, k] of [[0, "#ff2ea8"], [1, "#ff9ae0"]]) wisp(g, q.x - C(a) * 0.5, q.y - S1(a) * 0.5, 0.75 - n * 0.3, k, time + n, a + Math.PI); head(g, look("kubi", S.skin?.[q.by]), c, q.x, q.y, 2.1, C(a) < 0 ? -1 : 1, S1(a) * 0.4 * (C(a) < 0 ? -1 : 1)); }
+  giant(g, q, S, time) { let L = this.trail.get(q.id); if (!L) this.trail.set(q.id, (L = [])); if (!L.length || Math.hypot(L[0][0] - q.x, L[0][1] - q.y) > 0.3) L.unshift([q.x, q.y]); if (L.length > 34) L.pop(); const c = S.cols[q.by], P = [[q.x, q.y], ...L], a = P.length > 2 ? Math.atan2(P[0][1] - P[2][1], P[0][0] - P[2][0]) : 0; const id = look("kubi", S.skin?.[q.by]); throat(g, [...P].reverse(), c, 2.6, time, dye(id) || plain, 0.12, 1); for (const [n, k] of [[0, "#ff2ea8"], [1, "#ff9ae0"]]) wisp(g, q.x - C(a) * 0.5, q.y - S1(a) * 0.5, 0.75 - n * 0.3, k, time + n, a + Math.PI); head(g, id, c, q.x, q.y, 2.1, C(a) < 0 ? -1 : 1, S1(a) * 0.4 * (C(a) < 0 ? -1 : 1)); }
   // 大津波。すき間が1つだけ空いている
   flood(g, q, S, time) {
     const V = q.x < 2, wide = V ? S.h : S.w, deep = V ? S.w : S.h, back = q.x % 2, a = q.a, c = S.cols[q.by]; g.save(); g.beginPath(); g.rect(-0.3, -0.6, S.w + 0.6, S.h + 0.9); g.clip(); if (V) { if (back) { g.translate(deep, 0); g.scale(-1, 1); } } else { if (back) { g.translate(0, deep); g.scale(1, -1); } g.transform(0, 1, 1, 0, 0, 0); }
