@@ -3,9 +3,10 @@
 import { INK, P, Pen, TAU } from "../paper.js";
 import { mug } from "../leaders.js";
 import { dye, read } from "../skin.js";
+import { empty, give, shed } from "../spare.js";
 const Z = 1.5, SUMI = 2, FUCHI = 5.4, PAD = 2.2, ICE = "rgba(140,222,255,.55)";
 const sheet = (w, h) => Object.assign(document.createElement("canvas"), { width: Math.ceil(w), height: Math.ceil(h) });
-const store = new Map(), tone0 = (c) => c; let mini;
+const store = new Map(), tone0 = (c) => c; let mini; shed((hard) => { if (hard) { for (const s of store.values()) { give(s.c); if (s.alt) empty(s.alt); } store.clear(); } });
 // 絵のまわりを r だけ太らせて、1色で塗る
 const fat = (v, r, col) => { const c = sheet(v.width, v.height), g = c.getContext("2d"); for (let i = 0; i < 20; i++) g.drawImage(v, Math.cos((i / 20) * TAU) * r, Math.sin((i / 20) * TAU) * r); g.drawImage(v, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = col; g.fillRect(0, 0, c.width, c.height); return c; };
 function bake(wear, fn, arg) {

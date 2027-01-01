@@ -2,6 +2,7 @@
 import { T, U, V, color, dyed } from "./base.js";
 import { Pen } from "../paper.js";
 import { dye, kin } from "../skin.js";
+import { give } from "../spare.js";
 export const SCALE = 0.0062, FOOT = -0.92; const MAXB = 48, MAXM = 28;
 const SKIN = `uniform vec4 B[${MAXB * 3}];attribute vec4 a4,b4;uniform vec3 o3,s3;vec3 at(vec3 p,float w,vec4 A,vec4 b,vec4 c){vec4 q=vec4(p,w);return vec3(dot(A,q),dot(b,q),dot(c,q));}
 vec3 bend(vec3 p,float w){int i=int(a4.z+.5)*3,j=int(a4.w+.5)*3;vec3 a=at(p,w,B[i],B[i+1],B[i+2]);if(b4.x<.5)return a;return mix(a,at(p,w,B[j],B[j+1],B[j+2]),b4.x/255.);}`;
@@ -31,7 +32,7 @@ export class Figure {
     for (const [mt, ro] of [[hull(0.0092, "#ffffff", { depthTest: false, depthWrite: false }), -1], [fill, 0], [hull(0.0034, "#0b0507"), 0]]) { const o = new T.Mesh(G, mt); o.frustumCulled = false; o.renderOrder = ro; this.in.add(o); }
     this.stand = m.stand || {}; this.set(this.stand, 0);
   }
-  paint(D) { const h = this.h, c = Object.assign(document.createElement("canvas"), { width: h.size[0], height: h.size[1] }), g = c.getContext("2d"); g.lineJoin = g.lineCap = "round"; for (const r of h.reg) { const f = D[r.n]; if (!f) { console.warn("絵がない:", this.cls, r.n); continue; } g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip(); g.translate(r.x + 3 - r.u[0] * r.z, r.y + 3 - r.u[1] * r.z); g.scale(r.z, r.z); for (const n of r.c ? [-1, 0, 1] : [0]) { g.save(); g.translate(n * r.c, 0); const p = new Pen(g, dye(this.id)); p.bank = null; f(p, r); g.restore(); } g.restore(); } this.canvas = c; const t = new T.CanvasTexture(c); t.colorSpace = T.NoColorSpace; t.anisotropy = 4; t.premultiplyAlpha = true; t.flipY = false; return t; }
+  paint(D) { const h = this.h, c = Object.assign(document.createElement("canvas"), { width: h.size[0], height: h.size[1] }), g = c.getContext("2d"); g.lineJoin = g.lineCap = "round"; for (const r of h.reg) { const f = D[r.n]; if (!f) { console.warn("絵がない:", this.cls, r.n); continue; } g.save(); g.beginPath(); g.rect(r.x, r.y, r.w, r.h); g.clip(); g.translate(r.x + 3 - r.u[0] * r.z, r.y + 3 - r.u[1] * r.z); g.scale(r.z, r.z); for (const n of r.c ? [-1, 0, 1] : [0]) { g.save(); g.translate(n * r.c, 0); const p = new Pen(g, dye(this.id)); p.bank = null; f(p, r); g.restore(); } g.restore(); } const t = new T.CanvasTexture(c); t.onUpdate = () => give(c); /* 端末に渡したら元の絵は要らない */ t.colorSpace = T.NoColorSpace; t.anisotropy = 4; t.premultiplyAlpha = true; t.flipY = false; return t; }
   row(i, m) { const e = m.elements; this.B[i * 3].set(e[0], e[4], e[8], e[12]); this.B[i * 3 + 1].set(e[1], e[5], e[9], e[13]); this.B[i * 3 + 2].set(e[2], e[6], e[10], e[14]); }
   // v: { 骨の名前: [上下に回す, 左右に回す, かたむき, 横, 縦, 前へ, 大きさ] }。書かない骨は、もとの形のまま
   set(v, dt) {

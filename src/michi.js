@@ -93,7 +93,9 @@ export class Michi {
   poll(i, v) { this.votes[i] = v; if (this.on.every((k) => this.votes[k] === v)) return true; this.all((k) => ({ t: "picked", pick: this.picks(k) })); return false; }
   opened(i, v) { if (!this.trove[v]) return this.tell(i, this.found(i)); if (!this.poll(i, v)) return; const k = this.trove[v]; this.trove = null; R.hold(this.T, k); this.all((q) => ({ t: "prize", k, kit: this.kit(q) })); this.fork(); }
   // 地図。2人が同じマスを選んだら進む
-  fork() { this.ph = "road"; this.votes = []; this.all((i) => this.forked(i)); }
+  fork() { this.ph = "road"; this.votes = []; this.back = structuredClone(this.T); this.all((i) => this.forked(i)); }
+  // 途中でエラーが出た時に、最後に地図を見ていた所へ戻す。抜けた人は抜けたまま
+  mend() { if (!this.back) return false; const gone = this.T.p.map((p) => p.out); this.T = structuredClone(this.back); gone.forEach((o, i) => o && (this.T.p[i].out = true)); this.G = this.gen = this.ask = this.gift = this.trove = this.stop = this.over = null; this.line = []; this.say = []; this.wish = []; this.ack.fill(0); this.fork(); return true; }
   forked(i) { return { t: "road", s: this.T.step, W: R.ways(this.T), pick: this.picks(i), kit: this.kit(i), save: R.pack(this.T) }; }
   // 意見が割れた時のくじ。行き先、秘宝、出来事のどれでも、どちらかの答えに決まる
   lot() { const A = this.on, L = A.map((i) => this.votes[i]); if (A.length < 2 || L.some((v) => v === undefined)) return; const v = L[Math.floor(this.r() * 2)]; this.all((i) => ({ t: "lot", v, pick: this.picks(i) })); for (const i of A) this.votes[i] = v; if (this.ph === "road") this.chosen(); else if (this.ph === "trove") this.opened(A[0], v); else this.visit(A[0], { v }); }

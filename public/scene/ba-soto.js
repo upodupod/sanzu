@@ -3,6 +3,7 @@ import { Pen, TAU, disc } from "../paper.js";
 import { INK, canvas, fadeTo, halo, inset, lump, maple, pick, rows, seeded, slabs, stainAt, tuft } from "./ba-kit.js";
 import { higan } from "./ba-floor.js";
 import { wall } from "./ba-wall.js";
+import { give, shed } from "../spare.js";
 const { sin, cos, PI, ceil, max, min, abs } = Math;
 const S1 = { lw: 6, sh: 5, hi: 2.4, dark: 0.36, light: 0.4, grad: 0.2 }, S2 = { lw: 4.4, sh: 3, hi: 1.6, dark: 0.34, light: 0.4, grad: 0.12 };
 const quad = (...L) => "M" + L.map((q) => q.join(" ")).join("L") + "Z";
@@ -113,14 +114,14 @@ function crownTree(p, x, y, s, r, a) {
   for (let i = 0; i < 46; i++) { const t = i / 46, u = i * 2.4 + r(), d = Math.sqrt(1 - t) * (0.86 + r() * 0.24), k = 30 + r() * 16; g.save(); g.translate(cos(u) * d * 84 - 6 * t, sin(u) * d * 54 - 8 * t); g.rotate(r() * 6); g.globalAlpha = (near ? 0.62 : 0.34) * (0.55 + t * 0.45); g.drawImage(maple(r() < 0.6 ? 2 : r() < 0.75 ? 0 : 1), -k / 2, -k / 2, k, k); g.restore(); } g.restore();
 }
 /* ---- 焼いた景色。見える広さが変わった時だけ描き直す ---- */
-const Z = 0.52, bank = new Map(); // 1升 = 52点
+const Z = 0.52, bank = new Map(), toss = (v) => { for (const [c] of [...v.L, v.C]) give(c); }; shed((hard) => { if (hard) { bank.forEach(toss); bank.clear(); } }); // 1升 = 52点
 const bake = (x, y, w, h, f) => { const c = canvas(w * Z, h * Z), g = c.getContext("2d", { alpha: false }); g.scale(Z, Z); g.translate(-x, -y); g.lineJoin = g.lineCap = "round"; f(new Pen(g)); return [c, x / 100, y / 100, w / 100, h / 100]; };
 export function vista(g, id, w, h, mx, my, md, side) {
   const k = [id, w, h].join(), o = bank.get(k); let v = o; if (!o || o.mx < mx || o.my < my || o.md < md) {
     mx = min(16, ceil(mx)); my = min(9, ceil(my)); md = min(9, ceil(md)); const S = SOTO[id], W = w * 100, H = h * 100, A = -mx * 100, B = W - A, M = max(150, my * 100), N = max(120, md * 100), r = seeded(w * 3 + h); lights[id] = [];
     const U = bake(A, -M, B - A, M + 10, (p) => { S.U(p, A, B, M, W, r); fadeTo(p.g, A, -M, B - A, M * 0.7, ["rgba(9,4,8,.9)", "rgba(9,4,8,.3)", "rgba(9,4,8,.12)"]); fadeTo(p.g, A, -150, B - A, 110, ["rgba(9,4,8,0)", "rgba(9,4,8,.72)"]); for (const [x, y, z] of lights[id]) halo(p.g, x * 100, y * 100, z * 100, "255,160,70", 0.26); const [a, b] = S.rail; p.s(quad([A, -42], [B, -42], [B, 6], [A, 6]), a, S1); p.s(quad([A, -48], [B, -48], [B, -36], [A, -36]), b, { ...S2, sh: 0 }); for (let x = A + 40; x < B; x += 92) p.l(`M${x} -34L${x} 0`, "rgba(8,3,10,.6)", 4); });
     const D = bake(A, 0, B - A, N, (p) => { S.D(p, A, B, N, W, r); fadeTo(p.g, A, N * 0.25, B - A, N * 0.75, ["rgba(9,4,8,.05)", "rgba(9,4,8,.45)", "rgba(9,4,8,.95)"]); tassels(p.g, w); }), C = bake(0, 0, mx * 100, H, (p) => { for (let i = 0; i < mx / 2; i++) { p.g.save(); p.g.translate(i * 200, 0); p.g.beginPath(); p.g.rect(0, -60, 201, H + 120); p.g.clip(); S.side(p, H, r, W); p.g.restore(); } fadeTo(p.g, 0, 0, mx * 100, H, ["rgba(9,4,8,.12)", "rgba(9,4,8,.75)"], 1); });
-    v = { mx, my, md, L: [U, D], C, F: lights[id].sort((a, b) => b[2] - a[2]).slice(0, 5) }; bank.set(k, v); if (bank.size > 3) bank.delete(bank.keys().next().value);
+    v = { mx, my, md, L: [U, D], C, F: lights[id].sort((a, b) => b[2] - a[2]).slice(0, 5) }; if (o) toss(o); bank.set(k, v); if (bank.size > 3) { const a = bank.keys().next().value; toss(bank.get(a)); bank.delete(a); }
   }
   for (const [c, x, y, a, b] of v.L) g.drawImage(c, x, y + (v.L[1][0] === c ? h : 0), a, b); if (side) { const [c, , , a, b] = v.C; g.drawImage(c, w, 0, a, b); g.save(); g.scale(-1, 1); g.drawImage(c, 0, 0, a, b); g.restore(); } return v.F;
 }

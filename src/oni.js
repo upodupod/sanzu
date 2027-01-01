@@ -56,7 +56,9 @@ export class Oni {
   pick(i) { const g = this.gift[i], p = this.G.p[i], T = { ch: [...p.ch], me: p.id }, L = g.ch.length > 2 && g.ch[0].every((c) => CHARM[c].r === 1 && !p.ch.has(c)) ? g.ch[1] : g.ch[0]; g.got = [g.pre || choose(T, L, this.r, g.n), g.mk && g.mk[0][Math.floor(this.r() * g.mk[0].length)]]; }
   take(i, m) { const g = this.gift[i], C = m.c; if (g.got || !Array.isArray(C) || C.length !== g.n || new Set(C).size !== g.n || !g.ch.some((L) => C.every((c) => L.includes(c)))) return; const k = g.mk && Number.isInteger(m.m) && g.mk.flat()[m.m]; if (g.mk && !k) return void (g.pre = [...C]); g.got = [[...C], k || null]; this.settle(); }
   settle() { if (!this.gift.every((g) => g.got)) return; const L = this.gift.map((g) => g.got); L.forEach(([C, k], i) => { const p = this.G.p[i]; for (const c of C) gain(p, c); if (k) for (const q of k.C) p.mk[q] = k.k; }); this.gift = null; this.both((i) => ({ t: "got", c: L[i][0], kit: this.kit(i) })); this.start(); }
-  start() { this.ph = "play"; this.deals++; this.g = deal(this.G, this.r); this.go(); }
+  start() { this.ph = "play"; this.back = structuredClone(this.G); this.deals++; this.g = deal(this.G, this.r); this.go(); }
+  // 途中でエラーが出た時に、その局の頭へ戻す
+  mend() { if (!this.back) return false; this.G = structuredClone(this.back); this.gift = this.ask = this.over = null; this.want = undefined; this.deals--; this.start(); return true; }
   // きかれるところまで進める
   go(ans) {
     this.ask = null; let a = this.g.next(ans);

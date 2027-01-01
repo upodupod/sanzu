@@ -2,6 +2,7 @@
 import { Pen, TAU, bend, disc, tube } from "../paper.js";
 import { INK, canvas } from "./ba-kit.js";
 import { text } from "../punk.js";
+import { empty, shed } from "../spare.js";
 const { sin, cos, PI } = Math, RED = "#c8202e", GOLD = "#f2b52a";
 const S1 = { lw: 7, sh: 5, hi: 3, dark: 0.34, light: 0.5, grad: 0.18 }, S2 = { lw: 5, sh: 3.4, hi: 2, dark: 0.32, light: 0.5, grad: 0.12 }, S3 = { lw: 3.6, sh: 2, hi: 1.2, dark: 0.3, light: 0.5, grad: 0 };
 const quad = (...L) => "M" + L.map((q) => q.join(" ")).join("L") + "Z";
@@ -63,7 +64,7 @@ const mossy = ["#aab1cd", "#7a81a4"], WALL = {
     (p) => { const T = 38; for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) { const x = 17 + i * 22, y = 2 + j * 17; p.f(`M${x - 8} ${y + 34}L${x - 8} ${y - 6}C${x - 8} ${y - 14} ${x - 4} ${y - 16} ${x - 4} ${y - 24}L${x + 4} ${y - 24}C${x + 4} ${y - 16} ${x + 8} ${y - 14} ${x + 8} ${y - 6}L${x + 8} ${y + 34}Z`, "#4f8c94", 4); p.t(`M${x - 4.4} ${y - 6}L${x - 4.4} ${y + 20}`, "#b4dcdc", 2.6); p.f(disc(x, y - 25, 5, 3), "#c9d8d4", 2.4); } p.s(quad([0, T], [100, T], [99, 100], [1, 100]), "#87592f", S1); p.l(`M2 ${T + 20}L98 ${T + 20}M2 ${T + 41}L98 ${T + 41}`, "rgba(30,12,6,.65)", 3); for (const x of [0, 86]) p.s(quad([x, T - 6], [x + 14, T - 6], [x + 14, 100], [x, 100]), "#9c6a3a", S2); p.f(disc(50, 70, 17, 17), "#e6dac2", 3.4); word(p, "水", 50, 70, 24, "#2f6d78"); },
   ],
 };
-const bank = new Map();
+const bank = new Map(); shed((hard) => hard && empty(bank));
 // 1回だけ描いて使い回す。ox oy: 絵の中の (0,0) の場所。z: 1升の点の数
 const art = (k, w, h, ox, oy, z, f) => { let c = bank.get(k); if (!c) { c = canvas(w * z, h * z); const g = c.getContext("2d"); g.scale(z / 100, z / 100); g.translate(ox * 100, oy * 100); g.lineJoin = g.lineCap = "round"; f(new Pen(g)); bank.set(k, c); } return c; };
 const Z = 96;

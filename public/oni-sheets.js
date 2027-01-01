@@ -22,6 +22,8 @@ const who = cast, hue = (id) => skin(id)?.col || who(id).col;
 export const over = $("#over");
 export function open(cls = "", keep) { if (!keep) over.textContent = ""; const e = el("div", "ov " + cls + (keep ? " ref" : "")); e.addEventListener("click", (v) => e.done && v.stopPropagation(), true); over.append(e); return e; } // done: 決めた後。閉じるまでのわずかな間に触れても何も変わらない
 export const shut = (e) => e?.remove();
+// 重ねた画面をぜんぶ閉じる。地図や背景の大きな絵は次の画面を描く前に返す
+export const clear = () => { for (const c of over.querySelectorAll("canvas")) if (c.width * c.height > 4e5) give(c); over.textContent = ""; };
 const tap = (e, f) => e.addEventListener("click", (v) => { v.stopPropagation(); f(v); });
 // 重ねた画面を開いたまま、台・2人の強化・役の進みを見る。left は残り秒を返すもの
 function peek(e, left) { const b = el("button", "btn back", "もどる"), id = setInterval(() => { if (!b.isConnected) return clearInterval(id); const n = Math.ceil(left?.() ?? 99); b.innerHTML = "もどる" + (n < 16 ? `<small>あと${Math.max(0, n)}秒</small>` : ""); }, 500); tap(b, () => { sfx("tick"); e.classList.remove("peek"); b.remove(); }); e.append(b); e.classList.add("peek"); sfx("pick"); }

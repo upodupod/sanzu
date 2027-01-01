@@ -18,6 +18,7 @@ import * as fiend from "./tama-fiend.js";
 import * as tday from "./tama-day.js";
 import { round3, today } from "./day3.js";
 import { give, purge, tend } from "./spare.js";
+import { Thin } from "./thin.js";
 
 const $ = (id) => document.getElementById(id);
 const alone = (on) => { if (solo && !on) { solo = 0; mods.oni.stop(); } else solo = on; };
@@ -34,13 +35,13 @@ const id = store(sessionStorage, "sanzu-id") || Array.from(crypto.getRandomValue
 store(sessionStorage, "sanzu-id", id);
 const send = (o) => ws?.readyState === 1 && ws.send(JSON.stringify(o));
 const io = { send, room: () => room, again: () => { const s = ws; if (code) { connect(code); s?.close(); } }, live: () => ws?.readyState === 1 && !room.paused, reborn: (wait = 90000) => { const t = Date.now(); if (t - (+store(sessionStorage, "sanzu-fall") || 0) < wait || navigator.onLine === false) return false; store(sessionStorage, "sanzu-fall", t); location.reload(); return true; } }, mods = { tama: tama(io), oni: oni(io), michi: michi(io) }, kit = (id) => (id === "michi" ? ["oni", "michi"] : id); // kit: 効果音の束
-let now = null, solo = 0; // 遊んでいるゲーム。solo: 1人用で遊んでいる間の、部屋の人数
+let now = null, solo = 0, fresh = false; // 遊んでいるゲーム。solo: 1人用で遊んでいる間の、部屋の人数。fresh: 新しい試合。つなぎ直しと違い、前の試合の絵を片づけてから始める
 const inGame = () => screen && screen !== "home" && screen !== "lobby";
 
 function show(s) {
   if (screen === s) return; const from = screen; screen = s; $("call").hidden = true; mods.oni.unbook();
   for (const k of ["home", "lobby", "play", "oni"]) $(k).hidden = k !== s;
-  const g = inGame(); if (g) { purge(true); give(bg); laid = ""; } if (!g) snd.music("menu"); if (s === "lobby") snd.pack(kit(pick)); $("bg").hidden = g; if (!g) $("result").hidden = true; if (!g) { mods[now]?.stop(); now = null; requestAnimationFrame(draw); }
+  const g = inGame(); if (g) { purge(true); give(bg); laid = ""; } if (!g) snd.music("menu"); if (s === "lobby") snd.pack(kit(pick)); $("bg").hidden = g; if (!g) $("result").hidden = true; if (!g) { if (now) { mods[now].stop(); purge(true); } now = null; requestAnimationFrame(draw); }
   $("exit").hidden = !g; $("bye").hidden = true;
   bar(); if (g) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); else { lock?.release?.(); lock = null; }
 }
@@ -80,10 +81,11 @@ $("enter").onsubmit = async (e) => {
   catch { $("err").textContent = "つながりませんでした。もう一度押してください"; $("go").disabled = false; }
 };
 
+let thin = new Thin(); // 台の中身は前と違う所だけ届く。勝負ごと、つなぎ直しごとに新しくする
 function connect(c) {
   code = c; const s = (ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws/${c}`));
-  s.onopen = () => { tries = 0; send({ t: "hello", id, name: $("name").value }); history.replaceState(history.state, "", `?r=${c}`); store(sessionStorage, "sanzu-in", c); $("go").disabled = false; };
-  s.onmessage = (e) => { heard = performance.now(); if (ws === s) on(JSON.parse(e.data)); };
+  s.onopen = () => { tries = 0; send({ t: "hello", id, name: $("name").value, slim: 1 }); history.replaceState(history.state, "", `?r=${c}`); store(sessionStorage, "sanzu-in", c); $("go").disabled = false; };
+  s.onmessage = (e) => { heard = performance.now(); if (ws !== s) return; const m = JSON.parse(e.data); if (m.t === "begin") thin = new Thin(); on(m.t === "s" && m.q ? thin.open(m) : m); };
   setTimeout(() => ws === s && s.readyState === 0 && s.close(), 8000);
   s.onclose = (e) => {
     if (ws !== s) return;
@@ -96,16 +98,17 @@ function connect(c) {
   };
 }
 // 裏に回して戻ると、切れているのに切れた知らせが来ないことがある。呼んで返事がなければつなぎ直す
-let heard = 0; const knock = (ms) => { const s = ws, t = performance.now(); if (!code || s?.readyState !== 1) return; send({ t: "ping" }); setTimeout(() => { if (ws !== s || !code || document.hidden || heard > t) return; if (!solo && screen !== "home") veil("つなぎ直しています", true); connect(code); s.close(); }, ms); };
+let heard = 0; const knock = (ms) => { const s = ws, t = performance.now(); if (code && s?.readyState > 1) return connect(code); /* 閉じかけのまま知らせが来ない時 */ if (!code || s?.readyState !== 1) return; send({ t: "ping" }); setTimeout(() => { if (ws !== s || !code || document.hidden || heard > t) return; if (!solo && screen !== "home") veil("つなぎ直しています", true); connect(code); s.close(); }, ms); };
 setInterval(() => document.hidden || knock(6000), 25000); addEventListener("online", () => knock(2500));
 function home(msg) { alone(0); code = null; store(sessionStorage, "sanzu-in", ""); const s = ws; ws = null; s?.close(); history.replaceState(null, "", location.pathname); show("home"); shutHow(true); mode(); $("go").disabled = false; $("err").textContent = msg || ""; veil(""); }
 function veil(s, noQuit) { $("wait").hidden = !s; $("waitText").textContent = s; $("quit").hidden = !!noQuit; }
 
 function on(m) {
   if (m.t === "room") { const was = room.paused; room = m; render(); if (was && !m.paused) mods[now]?.resume(); }
-  else if (m.t === "teach") { if (solo) { alone(0); show("lobby"); } snd.ready("select"); snd.pack(kit(m.game)); $("result").hidden = true; const old = store(localStorage, `sanzu-how-${m.game}`); if (old) send({ t: "ok" }); teach(m.game, old ? "wait" : "go"); }
-  else if (m.t === "begin") { alone(0); shutHow(); const q = GAMES.find((x) => x.id === m.game); if (now !== m.game) mods[now]?.stop(); now = pick = m.game; snd.pack(kit(now)); $("result").hidden = $("bye").hidden = true; show(q.el); $("exit").hidden = false; mods[now].begin(m); }
+  else if (m.t === "teach") { fresh = true; if (solo) { alone(0); show("lobby"); } snd.ready("select"); snd.pack(kit(m.game)); $("result").hidden = true; const old = store(localStorage, `sanzu-how-${m.game}`); if (old) send({ t: "ok" }); teach(m.game, old ? "wait" : "go"); }
+  else if (m.t === "begin") { alone(0); shutHow(); const q = GAMES.find((x) => x.id === m.game); if (now !== m.game) mods[now]?.stop(); now = pick = m.game; if (fresh) { fresh = false; purge(true); } snd.pack(kit(now)); $("result").hidden = $("bye").hidden = true; show(q.el); $("exit").hidden = false; mods[now].begin(m); }
   else if (m.t === "news") news(`${m.name}が抜けた`, m.cpu ? "続きはCPUが代わる" : "");
+  else if (m.t === "oops") news("エラーが起きた", m.back === "michi" ? "直前の地図からやり直し" : m.back ? "この局の頭からやり直し" : "部屋に戻った");
   else if (m.t === "s") mods[now]?.snap(m);
   else if (m.t === "over" && now) { $("exit").hidden = $("bye").hidden = true; const g = now, p = mods[g].over(m), fin = () => now === g && room.phase === "over" && result(m); p?.then ? p.then(fin) : fin(); } // 最後の一撃を見せ終わるまで待つゲームもある
 }

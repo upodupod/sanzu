@@ -1,6 +1,7 @@
 // 魂撃ちの戦場の、爆発、焦げ跡、倒れた跡、川、燃える床。コマは最初に焼いておき、貼るだけにする
 import { TAU } from "../paper.js";
 import { INK, canvas, crack, cracks, fadeTo, hexes, inset, once, seeded, soft, stainAt, taper } from "./ba-kit.js";
+import { empty, shed } from "../spare.js";
 const { sin, cos, PI, max, min, floor, abs } = Math;
 /* ---- 爆発。8コマ。半径100で描く。初めの2コマは白く光り、あとは煙がちぎれて、まんなかから床が見える ---- */
 const N = 8, Q = 384, R = 168;
@@ -35,7 +36,7 @@ export function mark(g, x, y, r, col, n, a) {
 }
 /* ---- 川。底は動かさず、波と泡だけを流す ---- */
 const Z = 60, P = 5.2;
-const keep = new Map(), layer = (k, w, q, alpha, f) => { let c = keep.get(k); if (!c) { c = canvas((w + P) * Z, q * Z); const g = c.getContext("2d", { alpha }); g.scale(Z, Z); g.lineCap = g.lineJoin = "round"; f(g); keep.set(k, c); } return c; };
+const keep = new Map(), layer = (k, w, q, alpha, f) => { let c = keep.get(k); if (!c) { c = canvas((w + P) * Z, q * Z); const g = c.getContext("2d", { alpha }); g.scale(Z, Z); g.lineCap = g.lineJoin = "round"; f(g); keep.set(k, c); } return c; }; shed((hard) => hard && empty(keep));
 const lines = (g, w, q, r, n, thick, a, b) => { const L = Array.from({ length: n }, () => [r() * P, 0.25 + r() * (q - 0.5), 0.7 + r() * 1.3, r()]), A = new Path2D(), B = new Path2D(); for (let u = -P; u < w + P; u += P) for (const [x, y, l, c] of L) { const X = x + u; taper(c < 0.6 ? A : B, [[X, y], [X + l * 0.25, y - 0.07], [X + l * 0.5, y], [X + l * 0.75, y + 0.06], [X + l, y]], thick); } g.fillStyle = a; g.fill(A); g.fillStyle = b; g.fill(B); };
 // 底と深い波。透けない1枚
 const bed = (w, q) => layer(["川底", w, q].join(), w, q, false, (g) => { fadeTo(g, 0, 0, w + P, q, ["#052230", "#0b4257", "#0d5570", "#0f6482", "#0d5570", "#0b4257", "#062a3a"]); lines(g, w, q, seeded(5), Math.round(q * 8), 0.085, "rgba(40,150,184,.62)", "rgba(4,34,50,.5)"); });

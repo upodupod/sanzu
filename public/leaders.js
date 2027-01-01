@@ -44,16 +44,23 @@ export class Fighter {
     // rest: 何も起きていない秒数。立っているだけの間は描き直しを1秒に20回までに減らす。「長もち」でも止めない
     if ((this.a && this.k < 2.5) || this.low !== this.was) { this.rest = 0; this.was = this.low; } else this.rest += dt; const beat = this.rest <= 0.9 ? pace : Math.max(pace, eco.on ? 1 / 11 : 1 / 20); const o = this.aim(), q = this.pose, f = 1 - Math.exp(-dt * 34); for (const k of ["lean", "arm", "crouch", "head", "rage", "dx", "dy", "rot"]) q[k] += (o[k] - q[k]) * f; const t = this.t, hurt = this.low;
     // 別の紙に描いてから貼る。描き直しは1秒に25回まで
-    rimw *= THIN; const M = g.getTransform(), m = Math.min(cap, Math.hypot(M.a, M.b) * s) * (dt ? fine : 1), z = step(m), W = 660, H = 540, c = (this.c ||= document.createElement("canvas")), w = Math.ceil(W * m), h = Math.ceil(H * m), key = [w, h, rim, rimw, flat, drop, flip, o.flash].join(); this.wait = (this.wait || 0) + dt;
+    rimw *= THIN; const M = g.getTransform(), m = Math.min(cap, Math.hypot(M.a, M.b) * s) * (dt ? fine : 1), z = step(m), W = 660, H = 540, c = (this.c ||= document.createElement("canvas")), front = WHO[this.cls].front, k = front ? s * (1 + q.dx * 0.005) : s, kx = flip && !front ? -k : k, ox = -310 + (front ? 0 : q.dx * 0.7), oy = -476 + q.dy + (front ? Math.max(0, q.dx) * 0.7 : 0), cut = (this.cut = crop(this.cut, g.canvas, M, x + kx * ox, y + k * oy, kx, k)), X = Math.round(cut[0] * m), Y = Math.round(cut[1] * m), w = Math.ceil(cut[2] * m) - X, h = Math.ceil(cut[3] * m) - Y, key = [X, Y, w, h, rim, rimw, flat, drop, flip, o.flash].join(); this.wait = (this.wait || 0) + dt;
     if (key !== this.key || this.wait > beat || !dt) {
       const dd = Math.min(0.05, this.key ? this.wait : dt); this.key = key; this.wait = 0; q.br = Math.sin(t * (2.1 + hurt * 2)) * (1 + hurt * 0.8); const v = { ...q, mouth: o.mouth, lean: q.lean - hurt * 0.35 + Math.sin(t * 1.05) * 0.12, head: q.head + Math.sin(t * 0.9 + 1) * 0.16 + hurt * 0.35, arm: q.arm + Math.sin(t * 1.4) * 0.05 };
-      if (dry) return WHO[this.cls].draw(new Dry(dye(this.id)), v, this.R, t, dd); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const e = c.getContext("2d"); e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = "source-over"; e.clearRect(0, 0, w, h); const pose = () => { e.setTransform(m, 0, 0, m, 310 * m, 476 * m); e.translate(q.dx * 0.3, 0); e.rotate(q.rot); };
-      pose(); e.lineJoin = e.lineCap = "round"; const p = new Pen(e, dye(this.id)); p.z = z; p.only = only; p.bank = bank(this.id + z); WHO[this.cls].draw(p, v, this.R, t, dd); e.globalCompositeOperation = "source-atop"; e.setTransform(1, 0, 0, 1, 0, 0); if (flat || o.flash) { e.fillStyle = flat || o.flash; e.fillRect(0, 0, w, h); } else e.drawImage(shade(), 0, 0, w, h);
+      if (dry) return WHO[this.cls].draw(new Dry(dye(this.id)), v, this.R, t, dd); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const e = c.getContext("2d"); e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = "source-over"; e.clearRect(0, 0, w, h); const pose = () => { e.setTransform(m, 0, 0, m, 310 * m - X, 476 * m - Y); e.translate(q.dx * 0.3, 0); e.rotate(q.rot); };
+      pose(); e.lineJoin = e.lineCap = "round"; const p = new Pen(e, dye(this.id)); p.z = z; p.only = only; p.bank = bank(this.id + z); WHO[this.cls].draw(p, v, this.R, t, dd); e.globalCompositeOperation = "source-atop"; e.setTransform(1, 0, 0, 1, 0, 0); if (flat || o.flash) { e.fillStyle = flat || o.flash; e.fillRect(0, 0, w, h); } else e.drawImage(shade(), -X, -Y, Math.ceil(W * m), Math.ceil(H * m));
       if (rim) { e.globalCompositeOperation = "destination-over"; pose(); p.rim = rim + rimw; p.bank = bank(this.id + z + p.rim); e.lineWidth = rimw; e.strokeStyle = rim; WHO[this.cls].draw(p, v, this.R, t, 0); }
       if (drop) { const b = (shadow ||= document.createElement("canvas")), u = b.getContext("2d"), z9 = Math.round(9 * m), w2 = w >> 1, h2 = h >> 1; if (b.width < w2 || b.height < h2) { b.width = Math.max(w2, b.width); b.height = Math.max(h2, b.height); } u.globalCompositeOperation = "copy"; u.drawImage(c, 0, 0, w2, h2); u.globalCompositeOperation = "source-in"; u.fillStyle = drop; u.fillRect(0, 0, w2, h2); e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = "destination-over"; e.drawImage(b, 0, 0, w2, h2, flip ? -z9 : z9, z9, w, h); }
     }
-    g.save(); g.translate(x, y); if (WHO[this.cls].front) { const k = s * (1 + q.dx * 0.005); g.scale(k, k); g.drawImage(c, -310, -476 + q.dy + Math.max(0, q.dx) * 0.7, W, H); } else { g.scale(flip ? -s : s, s); g.drawImage(c, -310 + q.dx * 0.7, -476 + q.dy, W, H); } g.restore();
+    g.save(); g.translate(x, y); g.scale(kx, k); g.drawImage(c, ox + X / m, oy + Y / m, w / m, h / m); g.restore();
   }
+}
+// 紙 660×540 のうち画面に入る範囲 [左, 上, 右, 下]。はみ出す所まで描かない。[x, y] は紙の左上の置き場。前の範囲で足りていれば変えない
+const ALL = [0, 0, 660, 540], snap = 48;
+function crop(old, c, M, x, y, kx, ky) {
+  if (M.b || M.c || !M.a || !M.d || !kx || !ky || !(c?.width > 0)) return ALL; const at = (p, a, e, o, k) => ((p - e) / a - o) / k, a = at(0, M.a, M.e, x, kx), b = at(c.width, M.a, M.e, x, kx), u = at(0, M.d, M.f, y, ky), v = at(c.height, M.d, M.f, y, ky), lim = (n, most) => Math.max(0, Math.min(most, n));
+  const need = [lim(Math.min(a, b) - 14, 612), lim(Math.min(u, v) - 14, 492), lim(Math.max(a, b) + 14, 660), lim(Math.max(u, v) + 14, 540)], area = (q) => (q[2] - q[0]) * (q[3] - q[1]); if (old && old !== ALL && old[0] <= need[0] && old[1] <= need[1] && old[2] >= need[2] && old[3] >= need[3] && area(old) < area(need) * 1.6) return old;
+  const q = [Math.floor(need[0] / snap) * snap, Math.floor(need[1] / snap) * snap, 0, 0]; q[2] = Math.min(660, Math.max(q[0] + snap, Math.ceil(need[2] / snap) * snap)); q[3] = Math.min(540, Math.max(q[1] + snap, Math.ceil(need[3] / snap) * snap)); return area(q) < 660 * 540 * 0.85 ? q : ALL;
 }
 const THIN = 0.62, step = (m) => Math.max(0.25, Math.ceil(m * 5) / 5); // 白いふちの細さ、部品の絵の細かさ
 let shadow, pace = 1 / 25;
@@ -64,7 +71,7 @@ const banks = new Map(), BULK = 44e6, now = () => performance.now(), bank = (k) 
 // 合わせた大きさが BULK をこえたら、しばらく使っていないものから捨てる。idle: 何ミリ秒使っていなければ捨てるか
 const weigh = (b) => { let n = 0; for (const c of b.values()) n += c.v.width * c.v.height * 4; return n; };
 function trim(most = BULK, idle = 2500, all = false) { let n = 0; for (const b of banks.values()) n += weigh(b); for (const [k, b] of [...banks]) { if (n <= most && banks.size < 14) return; if ((!all && keep.has(k)) || now() - b.at < idle) continue; n -= weigh(b); empty(b, (c) => c.v); banks.delete(k); } }
-shed((hard) => { trim(hard ? 0 : BULK / 2, hard ? 400 : 2500, hard); if (!hard) return; keep.clear(); faces.clear(); mugs.clear(); give(shadow); });
+shed((hard) => { trim(hard ? 0 : BULK / 2, hard ? 400 : 2500, hard); if (!hard) return; keep.clear(); chores.length = 0; faces.clear(); mugs.clear(); give(shadow); });
 // 部品を1枚ずつ作る。z: 絵の細かさ、rimw: ふちの太さ
 function* sew(f, z, rim, rimw, mouth) { for (const q of ["", rim + rimw]) for (let B = bank(f.id + z + q), more = true; more; ) { const p = new Dry(dye(f.id), 1); p.z = z; p.rim = q; p.bank = B; if (q) { p.g.lineWidth = rimw; p.g.strokeStyle = rim; } WHO[f.cls].draw(p, { ...f.pose, mouth }, f.R, f.t, 0); if ((more = p.made)) yield; } }
 // 全身の部品を、1回に1枚ずつ先に作る。s: 描く時の大きさ×画面の細かさ。作ったものは release まで捨てない

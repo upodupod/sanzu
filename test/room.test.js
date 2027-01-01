@@ -42,3 +42,25 @@ test("今日の魂撃ち: 日付だけで中身が決まり、1人で始まっ�
   const box = {}; globalThis.localStorage = { getItem: (k) => box[k] ?? null, setItem: (k, v) => (box[k] = String(v)) };
   assert.equal(note({ d, won: false, n: 5, sc: 0 }), false); assert.equal(note({ d, won: false, n: 6, sc: 4 }), true); assert.equal(note({ d, won: true, n: 9, sc: 7 }), true); assert.equal(note({ d, won: true, n: 9, sc: 7 }), false); assert.equal(note({ d, won: true, n: 7, sc: 7 }), true); assert.equal(note({ d, won: false, n: 3, sc: 6 }), false); assert.deepEqual(record(d), { d, all: 1, last: d, won: true, n: 7, sc: 7, tries: 6 }); assert.equal(record(d + 1).tries, 0); delete globalThis.localStorage;
 });
+
+test("通信: 前と違う所だけ送り、受けた側で同じ中身に戻る", async () => {
+  const { Thin, diff, patch } = await import("../public/thin.js"), J = (o) => JSON.parse(JSON.stringify(o));
+  for (const [a, b] of [[{ a: 1, b: [1, 2] }, { a: 1, b: [1, 2, 3] }], [{ p: [{ h: [1], x: 1 }, { h: [2] }] }, { p: [{ h: [1] }, { h: [2], y: null }] }], [{ a: 1, b: 2 }, { b: 2, a: 1 }], [{ a: { k: 1 } }, { a: [1] }], [{ a: null }, { a: {} }], [{ a: 1, b: 2, c: 3 }, { a: 1, c: 3, b: 2 }]]) assert.equal(JSON.stringify(patch(a, J(diff(a, b) ?? { "~": {} }))), JSON.stringify(b));
+  for (const game of ["michi", "oni"]) {
+    const q = sit(["あき", "はる"]), sent = [], raw = q.r.send; for (const p of q.r.players) p.slim = true; q.r.send = function (p, o) { sent.push([p, J(o)]); return raw.call(this, p, o); }; begin(q, game); const T = new Map(), at = new Map(); let big = 0, small = 0;
+    const flow = () => { q.r.cast.forEach((p, i) => { const f = q.r.game.frame(i); if (f) q.r.send(p, { ...f, t: "s" }); }); for (const [p, o] of sent.splice(0)) { if (o.t === "begin") T.set(p, new Thin()); const k = at.get(p) || 0, L = p.ws.out; let n = k; while (L[n] && L[n].t !== o.t) n++; at.set(p, n + 1); if (o.t !== "s" || !o.q) continue; big += JSON.stringify(o).length; small += JSON.stringify(L[n]).length; assert.deepEqual(T.get(p).open(J(L[n])), o); } };
+    flow(); q.W.forEach((w, i) => q.r.on(w, { t: "lead", id: ["oni", "mukuro"][i] })); flow(); const g = q.r.game; q.W.forEach((w, i) => q.r.on(w, { t: "got", c: g.gift[i].ch[0].slice(0, g.gift[i].n), m: 0 })); flow();
+    for (let n = 0; n < 400 && !g.over; n++) { q.W.forEach((w, i) => { if (game === "oni") { const a = g.ask; if (a?.i === i) q.r.on(w, { t: "a", n: g.n, v: a.ask === "play" ? g.G.p[i].hand[0] : a.ask === "pick" ? a.h[0] : false }); else if (g.ph === "gift" && !g.gift[i].got) q.r.on(w, { t: "got", c: g.gift[i].ch[0].slice(0, g.gift[i].n), m: 0 }); } else if (g.ph === "trove") q.r.on(w, { t: "trove", v: 0 }); else if (g.ph === "road") q.r.on(w, { t: "vote", v: 0 }); else if (g.ph === "gift") q.r.on(w, { t: "got", c: g.gift[i].ch[0].slice(0, g.gift[i].n), m: 0 }); else if (g.ask) q.r.on(w, { t: "pick", v: g.ask.h[0] }); else if (g.deciding) q.r.on(w, { t: "say", v: "loose" }); else if (g.G?.p[i].hand.length) q.r.on(w, { t: "play", c: g.G.p[i].hand[0], f: g.G.field[n % g.G.field.length], k: n }); }); flow(); }
+    assert.ok(small < big * 0.5, `${game} ${small}/${big}`); q.r.stop();
+  }
+});
+test("遊びの中でエラーが出ても部屋は止まらない。道連れは直前の地図、鬼札はその局の頭から。だめなら部屋に戻る", () => {
+  const log = console.error; console.error = () => {}; try {
+    const q = sit(["あき", "はる"]); begin(q, "michi"); let g = q.r.game; q.W.forEach((w, i) => q.r.on(w, { t: "lead", id: ["oni", "mukuro"][i] })); q.W.forEach((w, i) => q.r.on(w, { t: "got", c: g.gift[i].ch[0].slice(0, g.gift[i].n), m: 0 })); q.W.forEach((w) => q.r.on(w, { t: "trove", v: 0 })); assert.equal(g.ph, "road");
+    const life = g.T.life; q.W.forEach((w) => q.r.on(w, { t: "vote", v: 0 })); if (g.ph === "fight") g.G.life = g.T.life = 3; const show = g.show; g.show = () => { throw Error("試し"); }; q.r.guard(() => g.show()); g.show = show; assert.deepEqual([q.r.phase, g.ph, g.T.step, g.T.life, g.gen], ["play", "road", 0, life, null]);
+    assert.equal(q.last(1, "begin").ph, "road"); assert.equal(q.last(1, "oops").back, "michi"); q.W.forEach((w) => q.r.on(w, { t: "vote", v: 0 })); assert.notEqual(g.ph, "road"); q.r.stop();
+    const o = sit(["あき", "はる"]); begin(o, "oni"); g = o.r.game; o.W.forEach((w, i) => o.r.on(w, { t: "lead", id: ["oni", "mukuro"][i] })); o.W.forEach((w, i) => o.r.on(w, { t: "got", c: g.gift[i].ch[0].slice(0, g.gift[i].n), m: 0 })); assert.equal(g.ph, "play"); const was = g.G.p.map((p) => p.life); g.G.p[0].life = 1; g.ask = null;
+    o.r.guard(() => { throw Error("試し"); }); assert.deepEqual([o.r.phase, g.ph, g.deals, g.G.p.map((p) => p.life)], ["play", "play", 1, was]); assert.ok(g.ask && o.last(0, "begin").ask); for (let n = 0; n < 9; n++) o.r.guard(() => { throw Error("試し"); }); assert.equal(o.r.phase, "lobby"); assert.ok(o.last(0, "oops") && !o.last(0, "oops").back);
+    const t = sit(["あき", "はる"]); begin(t, "tama"); t.r.guard(() => { throw Error("試し"); }); assert.equal(t.r.phase, "play"); for (let n = 0; n < 40; n++) t.r.guard(() => { throw Error("試し"); }); assert.equal(t.r.phase, "lobby");
+  } finally { console.error = log; }
+});

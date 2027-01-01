@@ -1,10 +1,11 @@
 // 魂撃ちの戦場を描く道具。長さは升目(1升 = 1)。床は1回だけ描いて貼るので、まとめて塗れる物は1本の道にまとめる
 import { TAU } from "../paper.js";
+import { empty, shed } from "../spare.js";
 const { sin, cos, PI, hypot, max, min, floor } = Math;
 export const INK = "#0b0507";
 export const seeded = (n) => { n = (n * 7919 + 13) % 2147483647 || 1; return () => (n = (n * 16807) % 2147483647) / 2147483647; };
 export const canvas = (w, h) => Object.assign(document.createElement("canvas"), { width: max(1, Math.ceil(w)), height: max(1, Math.ceil(h)) });
-const bank = new Map(); export const once = (k, w, h, f) => { let c = bank.get(k); if (!c) { c = canvas(w, h); f(c.getContext("2d"), w, h); bank.set(k, c); } return c; };
+const bank = new Map(); export const once = (k, w, h, f) => { let c = bank.get(k); if (!c) { c = canvas(w, h); f(c.getContext("2d"), w, h); bank.set(k, c); } return c; }; shed((hard) => hard && empty(bank)); // 抜けた後と次の試合の前に捨てる
 export const pick = (r, L) => L[floor(r() * L.length)];
 // 角の丸い多角形を道に足す。k: 丸み
 export const soft = (q, L, k = 0.2) => { const n = L.length; for (let i = 0; i < n; i++) { const a = L[(i + n - 1) % n], b = L[i], c = L[(i + 1) % n]; q[i ? "lineTo" : "moveTo"](b[0] + (a[0] - b[0]) * k, b[1] + (a[1] - b[1]) * k); q.quadraticCurveTo(b[0], b[1], b[0] + (c[0] - b[0]) * k, b[1] + (c[1] - b[1]) * k); } q.closePath(); };

@@ -96,8 +96,9 @@ function lay(g, W, H) {
   for (const [w, k] of [[13, INK], [5, S.fc || "#a80f26"]]) { g.beginPath(); g.moveTo(-10, y); g.lineTo(ox + 10, y - 12 * u); g.lineWidth = w * u; g.strokeStyle = k; g.stroke(); } g.restore();
   for (const [w, k] of [[12, INK], [4, RED]]) { g.beginPath(); g.moveTo(x0, -10); g.lineTo(x1, H + 10); g.lineWidth = w * u; g.strokeStyle = k; g.stroke(); }
 }
-// 札。裏と表の2枚を持つ
-function dress(k) { k.e.style.width = L.bw + "px"; k.e.style.height = L.bh + "px"; const w = grain(L.bw); if (k.w === w) return; k.w = w; for (const [n, c] of [[k.f, k.c], [k.b, -1]]) { const v = face(c, w); n.width = v.width; n.height = v.height; n.getContext("2d").drawImage(v, 0, 0); } }
+// 札。裏と表の2枚を持つ。表は初めて見せる時に描く。山に積んだままの札のぶんの記憶を使わない
+const coat = (n, c, w) => { const v = face(c, w); n.width = v.width; n.height = v.height; n.getContext("2d").drawImage(v, 0, 0); }, open = (k) => { if (k.up && k.at !== k.w) { k.at = k.w; coat(k.f, k.c, k.w); } };
+function dress(k) { k.e.style.width = L.bw + "px"; k.e.style.height = L.bh + "px"; const w = grain(L.bw); if (k.w !== w) { k.w = w; coat(k.b, -1, w); } open(k); }
 // 変わり札は、いるものだけ台に足す。使い終えた札は消す
 export function grow(ids) { const [x, y] = deckAt(); for (const c of ids) if (!K[c]) { K[c] = sheet(c); dress(K[c]); Q.append(K[c].e); put(c, x, y, L.fs, 0, 1, false, 0); } }
 export const wipe = (c) => { if (c > 47 && K[c]) { K[c].e.remove(); delete K[c]; } }, every = () => K.flatMap((k) => (k ? [k.c] : []));
@@ -105,7 +106,7 @@ const sheet = (c) => { const e = el("div", "k dn"), i = el("div", "in"), f = el(
 export const bare = () => { Q.textContent = ""; K = []; }; // 前の勝負の札を片づける
 export function make(mk, mk2 = {}, id) { Q.textContent = ""; K = Array.from({ length: 48 }, (_, c) => { const k = sheet(c), { e, i } = k; if (mk[c]) { e.classList.add("mk"); e.style.setProperty("--mc", MG[mk[c]][1]); i.append(band(mk[c], id)); } if (mk2[c]) i.append(band(mk2[c], "", 1)); dress(k); Q.append(e); return k; }); }
 export const node = (c) => K[c]?.e;
-export function put(c, x, y, s, r = 0, z = 1, up = true, ms) { const k = K[c]; if (!k) return; Object.assign(k, { x, y, s, r, z, up }); k.e.style.zIndex = z; k.e.classList.toggle("dn", !up); k.e.classList.toggle("sm", s < 0.6); k.e.classList.toggle("hd", s >= 1); k.e.style.transitionDuration = ms === undefined ? "" : ms / S.fast + "ms"; k.e.style.transform = `translate(${x - L.bw / 2}px,${y - L.bh / 2}px) rotate(${r}deg) scale(${s})`; }
+export function put(c, x, y, s, r = 0, z = 1, up = true, ms) { const k = K[c]; if (!k) return; Object.assign(k, { x, y, s, r, z, up }); open(k); k.e.style.zIndex = z; k.e.classList.toggle("dn", !up); k.e.classList.toggle("sm", s < 0.6); k.e.classList.toggle("hd", s >= 1); k.e.style.transitionDuration = ms === undefined ? "" : ms / S.fast + "ms"; k.e.style.transform = `translate(${x - L.bw / 2}px,${y - L.bh / 2}px) rotate(${r}deg) scale(${s})`; }
 // 裏向きの2枚の場所を、見えないところで入れ替える。相手の札は番号が分からないので、めくれた時に中身を合わせる
 export function swap(a, b) { if (a === b || !K[a] || !K[b]) return; const [p, q] = [a, b].map((c) => { const { x, y, s, r, z, up } = K[c]; return [x, y, s, r, z, up, 0]; }); if (p[0] === undefined || q[0] === undefined) return; put(a, ...q); put(b, ...p); void K[a].e.offsetWidth; void K[b].e.offsetWidth; }
 export const spot = (c) => [K[c].x + L.ox, K[c].y];

@@ -8,6 +8,7 @@ import { GROUND } from "../public/oni-core.js";
 import { DEEPS } from "../public/michi-gear.js";
 import { near } from "../public/michi-day.js";
 import { WIT } from "../public/tama-day.js";
+import { Thin } from "../public/thin.js";
 
 const BIG = 16384; // 受けとる1通の長さの上限。道連れの「続きから」は持ち物が増えると2000字をこえる
 const MAX = 4, GAMES = { tama: Tama, oni: Oni, michi: Michi }, GOALS = { tama: [7, 9, 11, 20] }, TAG = 15, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)], FLOORS = ["rand", ...Object.keys(GROUND)];
@@ -32,7 +33,7 @@ export class Room extends DurableObject {
     if (req.headers.get("upgrade") !== "websocket") return json({ used: this.players.length > 0 || !!this.empty });
     const [client, ws] = Object.values(new WebSocketPair());
     ws.accept();
-    const drop = () => {
+    const drop = () => this.guard(() => {
       const i = this.players.findIndex((q) => q.ws === ws);
       if (i < 0) return;
       Object.assign(this.players[i], { ws: null, gone: Date.now() });
@@ -40,18 +41,25 @@ export class Room extends DurableObject {
       if (this.players.some((q) => q.ws)) { this.sync(); return this.taught(); }
       // 全員いなくなっても、電波が切れただけかもしれないので少し待つ。部屋なら3分。LINEでリンクを送って戻ってきても決まりが残る
       clearTimeout(this.empty); this.empty = setTimeout(() => { this.empty = 0; this.players.some((q) => q.ws) || this.reset(); }, this.phase === "lobby" ? 180000 : this.hold());
-    };
+    });
     ws.addEventListener("close", drop);
     ws.addEventListener("error", drop);
     ws.addEventListener("message", (e) => {
       if (typeof e.data !== "string" || e.data.length > BIG) return;
       let m; try { m = JSON.parse(e.data); } catch { return; }
-      if (m && typeof m === "object") this.on(ws, m);
+      if (m && typeof m === "object") this.guard(() => this.on(ws, m));
     });
     return new Response(null, { status: 101, webSocket: client });
   }
   hold() { return (GAMES[this.next]?.hold || 20) * 1000; } // 相手がいなくなる時に待つ時間。じっくり遊ぶゲームほど長い
-  send(p, o) { try { p.ws?.send(JSON.stringify(o)); } catch {} }
+  // 遊びの中でエラーが出ても部屋は止めない。道連れは直前の地図、鬼札はその局の頭からやり直す。魂撃ちは1コマ飛ばす。どれも無理なら部屋に戻る
+  guard(f) { try { return f(); } catch (e) { console.error(this.next, this.phase, e?.stack || e); this.mend(); } }
+  mend() {
+    if (!["teach", "ready", "play"].includes(this.phase)) return; const g = this.game; this.falls++; if (g && !g.mend && this.falls < 30) return;
+    try { if (this.falls < 5 && g?.mend?.()) { this.deal((i) => this.intro(i, 0)); return this.deal(() => ({ t: "oops", back: g.constructor.id })); } } catch (e) { console.error("戻せない", e?.stack || e); }
+    this.lobby(); this.players.forEach((p) => this.send(p, { t: "oops" }));
+  }
+  send(p, o) { if (o.t === "begin") p.thin = p.slim ? new Thin() : null; try { p.ws?.send(JSON.stringify(o.t === "s" && o.q && p.thin ? p.thin.shut(o) : o)); } catch {} } // thin: 前と違う所だけ送る
   rules() { const n = this.players.length + this.cpus.length, many = n > 3, at = Math.max(0, Math.min(2, n - 2)); return { goals: Object.fromEntries(Object.entries(GOALS).map(([k, g]) => [k, this.set.goals[k] ?? (many && this.set.duo && k === "tama" ? TAG : g[at])])), size: this.set.size ?? (many ? 1 : 0), stage: this.set.stage, ground: this.set.ground, wit: this.set.wit, devil: this.set.devil, duo: many ? this.set.duo : 0, rise: this.set.rise, len: this.set.len, deep: this.set.deep, day: this.set.day }; }
   // players: 部屋にいる人とCPU。cast と seat: いまの勝負での席
   sync() {
@@ -113,7 +121,7 @@ export class Room extends DurableObject {
     else if (this.players.length >= MAX) { ws.send('{"t":"full"}'); return ws.close(4000, "full"); }
     else if (this.phase === "teach" || this.phase === "ready" || this.phase === "play") { ws.send('{"t":"busy"}'); return ws.close(4002, "busy"); }
     else { this.players.push((p = { id, wins: 0 })); if (this.players.length + this.cpus.length > MAX) this.cpus.pop(); } // 人が来たらCPUが席をゆずる
-    p.name = name; p.ws = ws;
+    p.name = name; p.ws = ws; p.slim = m.slim === 1;
     this.sync();
     const i = this.cast.indexOf(p);
     if (this.phase === "teach" && i >= 0) return this.send(p, { t: "teach", game: this.next });
@@ -130,25 +138,25 @@ export class Room extends DurableObject {
     this.stop(); this.players = here; this.paused = false; if (this.set.duo) this.fill();
     this.cast = [...here, ...(Game.least ? [] : this.cpus)].slice(0, max); this.load = load; this.seats = this.cast.map((p) => ({ away: false, cpu: !!p.cpu, wit: this.set.wit, deep: p.cpu && this.set.wit === 3 ? this.set.devil : 0 }));
     this.next = id; this.game = null; this.daily = 0; this.phase = "teach"; this.sync(); this.deal(() => ({ t: "teach", game: id }));
-    this.timer = setTimeout(() => this.launch(), 45000); this.taught();
+    this.timer = setTimeout(() => this.guard(() => this.launch()), 45000); this.taught();
   }
   // 今日の魂撃ち。1人だけの部屋で、その日の3人と戦う。部屋に入れたCPUと決まりはそのまま残す
   today(day) {
     const here = this.players.filter((q) => q.ws); if (here.length !== 1) return; this.stop(); this.players = here; this.paused = false;
     this.cast = [...here, ...CPU.map((name) => ({ cpu: true, name, wins: 0 }))]; this.seats = this.cast.map((p, i) => ({ away: false, cpu: !!p.cpu, wit: WIT[i], deep: 0 })); this.load = undefined;
-    this.next = "tama"; this.game = null; this.daily = day; this.phase = "teach"; this.sync(); this.deal(() => ({ t: "teach", game: "tama" })); this.timer = setTimeout(() => this.launch(), 45000); this.taught();
+    this.next = "tama"; this.game = null; this.daily = day; this.phase = "teach"; this.sync(); this.deal(() => ({ t: "teach", game: "tama" })); this.timer = setTimeout(() => this.guard(() => this.launch()), 45000); this.taught();
   }
   // 初めてのゲームは、全員が遊び方を見終わってから始まる
   taught() { if (this.phase === "teach" && this.cast.some((q) => q.ws) && this.cast.every((p) => p.cpu || !p.ws || p.seen?.[this.next])) this.launch(); }
   launch() {
-    clearTimeout(this.timer); const id = this.next, Game = GAMES[id], { goals, ...set } = this.rules();
+    clearTimeout(this.timer); this.falls = 0; const id = this.next, Game = GAMES[id], { goals, ...set } = this.rules();
     this.tag = seed().toString(36); this.game = Object.assign(new Game({ seats: this.seats, seed: seed(), goal: goals[id], was: this.was, load: this.load, ...set, ...(id === "tama" && { day: this.daily || 0 }) }), brains[id]); this.was = this.game.ground || this.was;
     this.phase = "ready"; this.sync(); this.deal((i) => this.intro(i, this.game.wait));
-    this.timer = setTimeout(() => { this.phase = "play"; this.sync(); this.run(Game.fps); }, this.game.wait * 1000);
+    this.timer = setTimeout(() => this.guard(() => { this.phase = "play"; this.sync(); this.run(Game.fps); }), this.game.wait * 1000);
   }
   run(fps) {
     let last = Date.now(), acc = 0;
-    this.loop = setInterval(() => {
+    this.loop = setInterval(() => this.guard(() => {
       const now = Date.now(), gone = this.cast.filter((p) => !p.cpu && !p.ws);
       // 接続が切れた人を少し待つ。戻らなければ、その人ぬきで続ける（相手がいなくなれば部屋に戻る）
       const alone = this.cast.every((p) => p.cpu || !p.ws) || (!this.coop && this.cast.length - gone.length < 2), limit = alone || this.coop ? this.hold() : 8000, wait = gone.some((p) => now - p.gone < limit);
@@ -161,9 +169,9 @@ export class Room extends DurableObject {
         this.game.drive(1 / fps); this.game.tick(1 / fps); acc -= 1 / fps;
         const f = this.cast.map((_, i) => this.game.frame(i));
         this.deal((i) => f[i] && { ...f[i], t: "s" });
-        if (this.game.over) return this.finish();
+        if (!this.game.mend) this.falls = 0; if (this.game.over) return this.finish();
       }
-    }, 1000 / fps);
+    }), 1000 / fps);
   }
   finish() {
     this.stop(); this.phase = "over";
