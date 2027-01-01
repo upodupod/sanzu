@@ -129,7 +129,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .front .pan:first-of-type{padding-top:max(14px,env(safe-area-inset-top))}.front .sub{font:400 19px/1 Fude,Goth;background:#0b0507;align-self:flex-start;padding:8px 14px;transform:rotate(-2deg)}
 .pan{position:relative;width:min(94vw,430px);display:flex;flex-direction:column;gap:10px;padding:12px 6px max(14px,env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:Fude,Goth;font-weight:400;line-height:1.1}
-h2{font-size:30px;text-shadow:3px 3px 0 var(--red)}h3{font-size:19px}
+h2{font-size:30px;text-shadow:3px 3px 0 var(--red)}.nao{color:#7dff9e;text-shadow:none;white-space:nowrap}h2 .nao{font:900 15px/1 Goth;margin-left:12px;vertical-align:middle}h2 .nao small{font-size:13px;color:#fff}h3{font-size:19px}
 .btn{position:relative;min-height:54px;padding:8px 20px;font:400 22px/1.1 Fude,Goth;color:#fff;isolation:isolate;transition:transform .08s}
 .btn::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--red);clip-path:polygon(2% 6%,100% 0,97.5% 96%,0 100%)}
 .btn.w{color:#140a0e}.btn.w::before{background:var(--pap)}.btn.g{color:#140a0e}.btn.g::before{background:var(--gold)}.btn.k::before{background:#2a171d}
