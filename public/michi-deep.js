@@ -1,6 +1,6 @@
 // 道連れの深さ「地獄の何丁目」。このスマホの記録と、ロビーで選ぶ所
 import { BOSS, DAY, DEEP, DEEPS, DO, FLOOR, FOE, YOKAI, nth } from "./michi-gear.js";
-import { best, label, law, record as todays, rule, today } from "./michi-day.js";
+import { best, label, law, record as todays, today } from "./michi-day.js";
 import { CAST } from "./cast.js";
 import { Fighter, eco, faceNode } from "./leaders.js";
 import { summon } from "./yokai.js";
@@ -34,7 +34,7 @@ const pile = (cls, L, on) => node("p", cls + " pile", L.map((h, i) => `<span${i 
 const row = (L, on, go) => { const r = node("div", "dk"); L.forEach(([m, name, c], i) => { const b = node("button", c + (i === on ? " on" : ""), m); b.type = "button"; b.ariaLabel = name; b.onclick = () => go(i); r.append(b); }); return r; };
 export function lobby(e, n, host, set, day, run) {
   const now = today(); if (host && day && day !== now) return set({ day: now }); // 日付が変わった
-  const foot = node("div", "do"), book = node("button", "dy", `妖怪帳<small>${Object.keys(record().foes).length}/${Object.keys(FOE).length}</small>`), swap = node("button", "dy" + (day ? "" : " hot"), day ? "ふつうの旅" : `今日の道連れ<small>${run(now) ? "続き" : label(now)}</small>`); book.type = swap.type = "button"; book.onclick = () => yokai(); swap.onclick = () => { open = null; set({ day: day ? 0 : now }); }; const trial = node("button", "dy try", "新しい戦い"); trial.type = "button"; trial.onclick = () => (location.href = "kiri"); foot.append(book, ...(host ? [swap] : []), trial); // trial: 作り直した戦いの1人用の試し
+  const foot = node("div", "do"), book = node("button", "dy", `妖怪帳<small>${Object.keys(record().foes).length}/${Object.keys(FOE).length}</small>`), swap = node("button", "dy" + (day ? "" : " hot"), day ? "ふつうの旅" : `今日の道連れ<small>${run(now) ? "続き" : label(now)}</small>`); book.type = swap.type = "button"; book.onclick = () => yokai(); swap.onclick = () => { open = null; set({ day: day ? 0 : now }); }; foot.append(book, ...(host ? [swap] : []));
   const r = record(), again = (i) => { open = i; lobby(e, n, host, set, day, run); }, say = (h) => node("p", "dx", h);
   const men = node("div", "df"), count = node("small", "dn", `主を討ったリーダー ${Object.keys(r.seal).length}/${Object.keys(CAST).length}`); for (const id in CAST) { const k = r.seal[id], d = node("div", k ? "on" : ""); d.append(faceNode(id, 34, 32, 1, k ? CAST[id].col : "#3a2a30")); if (k) d.append(node("i", "", k > 1 ? String(k - 1) : "済")); men.append(d); }
   // 今日の決まりは10種。今日の分に色、押せばほかの日の決まりも読める
@@ -48,13 +48,13 @@ export function lobby(e, n, host, set, day, run) {
 
 /* ---- 妖怪帳 ---- */
 // 技の説明を、数の決まっていない場面でも読める文に
-export const plain = (k, two = true) => [["盾の札を#枚", "盾の札をいくつか"], ["#番の間", "しばらく"], ["#枚", ""], ["命-#", "命が減る"], ["攻撃+# 当たるたび増える", "攻撃が上がる 当たるたび増える"], ["ずっと攻撃+#", "ずっと攻撃が上がる"], ["敵の命+#", "敵の命が戻る"], ["力-#", "力が減る"], ["#番つづく", "何番かつづく"], ["@", "札を出せなくなる"], ["攻撃+#", "攻撃が上がる"]].reduce((s, [a, b]) => s.replace(a, b), ((!two && DO[k].s1) || DO[k].s).replace("$", "札"));
-// 会った妖怪の技とこう動く。まだ会っていない妖怪は影だけ
+export const plain = (k, two = true) => [["1枚につき命-#", "命が減る"], ["斬りの痛み-#", "斬られても痛みが軽い"], ["狙いの数字ぜんぶ+#", "狙いの数字がぜんぶ上がる"], ["数字+#", "数字が上がる"]].reduce((s, [a, b]) => s.replace(a, b), (!two && DO[k].s1) || DO[k].s);
+// 会った妖怪の技と戦い方。まだ会っていない妖怪は影だけ
 export function yokai() {
   summon(); const r = record(), box = node("div", "yb"), top = node("div", "yt", `<h2>妖怪帳</h2>`), end = node("button", "", "とじる"), grid = node("div", "yg"), info = node("div", "yi"), L = FLOOR.flatMap((q) => [...q.foe, ...q.boss]); end.type = "button"; end.onclick = () => box.remove(); top.append(end); let on = null, man = null; const pic = node("canvas", "yf");
   // 選んだ妖怪の全身。待ちの動きのまま
   let last = 0; const draw = (t) => { if (!box.isConnected) return; requestAnimationFrame(draw); if (!man || t - last < (eco.on ? 90 : 42)) return; const d = Math.min(0.1, (t - last) / 1000), z = Math.min(2, devicePixelRatio || 1), W = pic.clientWidth, H = pic.clientHeight, g = pic.getContext("2d"); last = t; if (!W) return; if (pic.width !== Math.round(W * z) || pic.height !== Math.round(H * z)) { pic.width = Math.round(W * z); pic.height = Math.round(H * z); } g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, W, H); man.draw(g, W / 2, H - 12, Math.min(W / 430, H / 430), false, d, { rimw: 9, cap: 2 }); }; requestAnimationFrame(draw);
-  const pick = (id, b) => { on?.classList.remove("on"); on = b; b.classList.add("on"); const Y = YOKAI[id], F = FOE[id], X = [...new Set([...F.L, ...(F.R || [])].map((m) => m.x).filter(Boolean)), ...(F.tide ? ["mizu"] : [])]; info.style.setProperty("--c", Y.col); man = new Fighter(id); info.replaceChildren(pic, node("div", "", `<h3>${Y.name}<small>${Y.kana}</small></h3><p class="yk">${FLOOR.find((q) => [...q.foe, ...q.boss].includes(id)).n}${BOSS.includes(id) ? "の主" : ""}　たおした数 ${r.foes[id]}</p><p class="yh"><b>こう動く</b>${F.how}</p>`), node("ul", "", X.map((k) => `<li><i style="background:${DO[k].c}">${DO[k].m}</i><span><b>${DO[k].n}</b>${plain(k)}</span></li>`).join(""))); info.scrollTop = 0; };
+  const pick = (id, b) => { on?.classList.remove("on"); on = b; b.classList.add("on"); const Y = YOKAI[id], F = FOE[id], X = [...new Set([F.x, ...[...F.L, ...(F.R || [])].flat().map((m) => m[2])].filter(Boolean))]; info.style.setProperty("--c", Y.col); man = new Fighter(id); info.replaceChildren(pic, node("div", "", `<h3>${Y.name}<small>${Y.kana}</small></h3><p class="yk">${FLOOR.find((q) => [...q.foe, ...q.boss].includes(id)).n}${BOSS.includes(id) ? "の主" : ""}　たおした数 ${r.foes[id]}</p><p class="yh"><b>戦い方</b>${F.how}</p>`), node("ul", "", X.map((k) => `<li><i style="background:${DO[k].c}">${DO[k].m}</i><span><b>${DO[k].n}</b>${plain(k)}<small>${DO[k].ok}</small></span></li>`).join(""))); info.scrollTop = 0; };
   let first = null; for (const id of L) { const met = r.foes[id] !== undefined, b = node("button", met ? "" : "un"); b.type = "button"; b.ariaLabel = met ? YOKAI[id].name : "まだ会っていない妖怪"; b.append(faceNode(id, 66, 66, 1, met ? YOKAI[id].col : "#2a1a22"), node("span", "", met ? YOKAI[id].name : "？")); if (BOSS.includes(id)) b.append(node("i", "", "主")); if (met) { b.onclick = () => pick(id, b); first ||= [id, b]; } else b.disabled = true; grid.append(b); }
   box.append(top, grid, info); if (first) pick(...first); else info.append(node("p", "ye", "まだ1体も会っていない。旅に出れば増える")); document.body.append(box); return box;
 }

@@ -50,7 +50,8 @@ export const fee = (D, foe) => (D.b ? `<p class="cost"><i>代償</i>${facing(D.b
 // 札の下に付ける札効果の帯。自分の分は効きめ、相手の分は黒い帯に「敵の雷」。小さく置いた札では1字だけ
 const band = (k, id, foe) => el("span", "st" + (foe ? " o" : ""), `<b>${MG[k][0]}</b><i>${foe ? "敵の" + MG[k][0] : def(k, id).s}</i>`);
 const Q = $("#cards"), game = $("#game"), side = [$(".side.me"), $(".side.foe")];
-export const L = {}; let K = [], dpr = 1, rough = false;
+export const L = {}; let K = [], dpr = 1, rough = 0;
+export const fine = (top) => Math.min([top, 1.5, 1.2][rough], dpr); // 絵の細かさ。描くのに時間のかかるスマホだけ2段で下げる
 export const sideOf = (i) => (S.co ? S.co.panel(i) : side[i]);
 export function mini(c, cls = "") { const e = el("span", "mini " + cls), v = face(c, Math.round(Math.min(3, dpr) * 26)), k = el("canvas"); k.width = v.width; k.height = v.height; k.getContext("2d").drawImage(v, 0, 0); e.append(k); return e; }
 export function big(c, w, mk, id) { const e = el("div", "k" + (mk ? " mk" : "")), i = el("div", "in"), v = face(c, Math.round(w * dpr)), k = el("canvas"); k.width = v.width; k.height = v.height; k.getContext("2d").drawImage(v, 0, 0); e.style.cssText = `position:relative;width:${w}px;height:${w * 1.6}px`; i.append(k); if (mk) { e.style.setProperty("--mc", MG[mk][1]); i.append(band(mk, id)); } e.append(i); return e; }
@@ -67,7 +68,7 @@ export function size() {
   if (on) { const h = ih - on.sb; L.hy = h - 6 * u - L.bh / 2; L.ny = L.hy - L.bh / 2 - 50 * u; L.fy0 = 10 * u; L.fy1 = L.ny - 28 * u; L.drop = L.ny + 6 * u; const m = h - 252 * u; L.foe.h = 130 * u + m * 0.4; L.me.h = 122 * u + m * 0.32; L.me.y = h - L.me.h - 4 * u; }
   const fh = Math.min((L.fy1 - L.fy0 - 7 * u) / 2, 96 * u), fw = Math.min(fh / 1.6, (W - 12 * u - 25 * u) / 6); L.fw = fw; L.fh = fw * 1.6; L.fs = fw / L.bw;
   for (const c of [$("#bg"), $("#fx")]) { c.width = iw * Math.min(2, dpr); c.height = ih * Math.min(2, dpr); } bg();
-  const pw = [150 * u, 156 * u]; side.forEach((e, i) => { const q = i ? L.foe : L.me, hr = $(".hero", e), t = $(".tap", e); e.style.cssText = `top:${q.y}px;height:${q.h}px;` + (on ? `left:${lx}px;right:auto;width:${lw}px` : ""); const w = pw[i], h = q.h + (i ? 0 : 26 * u), x = i ? lw - w : 0; hr.style.cssText = `left:${x}px;top:${i ? 0 : -26 * u}px;width:${w}px;height:${h}px`; const z = Math.min(rough ? 1.2 : 2, dpr); hr.width = w * z; hr.height = h * z; hr.z = z; t.style.cssText = `left:${i ? x + 10 * u : 0}px;top:0;width:${w - 10 * u}px;height:${q.h}px`; const pl = $(".plate", e); pl.style.cssText = i ? `right:${5 * u}px;bottom:${2 * u}px` : `left:${5 * u}px;bottom:${2 * u}px`; });
+  const pw = [150 * u, 156 * u]; side.forEach((e, i) => { const q = i ? L.foe : L.me, hr = $(".hero", e), t = $(".tap", e); e.style.cssText = `top:${q.y}px;height:${q.h}px;` + (on ? `left:${lx}px;right:auto;width:${lw}px` : ""); const w = pw[i], h = q.h + (i ? 0 : 26 * u), x = i ? lw - w : 0; hr.style.cssText = `left:${x}px;top:${i ? 0 : -26 * u}px;width:${w}px;height:${h}px`; const z = fine(2); hr.width = w * z; hr.height = h * z; hr.z = z; t.style.cssText = `left:${i ? x + 10 * u : 0}px;top:0;width:${w - 10 * u}px;height:${q.h}px`; const pl = $(".plate", e); pl.style.cssText = i ? `right:${5 * u}px;bottom:${2 * u}px` : `left:${5 * u}px;bottom:${2 * u}px`; });
   // 取った札の置き場。[左, 上, 幅, 高さ]
   const gx = (i) => lx + (i ? 5 * u : 150 * u), gw = lw - 155 * u, rh = 37 * u; L.g = [0, 1].map((i) => { const y = i ? L.foe.y + 42 * u + (L.foe.h - 130 * u) * 0.7 : L.me.y + 40 * u + (L.me.h - 122 * u) * 0.7, x = gx(i); return { 8: [x, y, gw * 0.4, rh], 4: [x + gw * 0.42, y, gw * 0.58, rh], 2: [x, y + rh + 3 * u, gw * 0.5, rh], 1: [x + gw * 0.52, y + rh + 3 * u, gw * 0.48, rh] }; });
   // ex: 左上の「退出」の幅
@@ -118,12 +119,12 @@ export const shows = (G, i, c) => { const p = G.p[i]; const b = bits(c, p); retu
 export function place(G, now) {
   const u = L.u, ms = now ? 0 : undefined, me = G.p[0], foe = G.p[1]; for (let i = 0; i < slots.length; i++) if (slots[i] !== undefined && !G.field.includes(slots[i])) slots[i] = undefined; while (slots.length > 10 && slots[slots.length - 1] === undefined) slots.pop();
   for (const c of G.field) seat(c); const n = Math.max(10, slots.length); G.field.forEach((c) => { const [x, y] = cell(slots.indexOf(c), n); put(c, x, y, L.fs, ((c * 37) % 7) - 3, 5, true, ms); });
-  const [dx, dy] = deckAt(); const see3 = G.seen ?? sees(G, 0); // 千里眼。2枚め3枚めは上にずらして数字を見せる
-  G.deck.forEach((c, i) => { const q = Math.min(5, G.deck.length - i - 1), v = i < see3; put(c, dx - q * 0.7 * u, dy - q * 0.9 * u + (v ? (see3 - 1) * 9 * u - i * 19 * u : (see3 > 1 ? (see3 - 1) * 9 * u : 0)), L.fs, 0, 20 - i, v, ms); });
+  const [dx, dy] = deckAt(); const see3 = G.seen ?? sees(G, 0), sag = S.co ? 0 : (see3 - 1) * 9 * u, gap = S.co && see3 > 1 ? Math.min(19 * u, (dy - L.fh / 2 - L.fy0 + 7 * u) / (see3 - 1)) : 19 * u; // 千里眼。2枚め3枚めは上にずらして数字を見せる
+  G.deck.forEach((c, i) => { const q = Math.min(5, G.deck.length - i - 1), v = i < see3; put(c, dx - q * 0.7 * u, dy - q * 0.9 * u + (v ? sag - i * gap : Math.max(0, sag)), L.fs, 0, 20 - i, v, ms); });
   if (K[WILD]) K[WILD].e.classList.toggle("wild", me.ch.has("oni") && me.hand.includes(WILD)); hand(G, now); const see = me.ch.has("nozoki"); S.co?.place?.(G, ms); foe.hand.forEach((c, i) => put(c, L.hh.x + i * Math.min((see ? 13.6 : 11.5) * u, L.hh.w / Math.max(1, foe.hand.length - 1)), L.hh.y, see ? 0.38 : 0.34, (i - (foe.hand.length - 1) / 2) * 1.5, 3 + i, see, ms));
   for (const i of [0, 1]) for (const b of [8, 4, 2, 1]) { const A = G.p[i].cap.filter((c) => shows(G, i, c) === b), [x, y, w, h] = L.g[i][b], s = L.cs || 0.385, mw = L.bw * s, x0 = x + 17 * u + mw / 2, st = Math.min(b === 1 ? 7 * u : 15 * u, (w - 19 * u - mw) / Math.max(1, A.length - 1)); A.forEach((c, k) => put(c, x0 + k * st, y + h / 2, s, 0, 3 + k, true, ms)); }
 }
-export function hand(G, now, sel = G.sel ?? null) { const H = G.p[0].hand, n = H.length, u = L.u, st = Math.min(L.bw * 0.92, (L.W - 8 * u - L.bw) / Math.max(1, n - 1)), x0 = L.W / 2 - (st * (n - 1)) / 2; H.forEach((c, i) => { const up = c === sel ? 22 * u : S.turn === 1 ? -9 * u : K[c].can ? 7 * u : -3 * u; put(c, x0 + i * st, L.hy - up, c === sel ? 1.12 : 1, 0, c === sel ? 28 : 8 + i, true, now ? 0 : undefined); }); }
+export function hand(G, now, sel = G.sel ?? null) { const H = G.p[0].hand, n = H.length, u = L.u, st = Math.min(L.bw * 0.92, (L.W - 8 * u - L.bw) / Math.max(1, n - 1)), x0 = L.W / 2 - (st * (n - 1)) / 2; H.forEach((c, i) => { const up = c === sel ? 22 * u : S.turn === 1 ? -9 * u : K[c].can ? (G.p[2] ? 3 : 7) * u : -3 * u; put(c, x0 + i * st, L.hy - up, c === sel ? 1.12 : 1, 0, c === sel ? 28 : 8 + i, true, now ? 0 : undefined); }); }
 export const can = (c, v) => { K[c].can = v; K[c].e.classList.toggle("can", !!v); };
 export function clear() { for (const k of K) { if (!k) continue; k.can = false; k.e.className = k.e.className.replace(/ ?\b(can|hand|aim|dim)\b/g, ""); $(".tg", k.e)?.remove(); } }
 // 相手がいま取った札、場に出した札の目印。自分が動くまで残す
@@ -152,8 +153,8 @@ export const tidy = () => { for (const e of root.querySelectorAll(".calls .call"
 export function bit(i, k, v, lv, at) { const e = el("div", "bit"), box = $(i ? ".bits.foe" : ".bits.me"); e.append(emblem(k, lv), el("span", "", v)); if (at) { e.classList.add("at"); e.style.left = at[0] + "px"; e.style.top = at[1] + "px"; pops.append(e); } else { while (box.children.length > 2) box.firstChild.remove(); box.append(e); } e.animate([{ transform: "scale(.4)", opacity: 0 }, { transform: "scale(1.18)", opacity: 1, offset: 0.1 }, { transform: "none", offset: 0.18 }, { transform: "none", opacity: 1, offset: 0.82 }, { transform: "translateY(-30%)", opacity: 0 }], { duration: 1500 / Math.sqrt(S.fast) }).onfinish = () => e.remove(); }
 export function fire(i, c) { const E = sideOf(i); if (!E) return; const o = $(`.of[data-c="${c}"]`, E); if (!o) return void $(".of.plus", E)?.animate([{ transform: "scale(1.6)" }, { transform: "none" }], 400); o.classList.remove("fire"); void o.offsetWidth; o.classList.add("fire"); }
 // 描く順番。動きがある間だけ毎コマ、待っている間は1秒に12回だけ起きる
-const own = side.map((e) => $(".hero", e)), at = [0, 0, 0, 0]; let lg = own;
-// 立ち絵を描く紙。道連れでは3枚(自分、敵、相棒)を使う。fit に足もとの場所と大きさを入れておく
+const own = side.map((e) => $(".hero", e)), at = [0, 0, 0, 0, 0]; let lg = own;
+// 立ち絵を描く紙。道連れでは5枚まで(自分、敵、相棒、敵、敵)使う。fit に足もとの場所と大きさを入れておく
 export const heroOf = (i) => lg[i], easels = (C) => { lg = C || own; for (const r of reel) r.key = ""; }; let last = 0, raf = 0, nap = 0, busy = false, cost = 0;
 const kick = () => { if (!S.on || raf) return; clearTimeout(nap); busy = false; raf = requestAnimationFrame(loop); };
 export function awake(on) { S.on = on; host.hidden = !on; cancelAnimationFrame(raf); clearTimeout(nap); raf = 0; if (on) { size(); kick(); } else shelve(); }
@@ -176,11 +177,11 @@ const veil = $("#over"); let when = 0, heavy = 0, clean = true; function air(t) 
   if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } else g.clearRect(0, 0, W, H); clean = false; const t0 = performance.now(); live(g, S.G.ground, W, H, t / 1000); heavy = Math.max(0, Math.min(60, heavy + (performance.now() - t0 > 4 ? 3 : -1)));
 }
 // リーダーの絵に時間がかかるスマホでは、描く回数と細かさを減らして札の動きをなめらかに保つ
-function act(i, m, d) { const t0 = performance.now(); man(i, m, d); cost += (performance.now() - t0 - cost) * 0.05; if (cost > 10 && !rough) { rough = true; cost = 6; for (const c of lg) if (c.z > 1.2) { const k = 1.2 / c.z; c.width *= k; c.height *= k; c.z = 1.2; } } }
+function act(i, m, d) { const t0 = performance.now(); man(i, m, d); cost += (performance.now() - t0 - cost) * 0.05; if (cost > 10 && rough < 2) { rough++; cost = 6; const z = fine(9); for (const c of lg) if (c.z > z) { const k = z / c.z; c.width *= k; c.height *= k; c.z = z; } } }
 // 待っている間の絵。吸って吐くまでの1息を描きため、あとは往復で使い回す。描き直しがほぼいらない
 // 描きためた絵は足もとを支えにゆっくり揺らす。1枚を貼るだけなので毎秒30回でも軽く、止まって見えない
 const sway = (g, r, x, y, W, H, m) => { const k = Math.min(1, (m.rest - 0.9) / 1.4) * (m.low ? 1.5 : 1), t = m.sw || 0; g.setTransform(1, 0, k * (0.017 * Math.sin(t * 1.15) + 0.008 * Math.sin(t * 2.3 + 1)), 1 + k * 0.011 * Math.sin(t * 2.1), -k * (0.017 * Math.sin(t * 1.15) + 0.008 * Math.sin(t * 2.3 + 1)) * H, -k * 0.011 * Math.sin(t * 2.1) * H); g.drawImage(r.c, x, y, W, H, 0, 0, W, H); };
-const reel = [0, 1, 2, 3].map(() => ({ c: document.createElement("canvas"), key: "", has: [], on: false }));
+const reel = [0, 1, 2, 3, 4].map(() => ({ c: document.createElement("canvas"), key: "", has: [], on: false }));
 function still(i, m, s) {
   const c = lg[i], r = reel[i], W = c.width, H = c.height, v = 2.1 + m.low * 2, N = Math.round(37.7 / v), key = [m.id, m.low, W, H].join(); if (r.key !== key) { r.key = key; r.has = []; r.on = false; r.c.width = W * 6; r.c.height = H * Math.ceil(N / 6); }
   m.rest += s; m.sw = (m.sw || 0) + s; const a = (((m.t + s) * v + Math.PI / 2) / 6.28319) % 1, j = Math.min(N - 1, Math.floor((a < 0.5 ? a * 2 : 2 - a * 2) * N)), x = (j % 6) * W, y = Math.floor(j / 6) * H;

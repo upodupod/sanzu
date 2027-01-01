@@ -1,7 +1,7 @@
 // 道連れの道: 地図、寄り道、ごほうび、続きの保存
-import { CHARM, KASU, KIND, MARK, TAN, TOP, classOf, shuffle } from "./oni-core.js";
+import { CHARM, KASU, KIND, MARK, TOP, classOf, shuffle } from "./oni-core.js";
 import { LIKE, charms, early, marks } from "./oni-trip.js";
-import { BOSS, CHIEF, DEEPS, FLOOR, FOE, HARD, LIFE, NO, PACE, RELIC, SOLO, ULT, kaOf } from "./michi-core.js";
+import { BOSS, CHIEF, DEEPS, DUO, FLOOR, FOE, HARD, HEADS, LIFE, NO, PACE, RELIC, ULT, kaOf } from "./michi-core.js";
 import { KA, addKa } from "./michi-gear.js";
 import { EVENT, happen } from "./michi-event.js";
 import { law, valid } from "./michi-day.js";
@@ -11,7 +11,7 @@ export const rest = (T) => (T.deep >= 3 ? REST / 2 : REST) + (law(T.day).heal ||
 export const LEADERS = Object.keys(LIKE);
 // 地図のマス。m: 印の1字
 export const NODE = {
-  foe: { n: "敵", m: "戦", t: "勝てばお守り2つと札効果", c: "#ee1230" }, hard: { n: "強敵", m: "強", t: "命も攻撃も多い 勝てば秘宝もつく", c: "#ff3b52" }, boss: { n: "層の主", m: "主", t: "討てば秘宝を選んで次の層へ 命も戻る", c: "#ffd21f" },
+  foe: { n: "敵", m: "戦", t: "勝てばお守り2つと札効果", c: "#ee1230" }, hard: { n: "強敵", m: "強", t: "命も数字も多い 勝てば秘宝もつく", c: "#ff3b52" }, boss: { n: "層の主", m: "主", t: "討てば秘宝を選んで次の層へ 命も戻る", c: "#ffd21f" },
   fire: { n: "焚き火", m: "火", t: "休んで命を戻すか お守りを鍛える", c: "#ff7a1a" }, shop: { n: "闇市", m: "市", t: "命を払ってお守りか秘宝を買う", c: "#b98aff" }, event: { n: "怪しい気配", m: "？", t: "何が出るかは行ってから", c: "#19e0a8" }, chest: { n: "宝箱", m: "宝", t: "秘宝を1つもらえる", c: "#ffd21f" },
 };
 // マスの一言。ごほうびと主の先は層で変わる
@@ -57,10 +57,15 @@ export function descend(T, r) { const was = T.life; T.max += MORE; T.met = [...n
 // 中身も先の道も同じマスか。主の手前に並ぶ焚き火など。2人の指が割れても同じとみなす
 export const twins = (T, a, b) => { const L = T.map[T.step], [p, q] = [L[a], L[b]]; return !!p && !!q && p.k === q.k && !p.id && !p.ev && !q.ev && p.to.join() === q.to.join(); };
 export const ways = (T) => { const L = T.map[T.step].map((_, i) => i); return !T.step || T.rel.includes("tegata") ? L : T.map[T.step - 1][T.trail.at(-1)].to; };
-// 4丁目からの強敵が借りる技の持ち主。同じマスならいつも同じ
+// 4丁目からの強敵が連れてくる妖怪。同じマスならいつも同じ
 const twin = (id, s) => { const L = Object.keys(FOE).filter((k) => !BOSS.includes(k) && FOE[k].x !== FOE[id].x); return L[(Object.keys(FOE).indexOf(id) * 3 + s) % L.length]; };
-// マスにいる敵の強さ。段が上がるほど強い。1人になっていれば軽くなる
-export const beast = (T, s, q) => { const W = PACE[T.fl], P = s === LAST ? CHIEF[T.fl] : { hp: W.hp * W.up ** s, at: W.at + W.more * s }, a = solo(T) ? SOLO : { hp: 1, at: 1 }, h = q.k === "hard" ? HARD : { hp: 1, at: 1 }, D = { hp: 1, at: 1, ...law(T.day) }; return { id: q.id, hard: q.k === "hard", ...(q.k === "hard" && T.deep >= 4 && { also: twin(q.id, s) }), k: stage(far(T, s)), life: Math.round((P.hp * FOE[q.id].hp * a.hp * h.hp * D.hp * (1 - (T.soft || 0))) / 5) * 5, at: P.at * a.at * h.at * D.at * (1 - (a.ease || 0) * T.deep) }; };
+// マスにいる敵の組。段が上がるほど強い。2人なら命が多い。L: 1体ずつの命
+const five = (n) => Math.max(5, Math.round(n / 5) * 5);
+export function beast(T, s, q) {
+  const W = PACE[T.fl], F = FOE[q.id], P = s === LAST ? CHIEF[T.fl] : { hp: W.hp * W.up ** s, at: W.at + W.more * s }, two = !solo(T), hard = q.k === "hard", D = { hp: 1, at: 1, ...law(T.day) }, hp = P.hp * F.hp * (two ? DUO.hp[T.fl] : 1) * (hard ? HARD.hp : 1) * D.hp * (T.deep >= 6 ? 1.15 : 1) * (1 - (T.soft || 0)), L = Array.from({ length: F.heads }, () => ({ id: q.id, life: five(hp * HEADS[F.heads - 1]) }));
+  if (hard && T.deep >= 4) { if (L.length > 2) L.pop(); L.push({ id: twin(q.id, s), life: five(hp * 0.45) }); }
+  return { id: q.id, hard, L, at: P.at * (two ? DUO.at[T.fl] : 1) * (hard ? HARD.at : 1) * D.at };
+}
 // 今日の決まりで始めから持っている物。r(k): k 番目の物を引く乱数
 export function boon(T, r) { const D = law(T.day); for (let n = 0; n < (D.rel || 0); n++) hold(T, relics(T, r(n), 1)[0]); if (D.gem) for (const i of alive(T)) { const c = topOne(T, i, r(10 + i)); T.p[i].ch.push(c); if (CHARM[c].v) T.p[i].lv[c] = 1; } }
 // 焚き火で1人が休んだ時に戻る命

@@ -111,8 +111,8 @@ export async function floor(fl, boss, gift) {
 }
 // 画面をふさぐ絵を消す。動きの終わりの合図に頼らず、時間で必ず外す
 const away = (e, ms = 150) => { e.style.pointerEvents = "none"; e.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "forwards" }); setTimeout(() => e.remove(), ms); };
-// はじめて会う妖怪の紹介。技とこう動く、の2つだけ。押せばすぐ消える
+// はじめて会う妖怪の紹介。技と戦い方の2つだけ。押せばすぐ消える
 export async function greet(id, two) {
-  const F = M.FOE[id], X = [...(F.tide ? ["mizu"] : []), F.x].slice(0, 2), e = el("div", "nw"), p = el("div", "", `<small>はじめての妖怪</small><h2>${nmOf(id)}</h2>`); e.style.setProperty("--c", colOf(id)); for (const x of X) { const D = M.DO[x]; p.append(el("p", "ws", `<i style="background:${D.c}">${D.m}</i><span><b>${D.n}</b>${plain(x, two)}</span>`)); }
-  p.append(el("p", "wh", `<b>こう動く</b>${F.how}`), el("p", "wt2", "画面を押して先へ")); const f = el("div", "wf"); f.append(faceNode(id, 116, 116, 1, colOf(id))); e.append(f, p); $("#game").parentNode.append(e); await Promise.race([wait(5200), new Promise((ok) => setTimeout(() => tap(e, () => { sfx("tick"); ok(); }), 250))]); away(e);
+  const F = M.FOE[id], X = [F.x], e = el("div", "nw"), p = el("div", "", `<small>はじめての妖怪</small><h2>${nmOf(id)}</h2>`); e.style.setProperty("--c", colOf(id)); for (const x of X) { const D = M.DO[x]; p.append(el("p", "ws", `<i style="background:${D.c}">${D.m}</i><span><b>${D.n}</b>${plain(x, two)}</span>`)); }
+  p.append(el("p", "wh", `<b>戦い方</b>${F.how}`), el("p", "wt2", "画面を押して先へ")); const f = el("div", "wf"); f.append(faceNode(id, 116, 116, 1, colOf(id))); e.append(f, p); $("#game").parentNode.append(e); await Promise.race([wait(5200), new Promise((ok) => setTimeout(() => tap(e, () => { sfx("tick"); ok(); }), 250))]); away(e);
 }
