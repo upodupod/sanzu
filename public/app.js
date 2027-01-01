@@ -32,7 +32,7 @@ let ws, code = null, room = { players: [], cast: [], you: 0, seat: -1, phase: "l
 const id = store(sessionStorage, "sanzu-id") || Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
 store(sessionStorage, "sanzu-id", id);
 const send = (o) => ws?.readyState === 1 && ws.send(JSON.stringify(o));
-const io = { send, room: () => room }, mods = { tama: tama(io), oni: oni(io), michi: michi(io) }, kit = (id) => (id === "michi" ? ["oni", "michi"] : id); // kit: 効果音の束
+const io = { send, room: () => room, again: () => { const s = ws; if (code) { connect(code); s?.close(); } } }, mods = { tama: tama(io), oni: oni(io), michi: michi(io) }, kit = (id) => (id === "michi" ? ["oni", "michi"] : id); // kit: 効果音の束
 let now = null, solo = 0; // 遊んでいるゲーム。solo: 1人用で遊んでいる間の、部屋の人数
 const inGame = () => screen && screen !== "home" && screen !== "lobby";
 

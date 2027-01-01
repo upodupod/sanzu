@@ -80,7 +80,7 @@ export class Michi {
   reward(next = 0) { this.ph = "gift"; this.after = this.T.down ? next : 3; this.top = next > 2 && this.T.down; this.gift = this.T.p.map((p, i) => (p.out ? null : R.gifts(this.T, i, this.die(10 + i)))); this.all((i) => this.given(i)); }
   given(i) { const g = this.gift[i]; return { t: "gift", ch: g.ch, n: g.n, mk: g.mk, done: !!g.got, kit: this.kit(i) }; }
   took(i, m) {
-    const g = this.gift[i], C = m.c; if (g.got || !Array.isArray(C) || C.length !== Math.min(g.n, g.ch[0].length) || new Set(C).size !== C.length || !g.ch.some((L) => C.every((c) => L.includes(c)))) return; const k = g.mk && g.mk.flat()[m.m | 0]; if (g.mk && !k) return; g.got = [C, k];
+    const g = this.gift[i], C = m.c; if (g.got || !Array.isArray(C) || C.length !== Math.min(g.n, g.ch[0].length) || new Set(C).size !== C.length || !g.ch.some((L) => C.every((c) => L.includes(c)))) return this.tell(i, this.given(i)); const k = g.mk && g.mk.flat()[m.m | 0]; if (g.mk && !k) return this.tell(i, this.given(i)); g.got = [C, k]; // 受けとれない時は黙らず、選ぶ画面をもう一度送る
     if (this.on.every((q) => this.gift[q].got)) this.packed(); else this.all((q) => (q === i ? { t: "done" } : { t: "mate", s: "選び終えた" }));
   }
   packed() { for (const q of this.on) { const [L, ink] = this.gift[q].got; this.give(q, L); if (ink) this.ink(ink); } this.gift = null; if (this.after) this.treasure(this.after); else this.fork(); }
@@ -91,7 +91,7 @@ export class Michi {
   found(i) { return { t: "trove", L: this.trove, first: !this.T.down, pick: this.picks(i), kit: this.kit(i) }; }
   picks(i) { return this.pair(i, this.votes).map((v) => v ?? -1); }
   poll(i, v) { this.votes[i] = v; if (this.on.every((k) => this.votes[k] === v)) return true; this.all((k) => ({ t: "picked", pick: this.picks(k) })); return false; }
-  opened(i, v) { if (!this.trove[v] || !this.poll(i, v)) return; const k = this.trove[v]; this.trove = null; R.hold(this.T, k); this.all((q) => ({ t: "prize", k, kit: this.kit(q) })); this.fork(); }
+  opened(i, v) { if (!this.trove[v]) return this.tell(i, this.found(i)); if (!this.poll(i, v)) return; const k = this.trove[v]; this.trove = null; R.hold(this.T, k); this.all((q) => ({ t: "prize", k, kit: this.kit(q) })); this.fork(); }
   // 地図。2人が同じマスを選んだら進む
   fork() { this.ph = "road"; this.votes = []; this.all((i) => this.forked(i)); }
   forked(i) { return { t: "road", s: this.T.step, W: R.ways(this.T), pick: this.picks(i), kit: this.kit(i), save: R.pack(this.T) }; }
@@ -107,10 +107,10 @@ export class Michi {
   stopped(i) { const s = this.stop; return { t: "stop", k: s.k, ev: s.ev, n: s.n, L: s.L[i], rel: s.rel, done: !!s.got[i], pick: s.k === "event" ? this.picks(i) : undefined, kit: this.kit(i) }; }
   // 寄り道。焚き火と闇市は1人ずつ、出来事は同じ答えを選ぶものと別々に選ぶものがある
   visit(i, m) {
-    const s = this.stop, T = this.T, p = T.p[i], A = this.on; if (s.got[i]) return; const heal = (n) => { T.life = Math.min(T.max, T.life + n); }, hurt = (n) => { T.life = Math.max(1, T.life - n); }; let word = "";
-    if (s.k === "event") return this.answer(i, m.v);
-    if (s.k === "fire") { if (m.v === "rest") { if (T.rel.includes("keppan")) return; heal(R.nap(T)); word = "休んだ"; if (T.rel.includes("hibachi")) this.train(i, 1); } else if (R.trains(p).includes(m.v)) { p.lv[m.v] = Math.min(TOP, (p.lv[m.v] || 1) + 1); word = `${CHARM[m.v].n}を鍛えた`; } else if (m.v === "no" && T.rel.includes("keppan") && !R.trains(p).length) word = "先へ進む"; else return; }
-    if (s.k === "shop") { const rel = s.rel && m.v === "rel", n = rel ? R.COSTR[M.RELIC[s.rel].r] : CHARM[m.v] ? R.COST[CHARM[m.v].r] : 0; if (m.v === "no") word = "何も買わなかった"; else if ((!rel && !s.L[i].includes(m.v)) || T.life <= n) return; else { hurt(n); if (rel) { word = `${M.RELIC[s.rel].n}を買った`; R.hold(T, s.rel); s.rel = undefined; } else { this.give(i, [m.v]); word = `${CHARM[m.v].n}を買った`; } } }
+    const s = this.stop, T = this.T, p = T.p[i], A = this.on, again = () => this.tell(i, this.stopped(i)); if (s.got[i]) return again(); const heal = (n) => { T.life = Math.min(T.max, T.life + n); }, hurt = (n) => { T.life = Math.max(1, T.life - n); }; let word = "";
+    if (s.k === "event") return m.n === undefined || m.n === s.n ? this.answer(i, m.v) : undefined; // n: 何回目の問いへの答えか。2度押しを次の問いに回さない
+    if (s.k === "fire") { if (m.v === "rest") { if (T.rel.includes("keppan")) return again(); heal(R.nap(T)); word = "休んだ"; if (T.rel.includes("hibachi")) this.train(i, 1); } else if (R.trains(p).includes(m.v)) { p.lv[m.v] = Math.min(TOP, (p.lv[m.v] || 1) + 1); word = `${CHARM[m.v].n}を鍛えた`; } else if (m.v === "no" && T.rel.includes("keppan") && !R.trains(p).length) word = "先へ進む"; else return again(); }
+    if (s.k === "shop") { const rel = s.rel && m.v === "rel", n = rel ? R.COSTR[M.RELIC[s.rel].r] : CHARM[m.v] ? R.COST[CHARM[m.v].r] : 0; if (m.v === "no") word = "何も買わなかった"; else if ((!rel && !s.L[i].includes(m.v)) || T.life <= n) return again(); else { hurt(n); if (rel) { word = `${M.RELIC[s.rel].n}を買った`; R.hold(T, s.rel); s.rel = undefined; } else { this.give(i, [m.v]); word = `${CHARM[m.v].n}を買った`; } } }
     s.got[i] = m.v; if (A.every((k) => s.got[k])) return this.onward(); this.all((k) => (k === i ? { t: "done", kit: this.kit(k) } : { t: "mate", s: word, rel: s.rel, kit: this.kit(k) }));
   }
   train(i, n) { const p = this.T.p[i], r = this.die(40 + i); for (let k = 0; k < n; k++) { const L = R.trains(p), c = L[Math.floor(r() * L.length)]; if (c) p.lv[c] = (p.lv[c] || 1) + 1; } }
