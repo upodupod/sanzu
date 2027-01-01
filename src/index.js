@@ -42,7 +42,7 @@ export class Room extends DurableObject {
       // 全員いなくなっても、電波が切れただけかもしれないので少し待つ。部屋なら3分。LINEでリンクを送って戻ってきても決まりが残る
       clearTimeout(this.empty); this.empty = setTimeout(() => { this.empty = 0; this.players.some((q) => q.ws) || this.reset(); }, this.phase === "lobby" ? 180000 : this.hold());
     });
-    ws.addEventListener("close", drop);
+    ws.addEventListener("close", () => { try { ws.close(); } catch {} drop(); }); // こちらも閉じる。返事がないとスマホ側が閉じかけのまま残る
     ws.addEventListener("error", drop);
     ws.addEventListener("message", (e) => {
       if (typeof e.data !== "string" || e.data.length > BIG) return;
