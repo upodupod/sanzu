@@ -275,3 +275,8 @@ test("道連れ: 相棒が選んでいる途中で抜けても続く。その間
   // 1人の途中で敵の強さが変わったことも届く
   assert.equal(g.view(0).at, g.G.at);
 });
+test("道連れ: 「自分だけ」の印は持った人の手札だけが変わるお守りに付く。相棒の手札は変わらない", () => {
+  const look = (k) => { const T = R.start(2); T.p[0].id = "oni"; T.p[1].id = "hebi"; T.mk = { 0: "haku", 8: "haku", 16: "haku" }; if (k) { T.p[0].ch = [k]; T.p[0].lv = { [k]: 1 }; } const G = M.battle(T, R.beast(T, 1, { k: "foe", id: M.FLOOR[0].foe[0] }), rng(5)); run(M.open(G, true)); return [G.p[0].hand.length + (G.p[0].hand.includes(CO.WILD) ? 1 : 0), G.p[1].hand.length]; };
+  const [mine, his] = look(), own = []; for (const k of Object.keys(CO.CHARM).filter((k) => !M.NO.includes(k))) { const [a, b] = look(k); assert.equal(b, his, k); if (a !== mine) own.push(k); }
+  assert.deepEqual(own.sort(), Object.keys(M.CO).filter((k) => M.CO[k].own).sort()); assert.ok(own.includes("mangetsu") && M.CO.mangetsu.own === 2);
+});

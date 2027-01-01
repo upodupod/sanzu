@@ -5,7 +5,7 @@ import * as R from "./michi-road.js";
 import { CAST } from "./cast.js";
 import { Fighter, faceNode } from "./leaders.js";
 import { GOLD } from "./punk.js";
-import { $, calm, el, fee, ofu, rank, rays, relic, ring, slip, wait } from "./oni-table.js";
+import { $, calm, el, fee, lone, ofu, rank, rays, relic, ring, slip, wait } from "./oni-table.js";
 import { colOf, nmOf, tap } from "./michi-table.js";
 import * as V from "./oni-sheets.js";
 import { sfx } from "./sound.js";
@@ -80,7 +80,7 @@ export function stop(q, K, me, two, bag, send) {
   let sure = null; const hp = hpOf(K), top = el("div", "top", `<h2>${D.n}</h2>`); top.append(hp); p.append(top); const list = el("div", "scr sl"), fin = (v) => { if (e.done) return; e.done = 1; sfx(v === "no" ? "tick" : q.k === "shop" ? "coin" : v === "rest" ? "heal" : "up"); send({ t: "stop", v }); }, life = (K, rel) => { hp.put(K); if (rel === undefined) $(".rl", e)?.remove(); };
   const go = el("button", "btn", "選べ"); go.disabled = true; tap(go, () => sure?.go()); const row = (v, a, b, c2, dis) => { const r = el("button", "pick r1"); r.append(...a, el("div", "", b), ...(c2 ? [el("em", "cst", c2)] : [])); r.disabled = !!dis; tap(r, () => { if (sure === r) return fin(v); sure = r; [...e.querySelectorAll(".pick")].forEach((x) => x.classList.toggle("on", x === r)); go.disabled = false; go.textContent = "これにする"; sfx("lift"); }); r.go = () => fin(v); return r; };
   if (q.done) { p.append(el("p", "tx", "相棒を待っている"), V.tools(e, bag)); return { mark() {}, life: hp.put }; }
-  const charm = (k, lv, up) => { const C = CHARM[k]; return `${rank(C.r)}<b>${C.n}${lv ? `<span class="tagw">Lv${lv}→${lv + 1}</span>` : ""}</b><p>${def(k, me.id, up).t}</p>${fee(C)}`; };
+  const charm = (k, lv, up) => { const C = CHARM[k]; return `${rank(C.r)}<b>${C.n}${lv ? `<span class="tagw">Lv${lv}→${lv + 1}</span>` : ""}${lone(C)}</b><p>${def(k, me.id, up).t}</p>${fee(C)}`; };
   if (q.k === "fire") {
     const ban = K.rel.includes("keppan"), L = R.trains({ ch: [...me.ch], lv: me.lv }), nap = Math.min(K.max - K.life, R.nap({ max: K.max, deep: K.deep, p: two ? [{}, {}] : [{}] })); p.append(el("p", "tx", !L.length && !ban ? "鍛えられるお守りなし" : two ? "1人1つずつ。2人とも休んでもよい" : "休むか鍛えるか 1つだけ")); list.append(row("rest", [el("span", "zz", "火")], `<b>休む</b><p>${ban ? "血判状の代償で休めない" : nap ? `命${K.life}→${K.life + nap}` : "命はもう満タン"}${K.rel.includes("hibachi") && !ban ? " お守り1つLv+1" : ""}</p>`, "", ban));
     for (const k of L) { const lv = me.lv[k] || 1; list.append(row(k, [ofu(k, "span", lv + 1)], charm(k, lv, lv + 1))); } if (ban && !L.length) list.append(row("no", [], "<b>先へ進む</b><p>鍛えられるお守りもない</p>")); p.append(list, V.tools(e, bag), go);

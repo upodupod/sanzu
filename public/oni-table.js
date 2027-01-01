@@ -46,7 +46,9 @@ export const relic = (k, tag = "span") => { const e = el(tag, "of rel", MORE[k].
 export const seal = (k) => { const e = el("span", "of mark", MG[k][0]); e.style.setProperty("--f", MG[k][1]); return e; }; // 札効果の印
 // お守り・札効果・リーダーの持ち味の印
 export const emblem = (k, lv) => { if (k[0] !== "@") return CHARM[k] ? ofu(k, "span", lv) : MORE[k] ? relic(k) : seal(k); const e = el("span", "of led"), id = k.slice(1); if (CAST[id]) e.append(faceNode(id, 40, 44, 1, CAST[id].col)); else e.className = "of hel", (e.textContent = "主"); return e; };
-export const fee = (D, foe) => (D.b ? `<p class="cost"><i>代償</i>${facing(D.b, foe)}</p>` : ""), sign = (v) => (v > 0 ? "+" : "") + v;
+// 道連れの2人の時だけ付く印。持った人の手札にだけ効くお守り(own 1)と、代償だけ持った人のもの(own 2)
+export const lone = (D, n = 1, who = "自分") => (D.own === n && S.co?.two() ? `<span class="tagw me1">${who}だけ</span>` : "");
+export const fee = (D, foe, who) => (D.b ? `<p class="cost"><i>代償</i>${facing(D.b, foe)}${lone(D, 2, who)}</p>` : ""), sign = (v) => (v > 0 ? "+" : "") + v;
 // 札の下に付ける札効果の帯。自分の分は効きめ、相手の分は黒い帯に「敵の雷」。小さく置いた札では1字だけ
 const band = (k, id, foe) => el("span", "st" + (foe ? " o" : ""), `<b>${MG[k][0]}</b><i>${foe ? "敵の" + MG[k][0] : def(k, id).s}</i>`);
 const Q = $("#cards"), game = $("#game"), side = [$(".side.me"), $(".side.foe")];
