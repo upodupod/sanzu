@@ -1,10 +1,11 @@
 // 和風パンクの道具: 筆、墨しぶき、網点、破れ紙、斜めに走る帯。入口・部屋・勝負の背景で使う
 import { Fighter } from "./leaders.js";
+import { empty, give, shed } from "./spare.js";
 export const RED = "#ee1230", INK = "#0b0507", GOLD = "#ffd21f", TAU = Math.PI * 2;
 export const seeded = (n) => { n = (n * 7919 + 13) % 2147483647 || 1; return () => (n = (n * 16807) % 2147483647) / 2147483647; };
 const tex = new Map(); export const sprite = (k, w, h, f) => { let c = tex.get(k); if (!c) { c = Object.assign(document.createElement("canvas"), { width: w, height: h }); f(c.getContext("2d"), w, h); tex.set(k, c); } return c; };
 // 動かない背景は1枚の絵にまとめて使い回す。古いものから捨てる
-const backs = new Map();
+const backs = new Map(); shed((hard) => { empty(backs); if (hard) tex.clear(); });
 export function backing(g, key, w, h, f, z = g.getTransform().a) { const k = [key, w, h, z].join(); let c = backs.get(k); if (c) backs.delete(k); else { c = Object.assign(document.createElement("canvas"), { width: Math.ceil(w * z), height: Math.ceil(h * z) }); const b = c.getContext("2d"); b.scale(z, z); f(b); } backs.set(k, c); if (backs.size > 8) backs.delete(backs.keys().next().value); g.drawImage(c, 0, 0, c.width / z, c.height / z); }
 // かすれた一筆
 export function brush(g, x, y, L, w, col, n0 = 1, dry = 0.4) {
@@ -41,7 +42,7 @@ export function rag(n, amp = 9, steps = 18, side = 0) { const r = seeded(n), A =
 export function dress() { const s = document.documentElement.style; [1, 2, 3, 4].forEach((n) => s.setProperty(`--rag${n}`, rag(n * 5 + 2))); for (const [k, c] of [["red", RED], ["ink", INK], ["white", "#fff"]]) s.setProperty(`--brush-${k}`, `url(${stroke(c, k.length + 2).toDataURL()})`); s.setProperty("--blot", `url(${blot(INK, 3).toDataURL()})`); }
 
 // 入口と部屋の背景。ろくろ首だけは、のびた首が題字に隠れるので出さない。W×H の画面にそのまま描く
-let hero, last = 0; const FACE = ["oni", "kapa", "kitsune", "tanu", "mukuro", "hebi", "kumo", "kaji", "tengu", "moku", "biwa", "nue"], first = Math.floor(Math.random() * FACE.length);
+let hero, last = 0; shed((hard) => { if (hard && hero) { give(hero.c); hero = null; } }); const FACE = ["oni", "kapa", "kitsune", "tanu", "mukuro", "hebi", "kumo", "kaji", "tengu", "moku", "biwa", "nue"], first = Math.floor(Math.random() * FACE.length);
 export function scene(g, W, H, t, home) {
   const dt = Math.min(0.1, Math.max(0, t - last)); last = t;
   if (!home) { g.fillStyle = INK; g.fillRect(0, 0, W, H); for (let x = 0; x < W; x += 480) for (let y = -40; y < H; y += 480) g.drawImage(waves("rgba(255,255,255,.05)"), x, y, 480, 480); g.save(); g.translate(W * 0.5, H * 0.02); g.rotate(-0.16); g.fillStyle = RED; g.fillRect(-W, -H * 0.2, W * 2, H * 0.36); g.drawImage(stroke(RED, 7), -W * 0.75, H * 0.08, W * 1.5, 150); g.restore(); g.globalAlpha = 0.55; g.drawImage(blot(RED, 9), W * 0.45, H * 0.62, 330, 330); g.globalAlpha = 1; return; }

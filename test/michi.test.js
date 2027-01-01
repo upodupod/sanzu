@@ -237,3 +237,9 @@ test("道連れ: 受けとれない返事にも黙らない。選ぶ画面をも
   // 出来事の2度押し。前の問いへの答えは次の問いに回らない
   let held = 0; for (let seed = 1; seed < 9; seed++) { const e = at(1, "event", seed, Object.keys(E.EVENT).find((k) => E.EVENT[k].step)); e.input(0, { t: "stop", v: 0, n: 0 }); if (e.ph !== "stop") continue; held++; assert.equal(e.stop.n, 1); e.input(0, { t: "stop", v: 0, n: 0 }); assert.equal(e.stop.n, 1); } assert.ok(held);
 });
+
+test("道連れ: 持ち物が増えきった2人の記録も「続きから」で受けとれる長さ", async () => {
+  const { readFileSync } = await import("node:fs"), { CHARM } = await import("../public/oni-core.js"), BIG = +readFileSync(new URL("../src/index.js", import.meta.url), "utf8").match(/const BIG = (\d+)/)[1], g = new Michi({ seats: [{}, {}], seed: 5 }), T = R.start(2);
+  T.p.forEach((p, i) => { p.id = ["kapa", "nue"][i]; p.ch = Object.keys(CHARM).slice(0, 40); p.lv = Object.fromEntries(p.ch.map((k) => [k, 3])); }); T.map = R.chart(rng(4)); T.rel = Object.keys(M.RELIC); T.mk = Object.fromEntries(Array.from({ length: 48 }, (_, c) => [c, "kin"]));
+  const n = JSON.stringify({ t: "start", game: "michi", load: T }).length; assert.ok(g && n > 2048 && n < BIG, String(n));
+});

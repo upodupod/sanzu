@@ -5,7 +5,7 @@ import * as R from "./michi-road.js";
 import { CAST } from "./cast.js";
 import { Fighter, faceNode } from "./leaders.js";
 import { GOLD } from "./punk.js";
-import { $, calm, el, fee, ofu, rank, rays, relic, ring, wait } from "./oni-table.js";
+import { $, calm, el, fee, ofu, rank, rays, relic, ring, slip, wait } from "./oni-table.js";
 import { colOf, nmOf, tap } from "./michi-table.js";
 import * as V from "./oni-sheets.js";
 import { sfx } from "./sound.js";
@@ -19,6 +19,7 @@ import { te } from "./scene/hako.js";
 import { scenic } from "./oni-stage.js";
 import { big } from "./mark/pic.js";
 import { portrait } from "./cut.js";
+import { give } from "./spare.js";
 
 // 2人の返事の印。割れた時は、くじの札を出す
 const seal2 = (e, pick, two, send, free) => { // free: 別々に選べる
@@ -39,7 +40,7 @@ const giver = () => {
   };
 };
 // 短い動きの間だけ、毎こま描く。ふだんは film の秒15回
-const dash = (c, ms, draw) => { const end = performance.now() + ms, go = (t) => { const w = c.clientWidth; if (!c.isConnected) return; if (w && c.width > 300) { const g = c.getContext("2d"), z = c.width / w; g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, w, c.clientHeight); draw(g, w, c.clientHeight, t / 1000); } if (t < end) requestAnimationFrame(go); }; requestAnimationFrame(go); };
+const dash = (c, ms, draw) => { const end = performance.now() + ms, go = (t) => { const w = c.clientWidth; if (!c.isConnected) return; if (w && c.width > 300) { const g = c.getContext("2d"), z = c.width / w; g?.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, w, c.clientHeight); try { draw(g, w, c.clientHeight, t / 1000); } catch (e) { slip(e); } } if (t < end) requestAnimationFrame(go); }; requestAnimationFrame(go); };
 // 秘宝を1つ選ぶ。2人で1つ。絵は scene/hako.js。浮いている秘宝を押しても選べる
 export function trove(q, K, two, bag, send) {
   const e = V.open("rew st tv"), c = el("canvas", "full"), p = el("div", "pan"), hp = hpOf(K), top = el("div", "top", `<h2>${q.first ? "大天狗の餞別" : q.L.length > 1 ? "秘宝を1つ" : "秘宝"}</h2>`), S = { L: q.L, R: q.L.map((k) => def(k).r), sel: -1, pal: -1, gone: -1, still: calm, art: big, mid: q.first && giver() }, draw = (g, w, h, t) => ((S.w = w), scene(g, w, h, t, q.first ? "sen" : "hako", S)); e.append(c, p);
@@ -103,13 +104,15 @@ export function ending(m, me, names, send, got, host) {
 // 層の入口。場所の絵と、奥で待つ主。押せばすぐ消える。gift: 前の層を越えたごほうび
 const DOOR = ["yoko", "sanzu", "cho"];
 export async function floor(fl, boss, gift) {
-  const F = M.FLOOR[fl], e = el("div", "fl"), c = el("canvas"), man = new Fighter(boss), t0 = performance.now(); e.style.setProperty("--c", F.c); e.append(c, el("div", "fn", `<small>${F.no}の層</small><h2>${F.n}</h2><p>奥で待つ主 <b>${nmOf(boss)}</b></p>${gift ? `<p class="g">${gift}</p>` : ""}`)); $("#game").parentNode.append(e); sfx("gate"); let last = t0;
-  const draw = (t) => { if (!e.isConnected) return; requestAnimationFrame(draw); const W = e.clientWidth, H = e.clientHeight, z = Math.min(2, devicePixelRatio || 1), k = Math.min(1, (t - t0) / 420), q = 1 - (1 - k) ** 3, wide = W > H * 1.2, g = c.getContext("2d"), d = Math.min(0.05, (t - last) / 1000); last = t; if (c.width !== Math.round(W * z)) { c.width = Math.round(W * z); c.height = Math.round(H * z); } g.setTransform(z, 0, 0, z, 0, 0);
+  const F = M.FLOOR[fl], e = el("div", "fl"), c = el("canvas"), man = new Fighter(boss), t0 = performance.now(), over = () => { away(e); setTimeout(() => give(man.c), 400); }; e.style.setProperty("--c", F.c); e.append(c, el("div", "fn", `<small>${F.no}の層</small><h2>${F.n}</h2><p>奥で待つ主 <b>${nmOf(boss)}</b></p>${gift ? `<p class="g">${gift}</p>` : ""}`)); $("#game").parentNode.append(e); sfx("gate"); let last = t0;
+  const draw = (t) => { if (!e.isConnected) return; requestAnimationFrame(draw); try { paint(t); } catch (x) { slip(x); } }, paint = (t) => { const W = e.clientWidth, H = e.clientHeight, z = Math.min(2, devicePixelRatio || 1), k = Math.min(1, (t - t0) / 420), q = 1 - (1 - k) ** 3, wide = W > H * 1.2, g = c.getContext("2d"), d = Math.min(0.05, (t - last) / 1000); last = t; if (c.width !== Math.round(W * z)) { c.width = Math.round(W * z); c.height = Math.round(H * z); } g.setTransform(z, 0, 0, z, 0, 0);
     g.save(); const s = 1.16 - 0.1 * q; g.translate(W / 2, H * 0.3); g.scale(s, s); g.translate(-W / 2, -H * 0.3); scenic(g, DOOR[fl], W, H); g.restore(); const S = wide ? H / 400 : Math.min(W / 400, H / 760); man.draw(g, W * (wide ? 0.72 : 0.5) + (1 - q) * W * 0.5, H * (wide ? 0.98 : 0.6), S, false, d, { rim: F.c, rimw: 8 }); };
-  requestAnimationFrame(draw); setTimeout(() => man.act("cast"), 480); await Promise.race([wait(2100), new Promise((ok) => setTimeout(() => tap(e, () => { sfx("tick"); ok(); }), 200))]); e.animate([{ opacity: 1 }, { opacity: 0 }], 150).onfinish = () => e.remove();
+  requestAnimationFrame(draw); setTimeout(() => man.act("cast"), 480); await Promise.race([wait(2100), new Promise((ok) => setTimeout(() => tap(e, () => { sfx("tick"); ok(); }), 200))]); over();
 }
+// 画面をふさぐ絵を消す。動きの終わりの合図に頼らず、時間で必ず外す
+const away = (e, ms = 150) => { e.style.pointerEvents = "none"; e.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: ms, fill: "forwards" }); setTimeout(() => e.remove(), ms); };
 // はじめて会う妖怪の紹介。技とこう動く、の2つだけ。押せばすぐ消える
 export async function greet(id, two) {
   const F = M.FOE[id], X = [...(F.tide ? ["mizu"] : []), F.x].slice(0, 2), e = el("div", "nw"), p = el("div", "", `<small>はじめての妖怪</small><h2>${nmOf(id)}</h2>`); e.style.setProperty("--c", colOf(id)); for (const x of X) { const D = M.DO[x]; p.append(el("p", "ws", `<i style="background:${D.c}">${D.m}</i><span><b>${D.n}</b>${plain(x, two)}</span>`)); }
-  p.append(el("p", "wh", `<b>こう動く</b>${F.how}`), el("p", "wt2", "画面を押して先へ")); const f = el("div", "wf"); f.append(faceNode(id, 116, 116, 1, colOf(id))); e.append(f, p); $("#game").parentNode.append(e); await Promise.race([wait(5200), new Promise((ok) => setTimeout(() => tap(e, () => { sfx("tick"); ok(); }), 250))]); e.animate([{ opacity: 1 }, { opacity: 0 }], 140).onfinish = () => e.remove();
+  p.append(el("p", "wh", `<b>こう動く</b>${F.how}`), el("p", "wt2", "画面を押して先へ")); const f = el("div", "wf"); f.append(faceNode(id, 116, 116, 1, colOf(id))); e.append(f, p); $("#game").parentNode.append(e); await Promise.race([wait(5200), new Promise((ok) => setTimeout(() => tap(e, () => { sfx("tick"); ok(); }), 250))]); away(e);
 }

@@ -7,6 +7,7 @@
 import { INK, Pen, Rope, TAU, bend, brush, clamp, curve, disc, fire, flat, tube } from "../paper.js";
 import { D, eye, fist, palm } from "../who/body.js";
 import { plume, tuft } from "../who/tengu.js";
+import { empty, shed } from "../spare.js";
 const { sin, cos, PI, abs, max, min, floor, hypot } = Math, FULL = [-170, -150, 700, 460];
 export const seeded = (n) => { n = (n * 7919 + 13) % 2147483647 || 1; return () => (n = (n * 16807) % 2147483647) / 2147483647; };
 const mk = (w, h) => Object.assign(document.createElement("canvas"), { width: max(1, Math.ceil(w)), height: max(1, Math.ceil(h)) });
@@ -147,7 +148,7 @@ export class Kit extends Pen {
 const fade = (c) => { const m = /^#([0-9a-f]{3,6})$/i.exec(c); if (m) { const h = m[1].length === 3 ? [...m[1]].map((x) => x + x).join("") : m[1]; return `rgba(${[0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).join()},0)`; } const q = /rgba?\(([^)]+)\)/.exec(c); return q ? `rgba(${q[1].split(",").slice(0, 3).join()},0)` : "rgba(0,0,0,0)"; };
 // 描き出しの形をそろえる。book({ 名前: (g, t, k) => {...} }) を export default に渡す
 // 呼ぶ側: 絵の紙(360×300)へ合わせて translate と scale をした後に、絵[名前](g, 秒, { ids })。ほかの絵に移ったら前の絵の部品は捨てる
-let now = null, last = 0;
+let now = null, last = 0; const quit = () => { if (now) empty(now.bank, (c) => c.v || c); now = null; }; shed(quit);
 const EDGE = "#0b0507", clear = "rgba(11,5,7,0)";
 const show = (name, draw) => (g, t, q = {}) => {
   const M = g.getTransform(), c = g.canvas, s = hypot(M.a, M.b) || 1, z = min(3, Math.ceil(s * 4) / 4), V = [max(FULL[0], -M.e / s) - 8, max(-300, -M.f / s) - 8, min(FULL[0] + FULL[2], (c.width - M.e) / s) + 8, 308], key = [name, z, ...V.map(floor)].join();

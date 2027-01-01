@@ -30,7 +30,7 @@ const out = {}; let quit = null, ask = null, turn = 0, home = null, seated = 0, 
 const read = async (ms) => { await glance(ms); stop(); };
 const stop = () => { if (S.quit) throw out; }, race = (p) => Promise.race([p, new Promise((_, no) => { quit = () => no(out); })]), nap = async (ms) => { await wait(ms); stop(); };
 function kill() { S.quit = true; ask?.off(); ask = null; quit?.(); hurry(); }
-export async function run(f) { const t = ++turn; Q = []; bell = null; kill(); await flow; if (t !== turn) return; S.quit = false; quit = null; told = {}; pace(); let done; flow = new Promise((ok) => (done = ok)); try { await fonts(); stop(); awake(true); return await f(); } catch (e) { if (e !== out) { console.error(e); throw e; } } finally { S.G = null; guide(""); clock(0); V.over.textContent = ""; $("#game").hidden = true; calmly(); done(); } }
+export async function run(f) { const t = ++turn; Q = []; bell = null; kill(); await Promise.race([flow, new Promise((ok) => setTimeout(ok, 1500))]); if (t !== turn) return; S.quit = false; quit = null; told = {}; pace(); let done; flow = new Promise((ok) => (done = ok)); try { await fonts(); stop(); awake(true); return await f(); } catch (e) { if (e !== out) { console.error(e); throw e; } } finally { S.G = null; guide(""); clock(0); V.over.textContent = ""; $("#game").hidden = true; calmly(); done(); } }
 let prep; const fonts = () => (prep ||= Promise.all([styled, document.fonts.load("20px Fude", "鬼札"), document.fonts.load("20px Fude", "123"), document.fonts.load("700 20px Goth", "命")]).catch(() => {}).then(() => { ink(); warm(); }));
 
 // 山場。だれかがこいこいしている間と、命が残り少ない時は曲に太鼓が重なる

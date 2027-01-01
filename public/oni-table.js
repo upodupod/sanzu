@@ -8,6 +8,7 @@ import { CAST } from "./cast.js";
 import { skin } from "./skin.js";
 import { INK, RED, GOLD, brush, blot, seeded } from "./punk.js";
 import { live, scenic } from "./oni-stage.js";
+import { give, purge, shed, tend } from "./spare.js";
 export const host = document.getElementById("oni"), root = host.attachShadow({ mode: "open" });
 root.innerHTML = `<link rel="stylesheet" href="oni.css"><div id="app"><canvas id="bg"></canvas><canvas id="air"></canvas><div id="game" hidden>
 <section class="side foe"><canvas class="hero"></canvas><button class="tap" aria-label="相手に話しかける"></button><button class="ofuda" aria-label="相手のお守り"></button><button class="lab" aria-label="役の一覧"></button><div class="plate"><b class="tn">相手の番</b><b class="nm"></b><div class="life"><b>0</b><i></i></div></div><div class="now"></div><div class="warn"></div></section>
@@ -15,7 +16,7 @@ root.innerHTML = `<link rel="stylesheet" href="oni.css"><div id="app"><canvas id
 <button id="feed" aria-label="戦闘ログを開く"></button><button id="near" aria-label="役の一覧を開く"></button><div id="cards"></div><i id="burn"></i><div id="tip" role="status"></div><div class="calls foe"></div><div class="calls me"></div><div class="bits foe"></div><div class="bits me"></div>
 <button id="bCharm">お守り</button><button id="bList">役</button><button id="bLog" aria-label="戦闘ログ">ログ</button><button id="bMenu">設定</button></div><canvas id="fx"></canvas><div id="pops"></div><div id="over"></div></div>`;
 export const styled = new Promise((ok) => { const l = root.querySelector("link"); l.onload = l.onerror = ok; setTimeout(ok, 4000); });
-export const $ = (q, p = root) => p.querySelector(q), el = (tag, cls = "", html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
+tend(root); export const $ = (q, p = root) => p.querySelector(q), el = (tag, cls = "", html = "") => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
 export const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 export const S = { fast: 1, G: null, on: false }; // fast: 早送り、on: いま画面に出ているか、co: 道連れの間だけ入る。置き場と数字の見せ方をそちらに任せる
 export const cast = (id) => { const k = id.split(":")[0]; return CAST[k] || S.co?.who(k); }; // 名前と色。リーダーか、道連れの敵
@@ -155,11 +156,17 @@ const own = side.map((e) => $(".hero", e)), at = [0, 0, 0, 0]; let lg = own;
 // 立ち絵を描く紙。道連れでは3枚(自分、敵、相棒)を使う。fit に足もとの場所と大きさを入れておく
 export const heroOf = (i) => lg[i], easels = (C) => { lg = C || own; for (const r of reel) r.key = ""; }; let last = 0, raf = 0, nap = 0, busy = false, cost = 0;
 const kick = () => { if (!S.on || raf) return; clearTimeout(nap); busy = false; raf = requestAnimationFrame(loop); };
-export function awake(on) { S.on = on; host.hidden = !on; cancelAnimationFrame(raf); clearTimeout(nap); raf = 0; if (on) { size(); kick(); } else reel.forEach((r) => { r.c.width = r.c.height = 0; r.key = ""; }); }
+export function awake(on) { S.on = on; host.hidden = !on; cancelAnimationFrame(raf); clearTimeout(nap); raf = 0; if (on) { size(); kick(); } else shelve(); }
+const shelve = () => reel.forEach((r) => { give(r.c); r.key = ""; }); shed(() => game.hidden && shelve());
+// 絵の失敗で動きを止めない。続く時は置き場を全部空けてやり直す
+let miss = 0; export const slip = (e) => { if (!(miss++ % 60)) console.error(e?.stack || e); if (miss % 60 === 20) purge(true); };
 function loop(t) {
-  raf = 0; if (!S.on) return; const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t; if (busy) tempo(dt); busy = false;
+  raf = 0; if (!S.on) return; try { onFrame(t); } catch (e) { slip(e); busy = false; } if (busy) raf = requestAnimationFrame(loop); else nap = setTimeout(() => (raf = requestAnimationFrame(loop)), eco.on ? 78 : 22);
+}
+function onFrame(t) {
+  const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t; if (busy) tempo(dt); busy = false;
   if (!game.hidden && men[0]) for (let i = 0; i < men.length; i++) { const m = men[i]; if (!m || !lg[i]?.width) continue; const rest = !m.a && m.rest > 0.9; if (!rest) busy = true; if (t - at[i] > (rest ? (eco.on ? 78 : 30) : cost > 12 ? 95 : cost > 5.5 ? 55 : 30)) { const d = Math.min(0.1, (t - at[i]) / 1000); at[i] = t; rest ? still(i, m, d) : act(i, m, d); } }
-  air(t); spark(dt); if (bits_.length || dirty || shk > 0) busy = true; if (busy) raf = requestAnimationFrame(loop); else nap = setTimeout(() => (raf = requestAnimationFrame(loop)), eco.on ? 78 : 22);
+  air(t); spark(dt); if (bits_.length || dirty || shk > 0) busy = true;
 }
 // g, X, Y: 描きため用の紙と、その中のマス
 function man(i, m, d, g = lg[i].getContext("2d"), X = 0, Y = 0) { const c = lg[i], z = c.z, w = c.width / z, h = c.height / z, s = h / 246; g.setTransform(z, 0, 0, z, X, Y); g.clearRect(0, 0, w, h); if (c.fit) { m.draw(g, c.fit.x, c.fit.y, c.fit.s, !!i, d, { rimw: 9 }); c.now = -1; return; } m.draw(g, w * (i ? 0.55 : 0.43), h + 100 * s, s, !!i, d, { rimw: 9 }); c.now = -1; }

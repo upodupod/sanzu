@@ -58,7 +58,7 @@ const CLOCK = new Set(["menu", "select"]), SAME = { cho: "goku" }; // SAME: 曲�
 export async function music(k, { soft = false, again = false, from: at0, miss = 0 } = {}) {
   muffle(soft); if (k === want && !again) return; want = k; if (!k) return hush(); if (!ac || level > 0) return; const f = SAME[k] || k; if (song?.f === f) return;
   const a0 = ac, b = await read(f); if (a0 !== ac) return; if (!b && want === k && miss < 3) return void setTimeout(() => want === k && !song && music(k, { soft: far, again: true, miss: miss + 1 }), 2000); if (!b || want !== k || level > 0 || song?.f === f) return; hush();
-  for (const o of songs.keys()) if (songs.size > 3 && o !== f) songs.delete(o); // 広げた曲は大きいので、持つのは3つまで
+  const p = songs.get(f); if (p) { songs.delete(f); songs.set(f, p); } for (const o of songs.keys()) if (songs.size > 2 && o !== f) songs.delete(o); // 広げた曲は1つ25MBほど。いまの曲と1つ前だけ持つ
   // 山場の重ねがある曲は、土台と重ねを同じ瞬間に鳴らし始めて、重ねの大きさだけを変える
   const g = ac.createGain(), t = ac.currentTime + 0.03, slow = CLOCK.has(k), [L, at2, L2] = LOOP[f], from = slow ? 0.05 + ((Date.now() / 1000) % L) : (at0 ?? 0.1), S = [];
   const lay = (at, len, to) => { const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = at + 0.05; s.loopEnd = at + 0.05 + len; if (!slow) s.playbackRate.value = pace(); s.connect(to); s.start(t, at + 0.05 + ((from - 0.05) % len)); S.push(s); };

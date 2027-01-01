@@ -1,6 +1,7 @@
 // 鬼札のステージの絵。中央を x=0、縦を844にそろえた升目で描く。広い画面でも左右のはしまで続く
 // 遠景(far)と床(floor)を分けてある。絵の中身は scene/stage.js
 import { sprite } from "./punk.js";
+import { empty, shed } from "./spare.js";
 import { SCENE, live } from "./scene/stage.js";
 export { GROUND, HOME } from "./oni-core.js";
 export { live };
@@ -14,7 +15,7 @@ const ART = {
 };
 const draw = (g, id, W, H) => { const s = H / 844, w = W / 2 / s; g.save(); g.translate(W / 2, 0); g.scale(s, s); g.lineJoin = "round"; ART[id].far(g, w); ART[id].floor(g, w); g.restore(); };
 // 焼いた絵の置き場。同じ大きさで描き直す時は貼るだけ。字の形が届く前の絵は残さない
-const baked = new Map();
+const baked = new Map(); shed(() => empty(baked));
 export function scenic(g, id, W, H) {
   const z = g.getTransform().a, k = [id, W, H, z].join(); let c = baked.get(k); if (!c) { c = Object.assign(document.createElement("canvas"), { width: Math.ceil(W * z), height: Math.ceil(H * z) }); const b = c.getContext("2d"); b.scale(z, z); draw(b, id, W, H); if (document.fonts.check("20px Fude", "鬼")) { if (baked.size > 1) baked.delete(baked.keys().next().value); baked.set(k, c); } } g.drawImage(c, 0, 0, c.width / z, c.height / z);
 }

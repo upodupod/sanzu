@@ -2,6 +2,7 @@
 // 座標: 足もとが (0,0)、上がマイナス、右を向いている。背の高さはおよそ330
 import { dye, kin } from "./skin.js";
 import { Pen, Dry, clamp, ease } from "./paper.js";
+import { empty, give, shed } from "./spare.js";
 import { oni } from "./who/oni.js";
 import { kitsune } from "./who/kitsune.js";
 import { mukuro } from "./who/mukuro.js";
@@ -47,7 +48,7 @@ export class Fighter {
     if (key !== this.key || this.wait > beat || !dt) {
       const dd = Math.min(0.05, this.key ? this.wait : dt); this.key = key; this.wait = 0; q.br = Math.sin(t * (2.1 + hurt * 2)) * (1 + hurt * 0.8); const v = { ...q, mouth: o.mouth, lean: q.lean - hurt * 0.35 + Math.sin(t * 1.05) * 0.12, head: q.head + Math.sin(t * 0.9 + 1) * 0.16 + hurt * 0.35, arm: q.arm + Math.sin(t * 1.4) * 0.05 };
       if (dry) return WHO[this.cls].draw(new Dry(dye(this.id)), v, this.R, t, dd); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const e = c.getContext("2d"); e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = "source-over"; e.clearRect(0, 0, w, h); const pose = () => { e.setTransform(m, 0, 0, m, 310 * m, 476 * m); e.translate(q.dx * 0.3, 0); e.rotate(q.rot); };
-      pose(); e.lineJoin = e.lineCap = "round"; const p = new Pen(e, dye(this.id)); p.z = z; p.only = only; p.bank = bank(this.id + z); WHO[this.cls].draw(p, v, this.R, t, dd); e.globalCompositeOperation = "source-atop"; e.setTransform(1, 0, 0, 1, 0, 0); if (flat || o.flash) { e.fillStyle = flat || o.flash; e.fillRect(0, 0, w, h); } else e.drawImage(shade(w, h), 0, 0);
+      pose(); e.lineJoin = e.lineCap = "round"; const p = new Pen(e, dye(this.id)); p.z = z; p.only = only; p.bank = bank(this.id + z); WHO[this.cls].draw(p, v, this.R, t, dd); e.globalCompositeOperation = "source-atop"; e.setTransform(1, 0, 0, 1, 0, 0); if (flat || o.flash) { e.fillStyle = flat || o.flash; e.fillRect(0, 0, w, h); } else e.drawImage(shade(), 0, 0, w, h);
       if (rim) { e.globalCompositeOperation = "destination-over"; pose(); p.rim = rim + rimw; p.bank = bank(this.id + z + p.rim); e.lineWidth = rimw; e.strokeStyle = rim; WHO[this.cls].draw(p, v, this.R, t, 0); }
       if (drop) { const b = (shadow ||= document.createElement("canvas")), u = b.getContext("2d"), z9 = Math.round(9 * m), w2 = w >> 1, h2 = h >> 1; if (b.width < w2 || b.height < h2) { b.width = Math.max(w2, b.width); b.height = Math.max(h2, b.height); } u.globalCompositeOperation = "copy"; u.drawImage(c, 0, 0, w2, h2); u.globalCompositeOperation = "source-in"; u.fillStyle = drop; u.fillRect(0, 0, w2, h2); e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = "destination-over"; e.drawImage(b, 0, 0, w2, h2, flip ? -z9 : z9, z9, w, h); }
     }
@@ -59,7 +60,11 @@ let shadow, pace = 1 / 25;
 // 電池「長もち」。戦いを1秒に30回にして、待っている間のリーダーも少ない枚数で動かす。このスマホだけの設定
 export const eco = { on: false, set(v) { this.on = v; try { localStorage["sanzu-eco"] = v ? "1" : ""; } catch {} } }; try { eco.on = localStorage["sanzu-eco"] === "1"; } catch {}
 // 部品の置き場。古いものから捨てる
-const banks = new Map(), bank = (k) => { let b = banks.get(k); if (b) banks.delete(k); else b = new Map(); banks.set(k, b); if (banks.size > 14) banks.delete([...banks.keys()].find((q) => !keep.has(q)) ?? k); return b; };
+const banks = new Map(), BULK = 44e6, now = () => performance.now(), bank = (k) => { let b = banks.get(k); if (b) banks.delete(k); else { b = new Map(); trim(); } b.at = now(); banks.set(k, b); return b; };
+// 合わせた大きさが BULK をこえたら、しばらく使っていないものから捨てる。idle: 何ミリ秒使っていなければ捨てるか
+const weigh = (b) => { let n = 0; for (const c of b.values()) n += c.v.width * c.v.height * 4; return n; };
+function trim(most = BULK, idle = 2500, all = false) { let n = 0; for (const b of banks.values()) n += weigh(b); for (const [k, b] of [...banks]) { if (n <= most && banks.size < 14) return; if ((!all && keep.has(k)) || now() - b.at < idle) continue; n -= weigh(b); empty(b, (c) => c.v); banks.delete(k); } }
+shed((hard) => { trim(hard ? 0 : BULK / 2, hard ? 400 : 2500, hard); if (!hard) return; keep.clear(); faces.clear(); mugs.clear(); give(shadow); });
 // 部品を1枚ずつ作る。z: 絵の細かさ、rimw: ふちの太さ
 function* sew(f, z, rim, rimw, mouth) { for (const q of ["", rim + rimw]) for (let B = bank(f.id + z + q), more = true; more; ) { const p = new Dry(dye(f.id), 1); p.z = z; p.rim = q; p.bank = B; if (q) { p.g.lineWidth = rimw; p.g.strokeStyle = rim; } WHO[f.cls].draw(p, { ...f.pose, mouth }, f.R, f.t, 0); if ((more = p.made)) yield; } }
 // 全身の部品を、1回に1枚ずつ先に作る。s: 描く時の大きさ×画面の細かさ。作ったものは release まで捨てない
@@ -73,7 +78,7 @@ export function* fit(id, s, { rim = "#fff", rimw = 11, cap = 9 } = {}) {
 // beat: 画面が書きかわる間隔。低電力モードのスマホは初めから1秒に30回。それを遅さと見まちがえない
 let slow = 0, held = 0, fine = 1, beat = 1 / 60; export function tempo(dt) { if (dt > 0.004) beat = dt < beat ? beat * 0.8 + dt * 0.2 : Math.min(1 / 29, beat + (dt - beat) * 0.06); const q = dt > 0.045 ? 0.18 : 0.05; slow = slow * (1 - q) + (dt > Math.max(0.024, beat * 1.3) ? q : 0); pace = slow > 0.7 && fine <= 0.5 ? 1 / 6 : slow > 0.5 ? 1 / 14 : slow > 0.2 ? 1 / 18 : 1 / 25; held = slow > 0.6 ? held + 1 : 0; if (held > 12 && fine > 0.5) { fine = fine > 0.8 ? 0.72 : 0.5; held = 0; } }
 // 全身にかける光。左上は明るく、足もとは紫に沈む
-const fits = new Map(); function shade(w, h) { const k = w * 9999 + h; let c = fits.get(k); if (!c) { c = Object.assign(document.createElement("canvas"), { width: w, height: h }); const g = c.getContext("2d"), a = g.createLinearGradient(w * 0.3, h * 0.1, w * 0.52, h); a.addColorStop(0, "rgba(255,236,206,.13)"); a.addColorStop(0.4, "rgba(255,236,206,0)"); a.addColorStop(0.55, "rgba(38,4,50,0)"); a.addColorStop(1, "rgba(38,4,50,.4)"); g.fillStyle = a; g.fillRect(0, 0, w, h); if (fits.size > 5) fits.clear(); fits.set(k, c); } return c; }
+let lit = null; function shade() { if (lit?.width) return lit; const w = 165, h = 135, c = Object.assign(document.createElement("canvas"), { width: w, height: h }), g = c.getContext("2d"), a = g.createLinearGradient(w * 0.3, h * 0.1, w * 0.52, h); a.addColorStop(0, "rgba(255,236,206,.13)"); a.addColorStop(0.4, "rgba(255,236,206,0)"); a.addColorStop(0.55, "rgba(38,4,50,0)"); a.addColorStop(1, "rgba(38,4,50,.4)"); g.fillStyle = a; g.fillRect(0, 0, w, h); return (lit = c); } // 小さく1枚だけ描いて引きのばす
 // 顔のあたりを切り抜いた絵。選ぶ画面の札や、名前の横に使う
 const faces = new Map(), AIM = Object.fromEntries(Object.entries(WHO).map(([k, v]) => [k, v.aim]));
 export const aimOf = (id) => AIM[kin(id)] || [6, -250, 1]; // 顔のまんなかと、切り抜く時の大きさ

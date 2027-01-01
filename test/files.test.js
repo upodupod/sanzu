@@ -28,3 +28,10 @@ test("画面のファイル: お守りと秘宝の絵、札の裏の絵が全部
 test("画面のファイル: はじめに読む一覧がいまの取りこみと合っている(ずれたら node preload.mjs)", async () => {
   const { graph, page } = await import("../preload.mjs"), s = readFileSync(new URL("index.html", DIR), "utf8"); assert.ok(graph().length > 100); assert.ok(s === page(s), "node preload.mjs を実行"); for (const f of ["og.jpg", "icon-180.png", "icon-512.png"]) assert.ok(readFileSync(new URL(f, DIR)).length > 1e4, f); JSON.parse(readFileSync(new URL("app.webmanifest", DIR), "utf8"));
 });
+
+test("画面のファイル: 絵の片づけは1つ失敗しても続き、捨てた紙の記憶を返す", async () => {
+  const { shed, purge, empty } = await import(new URL("spare.js", DIR)), log = [], old = console.error, c = { width: 9, height: 9 }, M = new Map([["a", c]]); console.error = () => log.push("e");
+  shed(() => { throw Error("x"); }); shed((hard) => { log.push(hard); if (hard) empty(M); }); purge(); assert.equal(M.size, 1); purge(true); console.error = old; assert.deepEqual(log, ["e", false, "e", true]); assert.deepEqual([c.width, c.height, M.size], [0, 0, 0]);
+});
+
+test("画面のファイル: 画面をふさぐ絵は、動きの終わりの合図を待たずに外す", () => { assert.ok(!/onfinish/.test(read("michi-ui.js"))); assert.match(read("michi-ui.js"), /setTimeout\(\(\) => e\.remove\(\), ms\)/); });

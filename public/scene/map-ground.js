@@ -4,6 +4,7 @@
 import { eco } from "../leaders.js";
 import { INK, Pen, disc, fire } from "../paper.js";
 import { Kit, seeded } from "./kit.js";
+import { give, shed } from "../spare.js";
 const { sin, cos, PI, max, min, floor } = Math, n1 = (v) => v.toFixed(1), seq = (n) => Array.from({ length: n }, (_, i) => i);
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, mk = (w, h) => Object.assign(document.createElement("canvas"), { width: max(1, Math.ceil(w)), height: max(1, Math.ceil(h)) });
 const box = (x, y, w, h) => `M${n1(x)} ${n1(y)}h${n1(w)}v${n1(h)}h${n1(-w)}Z`;
@@ -72,11 +73,11 @@ const SORA = [
   },
 ];
 
-const store = { k: null, c: null, A: null };
+const store = { k: null, c: null, A: null }; shed((hard) => { if (hard) { give(store.c); store.k = store.c = null; } });
 // 地の絵を置く。返すのは動かす物の場所。o: {W, H, wing 左右の余り, fl 何層目か, P マスの場所, E 線の点の並び, seed, boss 主の名前}
 export function ground(g, o) {
   const z = g.getTransform().a, { W, H, wing: M } = o, k = [W, H, M, n1(z * 10), o.fl, o.seed, o.boss].join("|");
-  if (store.k !== k) { store.c = null; const c = mk((W + M * 2) * z, H * z), e = c.getContext("2d"); e.setTransform(z, 0, 0, z, M * z, 0); e.lineJoin = e.lineCap = "round"; store.A = paint(e, z, o); store.c = c; store.k = k; } g.drawImage(store.c, -M, 0, store.c.width / z, store.c.height / z); return store.A;
+  if (store.k !== k) { give(store.c); store.k = store.c = null; const c = mk((W + M * 2) * z, H * z), e = c.getContext("2d"); e.setTransform(z, 0, 0, z, M * z, 0); e.lineJoin = e.lineCap = "round"; store.A = paint(e, z, o); store.c = c; store.k = k; } g.drawImage(store.c, -M, 0, store.c.width / z, store.c.height / z); return store.A;
 }
 function paint(g, z, { W, H, wing: M, fl, P, E, seed, boss }) {
   const k = new Kit(g, null, z), S = SORA[fl] || SORA[0], r = seeded(seed + fl * 31 + 1), [cx, by] = P.at(-1)[0], A = { W, H, M, li: [], fi: [], wi: [], mi: [], ember: S.ember, fog: S.fog }, gy = H - 122, o = { W, H, M, by, cx, y: gy };

@@ -1,6 +1,7 @@
 // 秘宝を選ぶ所の絵。蔵の大きな宝箱がきしんで開き、光の中から秘宝が浮かぶ。餞別の時は箱の代わりに大天狗
 // 秘宝の置き場と大きさもここで決める。いまの様子は ids で受け取る: { L: 秘宝, R: 位, sel: 選んだ番号, pal: 相棒の番号, gone: 手に渡った番号, t0: 始まり, art(k, px), mid(g, x, y, h, t) }
 import { D, INK, Kit, book, clamp, disc, seeded } from "./kit.js";
+import { empty, shed } from "../spare.js";
 const { sin, cos, PI, abs, min, max, exp } = Math;
 const GO = "#ffc832", GD = "#c8801a", GL = "#fff0a8", RE = "#d8142e", UR = "#1a0d18", X = 180, seq = (n) => Array.from({ length: n }, (_, i) => i);
 const back = (k) => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2, soft = (k) => k * k * (3 - 2 * k);
@@ -116,7 +117,7 @@ export default book({
 });
 
 /* ---- 手に入った1つ。画面いっぱいに描く。from: [x, y, 大きさ] から飛んでくる。S: { k, r, t0, end, art } end: 手元へ引く時 ---- */
-let bank = null, bz = 0;
+let bank = null, bz = 0; shed(() => { if (bank) empty(bank, (c) => c.v || c); bank = null; });
 export function te(g, W, H, t, S) {
   const z = min(3, g.getTransform().a), T = S.still ? 0.5 : t - (S.t0 ??= t); if (!bank || bz !== z) { bank = new Map(); bz = z; } const k = new Kit(g, bank, z); k.time = t; g.lineJoin = g.lineCap = "round";
   const Y = H * (W > H ? 0.36 : 0.38), s1 = min(210, W * 0.56, H * 0.52), F = S.from, a = clamp(T / (F ? 0.24 : 0.26)), e = F ? soft(a) : back(a), u = S.still ? 0 : clamp((T - S.end) / 0.2), m = u * u, [fx, fy, fs] = F || [W / 2, Y, s1 * 0.3];

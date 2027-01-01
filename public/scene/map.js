@@ -2,6 +2,7 @@
 import { face } from "../leaders.js";
 import { YOKAI } from "../michi-gear.js";
 import { INK, Pen, disc } from "../paper.js";
+import { empty, shed } from "../spare.js";
 const { sin, cos, PI, max, min } = Math, TAU = PI * 2, n1 = (v) => v.toFixed(1), seq = (n) => Array.from({ length: n }, (_, i) => i);
 const mk = (w, h) => Object.assign(document.createElement("canvas"), { width: max(1, Math.ceil(w)), height: max(1, Math.ceil(h)) });
 const glow = (g, x, y, r, c, a = 1, m = "lighter", q = 1) => { g.save(); g.globalCompositeOperation = m; g.globalAlpha *= a; g.translate(x, y); g.scale(1, q); const k = g.createRadialGradient(0, 0, 0, 0, 0, r); k.addColorStop(0, c); k.addColorStop(1, "transparent"); g.fillStyle = k; g.fillRect(-r, -r, r * 2, r * 2); g.restore(); };
@@ -39,7 +40,7 @@ const LOOK = {
     p.s(ring(18, 56, 74, 0.09), "#c30d26", { lw: 4, sh: 6, a: 1.2 }); p.d(disc(0, 0, 60), INK); p.l(disc(0, 0, 55), "#c8861a", 7.500); p.l(disc(0, 0, 56.6), "#ffe06a", 2.4); head(p, q.id, 51); p.l(under(55), INK, 13); p.l(under(55), "#c8861a", 7.500); p.l(under(56.6), "#ffe06a", 2.4);
   },
 };
-const cards = new Map();
+const cards = new Map(); shed((hard) => hard && empty(cards));
 // 印を (0,0) に置く。dim: 0〜1。もう行けないマスを暗くする分
 export function icon(g, q, dim = 0, z = g.getTransform().a) {
   const R = q.k === "boss" ? 98 : 46, k = [q.k, q.id || "", dim, n1(z)].join(); let c = cards.get(k);

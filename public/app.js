@@ -17,6 +17,7 @@ import { BACK } from "./oni-back.js";
 import * as fiend from "./tama-fiend.js";
 import * as tday from "./tama-day.js";
 import { round3, today } from "./day3.js";
+import { give, purge, tend } from "./spare.js";
 
 const $ = (id) => document.getElementById(id);
 const alone = (on) => { if (solo && !on) { solo = 0; mods.oni.stop(); } else solo = on; };
@@ -27,19 +28,19 @@ const GAMES = [
   { id: "michi", el: "oni", name: "道連れ", desc: "2人で組んで花札で妖怪をたおす旅。1人でも行ける。", max: 2, co: 1, note: "協力 試作" },
 ];
 
-const sign = (q) => [q.id, q.co ? 352 : 176, q.co ? 84 : innerHeight < 500 ? 76 : 140]; // 看板の大きさ。横向きのスマホでは平たい
+tend($("games")); const sign = (q) => [q.id, q.co ? 352 : 176, q.co ? 84 : innerHeight < 500 ? 76 : 140]; // 看板の大きさ。横向きのスマホでは平たい
 let ws, code = null, room = { players: [], cast: [], you: 0, seat: -1, phase: "lobby" }, tries = 0, pick = GAMES.find((q) => q.id === store(localStorage, "sanzu-pick"))?.id || "tama", screen = "", lock;
 const id = store(sessionStorage, "sanzu-id") || Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
 store(sessionStorage, "sanzu-id", id);
 const send = (o) => ws?.readyState === 1 && ws.send(JSON.stringify(o));
-const io = { send, room: () => room, again: () => { const s = ws; if (code) { connect(code); s?.close(); } } }, mods = { tama: tama(io), oni: oni(io), michi: michi(io) }, kit = (id) => (id === "michi" ? ["oni", "michi"] : id); // kit: 効果音の束
+const io = { send, room: () => room, again: () => { const s = ws; if (code) { connect(code); s?.close(); } }, live: () => ws?.readyState === 1 && !room.paused, reborn: (wait = 90000) => { const t = Date.now(); if (t - (+store(sessionStorage, "sanzu-fall") || 0) < wait || navigator.onLine === false) return false; store(sessionStorage, "sanzu-fall", t); location.reload(); return true; } }, mods = { tama: tama(io), oni: oni(io), michi: michi(io) }, kit = (id) => (id === "michi" ? ["oni", "michi"] : id); // kit: 効果音の束
 let now = null, solo = 0; // 遊んでいるゲーム。solo: 1人用で遊んでいる間の、部屋の人数
 const inGame = () => screen && screen !== "home" && screen !== "lobby";
 
 function show(s) {
   if (screen === s) return; const from = screen; screen = s; $("call").hidden = true; mods.oni.unbook();
   for (const k of ["home", "lobby", "play", "oni"]) $(k).hidden = k !== s;
-  const g = inGame(); if (!g) snd.music("menu"); if (s === "lobby") snd.pack(kit(pick)); $("bg").hidden = g; if (!g) $("result").hidden = true; if (!g) { mods[now]?.stop(); now = null; requestAnimationFrame(draw); }
+  const g = inGame(); if (g) { purge(true); give(bg); laid = ""; } if (!g) snd.music("menu"); if (s === "lobby") snd.pack(kit(pick)); $("bg").hidden = g; if (!g) $("result").hidden = true; if (!g) { mods[now]?.stop(); now = null; requestAnimationFrame(draw); }
   $("exit").hidden = !g; $("bye").hidden = true;
   bar(); if (g) navigator.wakeLock?.request("screen").then((l) => (lock = l), () => {}); else { lock?.release?.(); lock = null; }
 }

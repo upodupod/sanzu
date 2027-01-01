@@ -1,6 +1,7 @@
 // お守りと秘宝の絵。大きく見せる所だけで使う。小さい所は1字の印のまま。最初の表示を待たせないよう、あとから読む。読めなければ全部1字の印のまま
 import { Pen } from "../paper.js";
-let A = null, busy = null; const bank = new Map(), late = new Set();
+import { empty, shed } from "../spare.js";
+let A = null, busy = null; const bank = new Map(), late = new Set(); shed((hard) => hard && empty(bank));
 export const load = () => (busy ||= Promise.all(["./a.js", "./b.js", "./rel.js"].map((f) => import(f).then((m) => m.default))).catch(() => []).then((L) => { A = Object.assign({}, ...L); for (const f of late) f(); late.clear(); }));
 const draw = (k, px) => { const id = k + "/" + px; let v = bank.get(id); if (!v) { v = Object.assign(document.createElement("canvas"), { width: px, height: px }); const g = v.getContext("2d"); g.scale(px / 100, px / 100); try { A[k](new Pen(g)); } catch (e) { console.error(k, e); } bank.set(id, v); } return v; };
 // 大きく見せる1枚。まだ読めていなければ null

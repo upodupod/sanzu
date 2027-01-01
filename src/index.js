@@ -9,6 +9,7 @@ import { DEEPS } from "../public/michi-gear.js";
 import { near } from "../public/michi-day.js";
 import { WIT } from "../public/tama-day.js";
 
+const BIG = 16384; // 受けとる1通の長さの上限。道連れの「続きから」は持ち物が増えると2000字をこえる
 const MAX = 4, GAMES = { tama: Tama, oni: Oni, michi: Michi }, GOALS = { tama: [7, 9, 11, 20] }, TAG = 15, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)], FLOORS = ["rand", ...Object.keys(GROUND)];
 // GOALS: 何点先取か。無いゲームは点数を使わない。[2人, 3人, 4人, 上限]。TAG: 魂撃ちの2対2
 // リンクを貼った時の見出しと絵。絵の場所は https から書かないと読まれない。部屋のリンクには番号をのせる
@@ -43,7 +44,7 @@ export class Room extends DurableObject {
     ws.addEventListener("close", drop);
     ws.addEventListener("error", drop);
     ws.addEventListener("message", (e) => {
-      if (typeof e.data !== "string" || e.data.length > 2048) return;
+      if (typeof e.data !== "string" || e.data.length > BIG) return;
       let m; try { m = JSON.parse(e.data); } catch { return; }
       if (m && typeof m === "object") this.on(ws, m);
     });

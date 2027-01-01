@@ -1,6 +1,7 @@
 // 焚き火の絵。三途の川べりで、旅の2人が火にあたる。k は kit.js の道具箱
 import { D, INK, book, clamp, disc } from "./kit.js";
 import { Fighter } from "../leaders.js";
+import { give, shed } from "../spare.js";
 const { sin, PI, max, min } = Math, GO = "#ffcf2e", LIT = "#ff9a3a", X = 184, Y = 184;
 
 /* ---- 火。5つの舌が、別々の速さで揺れる ---- */
@@ -18,10 +19,10 @@ const KAO = [(p) => { p.d("M-14 -8C-10 -15 -3 -11 -3 -4C-6 2 -13 0 -14 -8Z M14 -
 
 /* ---- 旅の2人。腰から下は丸太のかげ ---- */
 // 髪や布の揺れは重い。1こまに1人だけ描いて、落ち着いたあとの12枚を貯める。その先は12枚を行ったり来たり
-const tabi = new Map(), KO = 12, NARE = 5; let turn = -1;
+const tabi = new Map(), KO = 12, NARE = 5; let turn = -1; const away = () => { for (const q of tabi.values()) { give(q.c); give(q.L); give(q.f.c); } tabi.clear(); }; shed(away);
 const hito = (k, id, x, y, s, f) => {
   const { g, z, time: t } = k, W = 300, H = 200, w = Math.ceil(W * z), h = Math.ceil(H * z), key = [id, f, w].join(); let q = tabi.get(key);
-  if (!q) { if (tabi.size > 3) tabi.clear(); q = { f: new Fighter(id), c: Object.assign(document.createElement("canvas"), { width: w, height: h }), L: null, a: 0, n: 0, at: -9 }; tabi.set(key, q); }
+  if (!q) { if (tabi.size > 3) away(); q = { f: new Fighter(id), c: Object.assign(document.createElement("canvas"), { width: w, height: h }), L: null, a: 0, n: 0, at: -9 }; tabi.set(key, q); }
   if (!q.a && (q.at < -8 || t < q.at || (t - q.at > 0.08 && turn !== t))) {
     const e = q.c.getContext("2d"), dt = q.at < -8 ? 0 : clamp(t - q.at, 0, 0.1); q.at = turn = t; e.setTransform(1, 0, 0, 1, 0, 0); e.globalCompositeOperation = "source-over"; e.clearRect(0, 0, w, h); e.setTransform(z, 0, 0, z, 0, 0); q.f.draw(e, W / 2, H + 104 * s, s, f < 0, dt, { rim: LIT, rimw: 9, drop: null });
     // 火の側は明るく、背中は夜の色
