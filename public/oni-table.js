@@ -131,7 +131,7 @@ export function labels() { const G = S.G; if (S.co) return S.co.labels(); for (c
 
 // リーダー
 export const men = [null, null, null]; const lifeEl = side.map((e) => $(".life", e)), shown = [0, 0];
-export function seatMen(a, b, c) { [a, b, c].forEach((id, i) => { men[i] = id ? new Fighter(id) : null; if (!id) return; const m = men[i], f = m.act; m.who = id.split(":")[0]; m.act = (k) => { f.call(m, k); kick(); }; }); const hue = (id) => skin(id)?.col || cast(id).col; S.fc = mix(hue(b), 0.62); S.mc = mix(hue(a), 0.42); if (S.co) return S.co.seated([a, b, c], hue); [a, b].forEach((id, i) => { $(".nm", side[i]).textContent = cast(id).name; lifeEl[i].style.setProperty("--c", mix(hue(id), 0.72)); }); bg(); }
+export function seatMen(a, b, c, ...more) { [a, b, c, ...more].forEach((id, i) => { men[i] = id ? new Fighter(id) : null; if (!id) return; const m = men[i], f = m.act; m.who = id.split(":")[0]; m.act = (k) => { f.call(m, k); kick(); }; }); const hue = (id) => skin(id)?.col || cast(id).col; S.fc = mix(hue(b), 0.62); S.mc = mix(hue(a), 0.42); if (S.co) return S.co.seated([a, b, c, ...more], hue); [a, b].forEach((id, i) => { $(".nm", side[i]).textContent = cast(id).name; lifeEl[i].style.setProperty("--c", mix(hue(id), 0.72)); }); bg(); }
 export const mix = (h, k) => `rgb(${[1, 3, 5].map((i, n) => Math.round(parseInt(h.slice(i, i + 2), 16) * k + [11, 5, 7][n] * (1 - k))).join()})`;
 export function life(i, v, max, now) { if (S.co) return S.co.life(i, v, max, now); const e = lifeEl[i], b = $("b", e); e.classList.toggle("low", v <= max * 0.3); e.classList.toggle("hun", max > 99); if (men[i]) men[i].low = v <= max * 0.3 ? 1 : 0; const from = shown[i]; shown[i] = v; if (now || from === v) { b.textContent = v; return; } const t0 = performance.now(); const f = (t) => { if (shown[i] !== v) return; const k = Math.min(1, (t - t0) / 380); b.textContent = Math.round(from + (v - from) * k); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); e.animate([{ transform: "scale(1.5) rotate(-8deg)" }, { transform: "none" }], { duration: 380, easing: "ease-out" }); }
 export const heart = (i) => { if (S.co) return S.co.heart(i); const r = lifeEl[i].getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
@@ -151,14 +151,14 @@ export const tidy = () => { for (const e of root.querySelectorAll(".calls .call"
 export function bit(i, k, v, lv, at) { const e = el("div", "bit"), box = $(i ? ".bits.foe" : ".bits.me"); e.append(emblem(k, lv), el("span", "", v)); if (at) { e.classList.add("at"); e.style.left = at[0] + "px"; e.style.top = at[1] + "px"; pops.append(e); } else { while (box.children.length > 2) box.firstChild.remove(); box.append(e); } e.animate([{ transform: "scale(.4)", opacity: 0 }, { transform: "scale(1.18)", opacity: 1, offset: 0.1 }, { transform: "none", offset: 0.18 }, { transform: "none", opacity: 1, offset: 0.82 }, { transform: "translateY(-30%)", opacity: 0 }], { duration: 1500 / Math.sqrt(S.fast) }).onfinish = () => e.remove(); }
 export function fire(i, c) { const E = sideOf(i); if (!E) return; const o = $(`.of[data-c="${c}"]`, E); if (!o) return void $(".of.plus", E)?.animate([{ transform: "scale(1.6)" }, { transform: "none" }], 400); o.classList.remove("fire"); void o.offsetWidth; o.classList.add("fire"); }
 // 描く順番。動きがある間だけ毎コマ、待っている間は1秒に12回だけ起きる
-const own = side.map((e) => $(".hero", e)), at = [0, 0, 0]; let lg = own;
+const own = side.map((e) => $(".hero", e)), at = [0, 0, 0, 0]; let lg = own;
 // 立ち絵を描く紙。道連れでは3枚(自分、敵、相棒)を使う。fit に足もとの場所と大きさを入れておく
 export const heroOf = (i) => lg[i], easels = (C) => { lg = C || own; for (const r of reel) r.key = ""; }; let last = 0, raf = 0, nap = 0, busy = false, cost = 0;
 const kick = () => { if (!S.on || raf) return; clearTimeout(nap); busy = false; raf = requestAnimationFrame(loop); };
 export function awake(on) { S.on = on; host.hidden = !on; cancelAnimationFrame(raf); clearTimeout(nap); raf = 0; if (on) { size(); kick(); } else reel.forEach((r) => { r.c.width = r.c.height = 0; r.key = ""; }); }
 function loop(t) {
   raf = 0; if (!S.on) return; const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t; if (busy) tempo(dt); busy = false;
-  if (!game.hidden && men[0]) for (const i of [0, 1, 2]) { const m = men[i]; if (!m || !lg[i]?.width) continue; const rest = !m.a && m.rest > 0.9; if (!rest) busy = true; if (t - at[i] > (rest ? (eco.on ? 78 : 30) : cost > 12 ? 95 : cost > 5.5 ? 55 : 30)) { const d = Math.min(0.1, (t - at[i]) / 1000); at[i] = t; rest ? still(i, m, d) : act(i, m, d); } }
+  if (!game.hidden && men[0]) for (let i = 0; i < men.length; i++) { const m = men[i]; if (!m || !lg[i]?.width) continue; const rest = !m.a && m.rest > 0.9; if (!rest) busy = true; if (t - at[i] > (rest ? (eco.on ? 78 : 30) : cost > 12 ? 95 : cost > 5.5 ? 55 : 30)) { const d = Math.min(0.1, (t - at[i]) / 1000); at[i] = t; rest ? still(i, m, d) : act(i, m, d); } }
   air(t); spark(dt); if (bits_.length || dirty || shk > 0) busy = true; if (busy) raf = requestAnimationFrame(loop); else nap = setTimeout(() => (raf = requestAnimationFrame(loop)), eco.on ? 78 : 22);
 }
 // g, X, Y: 描きため用の紙と、その中のマス
@@ -173,7 +173,7 @@ function act(i, m, d) { const t0 = performance.now(); man(i, m, d); cost += (per
 // 待っている間の絵。吸って吐くまでの1息を描きため、あとは往復で使い回す。描き直しがほぼいらない
 // 描きためた絵は足もとを支えにゆっくり揺らす。1枚を貼るだけなので毎秒30回でも軽く、止まって見えない
 const sway = (g, r, x, y, W, H, m) => { const k = Math.min(1, (m.rest - 0.9) / 1.4) * (m.low ? 1.5 : 1), t = m.sw || 0; g.setTransform(1, 0, k * (0.017 * Math.sin(t * 1.15) + 0.008 * Math.sin(t * 2.3 + 1)), 1 + k * 0.011 * Math.sin(t * 2.1), -k * (0.017 * Math.sin(t * 1.15) + 0.008 * Math.sin(t * 2.3 + 1)) * H, -k * 0.011 * Math.sin(t * 2.1) * H); g.drawImage(r.c, x, y, W, H, 0, 0, W, H); };
-const reel = [0, 1, 2].map(() => ({ c: document.createElement("canvas"), key: "", has: [], on: false }));
+const reel = [0, 1, 2, 3].map(() => ({ c: document.createElement("canvas"), key: "", has: [], on: false }));
 function still(i, m, s) {
   const c = lg[i], r = reel[i], W = c.width, H = c.height, v = 2.1 + m.low * 2, N = Math.round(37.7 / v), key = [m.id, m.low, W, H].join(); if (r.key !== key) { r.key = key; r.has = []; r.on = false; r.c.width = W * 6; r.c.height = H * Math.ceil(N / 6); }
   m.rest += s; m.sw = (m.sw || 0) + s; const a = (((m.t + s) * v + Math.PI / 2) / 6.28319) % 1, j = Math.min(N - 1, Math.floor((a < 0.5 ? a * 2 : 2 - a * 2) * N)), x = (j % 6) * W, y = Math.floor(j / 6) * H;
