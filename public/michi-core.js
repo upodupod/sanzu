@@ -1,6 +1,6 @@
 // 道連れ(試作): 2人か1人で道を進む。敵は花札を打たず、次の行動を予告する。画面は持たない
 // 札の取り方と役は oni-core.js と同じ。取った札と命は2人で1つ、手札とお守りは1人ずつ。放つ時は2人の力を足す
-import { CHARM, CUP, HIKARI, ISC, KASU, KIND, MARK, MODE, MORE, ODD, PLANT, TAN, TANE, TOP, TRAIT, WILD, bits, fresh, grabs, inked, lvOf, mkOf, month, moon, shuffle, yaku } from "./oni-core.js";
+import { firm, note, CHARM, CUP, HIKARI, ISC, KASU, KIND, MARK, MODE, MORE, ODD, PLANT, TAN, TANE, TOP, TRAIT, WILD, bits, fresh, grabs, inked, lvOf, mkOf, month, moon, shuffle, yaku } from "./oni-core.js";
 import { BOSS, DEEP, DEEPS, DO, FOE, KA, RELIC, ULT, addKa, kaOf, nth } from "./michi-gear.js";
 import { law } from "./michi-day.js";
 export { BOSS, DEEP, DEEPS, DO, FOE, KA, RELIC, ULT, kaOf, nth };
@@ -173,7 +173,7 @@ export function score(G, i) {
   const nm = (k) => (CHARM[k] || MARK[k]).n, add = (k, v) => { if (v) { plus.push([nm(k), v, k]); pts += v; } }, per = (k, n) => ch.has(k) && add(k, num(p, k) * n), x = (k, v) => { if (v) xs.push([nm(k), v, k]); }, own = G.cap.map((c) => mkOf(p, c)).filter(Boolean), ink = own.length, cnt = (m) => own.filter((q) => q === m).length;
   per("shuzumi", y.nt); per("tsukai", y.nn); per("goko", y.nl); add("haku", cnt("haku") * 3); per("haisui", G.life * 2 <= G.max); per("michi", G.life * 10 >= G.max * 8); per("naire", Math.floor(ink / 3)); per("zuan", new Set(own).size > 2); per("mekuri", st.flip); per("awase", st.pair); per("sente", p.hand.length >= 4); per("okifuda", p.hand.length); per("tatari", !!st.hurt); per("uke", !!st.cut); for (const k of GROW) if (ch.has(k)) add(k, grown(p, k)); if (ch.has("waki") && st.heal) add("waki", 3); if (ch.has("kodoku")) add("kodoku", p.g.brew || 0); if (ch.has("niou")) add("niou", -Math.min(2, pts - 1));
   for (const k in p.by) x(k, p.by[k]); if (st.cut) x("gekirin", num(p, "gekirin")); if (ch.has("sasoi") && st.hurt) x("sasoi", 1); if (ch.has("gomi") && y.L.some((q) => q.k === "kasu")) x("gomi", 3); if (ch.has("shuten")) x("shuten", y.L.filter((q) => q.k.startsWith("sake")).length * 2); if (ch.has("shunen") && G.life * 10 <= G.max * 3) x("shunen", 3); if (ch.has("mukizu") && G.life * 10 >= G.max * 8) x("mukizu", 2); if (ch.has("denko") && p.hand.length >= 5) x("denko", 2); if (ch.has("soshin") && ink >= 6) x("soshin", 2); x("bai", cnt("bai"));
-  const mul = xs.reduce((s, q) => s + q[1], 0); return { ...y, pts, mul, dmg: pts * mul, plus, xs };
+  firm(p, plus, xs, nm); pts = plus.reduce((s, q) => s + q[1], y.sum); const mul = xs.reduce((s, q) => s + q[1], 0); return { ...y, pts, mul, dmg: pts * mul, plus, xs };
 }
 // 2人の力を足した一撃。hit: 敵の命が減る数。だれにも役がなければ0
 export function power(G) { const W = G.p.map((p, i) => (p.out ? null : score(G, i))), raw = W.reduce((s, w) => s + (w?.dmg || 0), 0), sum = G.rel.has("men") ? Math.ceil(raw * 1.4) : raw, hit = sum ? Math.max(1, (G.foe.kabe ? Math.ceil(sum / 2) : sum) - G.foe.bone) : 0; return { W, raw, sum, hit, kill: hit > 0 && hit >= G.foe.life && !undying(G) }; }
@@ -187,7 +187,7 @@ export function* loose(G) {
 }
 // こいこい。倍率を上げて続ける。敵が予告通りに動く
 export function* hold(G) {
-  G.koi++; if (!G.foe.maki) G.mult++; const fx = []; for (const i of on(G)) { const p = G.p[i], up = (k, n) => { if (n) { lift(p, k, n); fx.push(tag(i, k, "倍率+" + n)); } }; if (p.ch.has("abura")) { up("abura", 1); const v = lose(G, 1); if (v) fx.push(tag(i, "abura", "命-" + v, 1)); } if (G.cap.some((c) => bits(c, p) & HIKARI)) up("goraiko", num(p, "goraiko")); if (p.ch.has("tsuna")) { const v = fill(G, 2, fx); if (v) fx.push(tag(i, "tsuna", "命+" + v)); } p.st.wave = num(p, "nami"); } yield { t: "koi", fx };
+  for (const i of on(G)) note(G.p[i], score(G, i)); G.koi++; if (!G.foe.maki) G.mult++; const fx = []; for (const i of on(G)) { const p = G.p[i], up = (k, n) => { if (n) { lift(p, k, n); fx.push(tag(i, k, "倍率+" + n)); } }; if (p.ch.has("abura")) { up("abura", 1); const v = lose(G, 1); if (v) fx.push(tag(i, "abura", "命-" + v, 1)); } if (G.cap.some((c) => bits(c, p) & HIKARI)) up("goraiko", num(p, "goraiko")); if (p.ch.has("tsuna")) { const v = fill(G, 2, fx); if (v) fx.push(tag(i, "tsuna", "命+" + v)); } p.st.wave = num(p, "nami"); } yield { t: "koi", fx };
   for (const i of on(G)) for (const [k, n] of [["mie", G.p[i].ch.has("mie") ? score(G, i).pts : 0], ["chohatsu", num(G.p[i], "chohatsu")]]) if (n) { yield* zap(G, i, n, k); if (G.over) return; }
   yield* strike(G, true);
 }

@@ -188,13 +188,16 @@ export const inked = (p) => p.cap.filter((c) => mkOf(p, c)).length;
 // この先ずっと増える分の回数。8回まで。g に残して、レベルが上がったら前の分も増える
 const GROW = ["kuse", "urami", "nenrin", "kenbun"], times = (p, k) => Math.min(8, (k === "kenbun" ? p.g?.kenbun?.length : p.g?.[k]) || 0);
 export const grown = (p, k) => (GROW.includes(k) ? num(p, k) * times(p, k) : k === "kodoku" ? p.g?.brew || 0 : 0);
+// こいこいした時のお守りの加点と倍率を覚えておく。その局の間は手札や命が減ってもここから下がらない
+export const note = (p, w) => { const T = (p.st.top ||= { p: {}, x: {} }); for (const [L, o] of [[w.plus, T.p], [w.xs, T.x]]) for (const [, v, k] of L) if (k && v > (o[k] || 0)) o[k] = v; };
+export const firm = (p, plus, xs, nm) => { const T = p.st?.top; if (T) for (const [L, o] of [[plus, T.p], [xs, T.x]]) for (const k in o) if (p.ch.has(k)) { const q = L.find((q) => q[2] === k); if (!q) L.push([nm(k), o[k], k]); else if (q[1] < o[k]) q[1] = o[k]; } };
 // 上がりの計算。文の合計 × 倍率
 export function worth(G, i) {
   const p = G.p[i], o = G.p[1 - i], y = yaku(p), ch = p.ch, st = p.st || {}, plus = [], xs = [["こいこい", G.mult]]; let pts = y.sum; if (!pts) return { ...y, pts: 0, mul: G.mult + p.x, dmg: 0, plus, xs };
   const add = (k, v) => { if (v) { plus.push([def(k).n, v, k]); pts += v; } }, per = (k, n) => ch.has(k) && add(k, num(p, k) * n), x = (k, v) => { if (v) xs.push([def(k).n, v, k]); }, ink = inked(p), own = p.cap.map((c) => mkOf(p, c)).filter(Boolean), cnt = (m) => own.filter((q) => q === m).length;
   per("shuzumi", y.nt); per("tsukai", y.nn); per("goko", y.nl); add("haku", cnt("haku") * pow(p)); per("haisui", p.life < o?.life); per("michi", p.life > o?.life); per("naire", Math.floor(ink / 3)); per("zuan", new Set(own).size > 2); per("miyage", st.lost || 0); per("mekuri", st.flip || 0); per("awase", st.pair || 0); per("sente", p.hand.length >= 4); per("okifuda", p.hand.length); per("tatari", !!st.hurt); for (const k of GROW) if (ch.has(k)) add(k, grown(p, k)); if (ch.has("waki") && st.heal) add("waki", 5); per("uke", !!st.sore); if (is(p, "oni")) add("@oni", 2); if (ch.has("niou")) add("niou", -Math.min(2, pts - 1));
   for (const k in p.by) x(k, p.by[k]); if (st.cut) x("gekirin", num(p, "gekirin")); if (ch.has("sasoi") && st.hurt) x("sasoi", 2); if (ch.has("gomi") && y.L.some((q) => q.k === "kasu")) x("gomi", 5); if (ch.has("shuten")) x("shuten", y.L.filter((q) => q.k.startsWith("sake")).length * 3); if (ch.has("mangetsu")) x("mangetsu", y.L.filter((q) => q.k.startsWith("tsuki")).length); if (ch.has("shunen") && p.life * 2 <= p.max) x("shunen", 4); if (ch.has("mukizu") && p.life * 10 >= p.max * 8) x("mukizu", 3); if (ch.has("denko") && p.hand.length >= 5) x("denko", 2); if (ch.has("soshin") && ink >= 6) x("soshin", 3); x("bai", cnt("bai"));
-  const mul = xs.reduce((s, q) => s + q[1], 0); return { ...y, pts, mul, dmg: pts * mul, plus, xs };
+  firm(p, plus, xs, (k) => def(k).n); pts = plus.reduce((s, q) => s + q[1], y.sum); const mul = xs.reduce((s, q) => s + q[1], 0); return { ...y, pts, mul, dmg: pts * mul, plus, xs };
 }
 // 役までの道のり。have/miss は札の番号、left はあと何枚、dead は相手に取られて無理なもの
 export function road(G, i) {
@@ -287,7 +290,7 @@ export function* deal(G, r) {
 export const bet = (p) => ({ abura: p.ch.has("abura") ? 3 : 0, goraiko: p.cap.some((c) => bits(c, p) & HIKARI) ? num(p, "goraiko") : 0, shichi: p.ch.has("shichi") ? Math.floor(p.cap.reduce((s, c) => s + (KIND[c] === KASU ? wt(c, p) : 0), 0) / 2) : 0 });
 // こいこい。倍率を上げて続ける
 function* again(G, i, w) {
-  const p = G.p[i], o = G.p[1 - i], fx = [], up = (q, j, k, n) => { if (n) { lift(q, k, n); fx.push(tag(j, k, "倍率+" + n)); } }; p.base = w.sum; p.koi++; G.mult++; const B = bet(p);
+  const p = G.p[i], o = G.p[1 - i], fx = [], up = (q, j, k, n) => { if (n) { lift(q, k, n); fx.push(tag(j, k, "倍率+" + n)); } }; note(p, w); p.base = w.sum; p.koi++; G.mult++; const B = bet(p);
   if (B.abura) { up(p, i, "abura", B.abura); const v = Math.min(2, p.life - 1); p.life -= v; if (v) { fx.push(tag(i, "abura", "命-" + v, 1)); sting(p, i, fx); } } up(p, i, "goraiko", B.goraiko); up(p, i, "shichi", B.shichi);
   if (p.ch.has("tsuna")) { const v = fill(p, i, 8, fx); if (v) fx.push(tag(i, "tsuna", "命+" + v)); } p.st.wave = num(p, "nami"); if (o.ch.has("sakasa")) up(o, 1 - i, "sakasa", 3); yield { t: "koi", i, fx };
   for (const [j, n, k] of [[i, p.ch.has("mie") ? w.dmg : 0, "mie"], [i, num(p, "chohatsu"), "chohatsu"], [1 - i, num(o, "ana"), "ana"]]) if (n) { yield* zap(G, j, n, k); if (G.over) return; }

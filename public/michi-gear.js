@@ -52,6 +52,12 @@ export const FOE = {
   mata: { hp: 0.95, home: "toba", t: "手札の月を化かす", how: "化ける前に出すか 化けた月で合わせる", x: "baka", L: [{ n: 5, x: "baka", v: 1 }, { n: 10 }, { n: 6, x: "baka", v: 1 }, { n: 15 }] },
 };
 export const BOSS = ["watashi", "nurari", "umi", "yama"]; // 道の主。どれが待っているかは旅ごとに変わる
+// 旅の3つの層。下から順に登る。st: 戦う場所、foe: 出る敵、boss: 奥で待つ主。どちらが待つかは旅ごとに変わる
+export const FLOOR = [
+  { n: "宵の横丁", no: "一", c: "#ff8a2a" },
+  { n: "三途の川", no: "二", c: "#3fa8ff" },
+  { n: "閻魔の庁", no: "三", c: "#ff3b52" },
+];
 // 変わり札。月のない札。手札なら好きな時に出せる。山札ならめくれた時に効く。番号は48から8つずつ
 export const KA = {
   ten: { n: "天狗札", m: "天", c: "#ff2e3e", good: 1, t: "場のいい札を3枚さらう" },

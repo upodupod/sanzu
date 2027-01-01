@@ -201,3 +201,11 @@ test("道連れ: 妖怪20体目までの技。読心、壁塗り、巻きとり�
   // 届く画面。化けた札がある時だけ bake が付く
   { const g = new Michi({ seats: [{}], seed: 3 }); g.G = start(1, "mata"); assert.equal(g.view(0).bake, undefined); one(g.G, "baka"); assert.deepEqual(g.view(0).bake, g.G.bake); }
 });
+
+test("こいこいのあとにお守りの加点が下がらない", () => {
+  const T = R.start(1), p = T.p[0]; p.id = "oni"; p.ch = ["okifuda", "denko", "mukizu"]; p.lv = { okifuda: 1 };
+  const G = M.battle(T, { id: "susu", life: 4000, at: 0 }, rng(5)); for (const _ of M.open(G)); const q = G.p[0]; G.cap = [0, 8, 28]; q.hand = [1, 2, 3, 5, 6, 7];
+  const a = M.score(G, 0); for (const _ of M.hold(G)); q.hand = [1]; G.life = 1; const b = M.score(G, 0);
+  assert.ok(a.plus.some((x) => x[2] === "okifuda") && a.xs.some((x) => x[2] === "denko")); assert.equal(b.pts, a.pts); assert.equal(b.mul, a.mul + 1); assert.ok(b.dmg > a.dmg);
+  for (const _ of M.open(G)); G.cap = [0, 8, 28]; q.hand = [1]; G.life = 1; assert.ok(M.score(G, 0).pts < a.pts, "局が変われば元に戻る");
+});

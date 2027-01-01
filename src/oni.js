@@ -19,7 +19,7 @@ export class Oni {
   }
   // 席 i から見た台の上。自分がいつも先。相手の手札と山札は枚数だけ
   view(i) {
-    const { G } = this, me = G.p[i], foe = G.p[1 - i], f = (p) => ({ cap: [...p.cap], life: p.life, x: p.x, by: p.by, koi: p.koi, base: p.base, n: p.hand.length, st: { ...p.st }, g: { ...p.g }, tmp: { ...p.tmp } });
+    const { G } = this, me = G.p[i], foe = G.p[1 - i], up = (o) => Object.fromEntries(Object.entries(o).filter(([k]) => this.seen[1 - i].has(k))), f = (p) => ({ cap: [...p.cap], life: p.life, x: p.x, by: p.by, koi: p.koi, base: p.base, n: p.hand.length, st: { ...p.st, ...(p.st.top && p === foe && { top: { p: up(p.st.top.p), x: up(p.st.top.x) } }) }, g: { ...p.g }, tmp: { ...p.tmp } });
     return { f: [...G.field], h: [...me.hand], d: G.deck.length, m: G.mult, c: G.carry || 0, p: [f(me), f(foe)], ...(me.ch.has("nozoki") && { o: [...foe.hand] }), ...(sees(G, i) && { top: G.deck.slice(0, sees(G, i)) }) };
   }
   // 相手のお守りは、効いて表になったものだけ。残りは枚数
