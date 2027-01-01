@@ -14,7 +14,7 @@ export class Michi {
     this.r = rng(seed); this.q = seats.map(() => []); this.said = seats.map(() => -9); this.ack = seats.map(() => 0); this.T = R.revive(load, seats.length); if (this.T) this.fork(); else { if (day) deep = 0; this.T = R.start(seats.length, deep, day); this.T.map = R.chart(this.die(1), deep, law(day)); }
   }
   // 乱数。今日の道連れは日付と段と用途で決まり、何をしたかに左右されない
-  die(k) { return this.T.day ? dice(this.T.day, this.T.step, k) : this.r; }
+  die(k) { return this.T.day ? dice(this.T.day, R.far(this.T), k) : this.r; }
   get on() { return R.alive(this.T); }
   tell(i, o) { this.q[i].push(o); }
   all(f) { for (const i of this.on) this.tell(i, typeof f === "function" ? f(i) : f); }
@@ -23,12 +23,12 @@ export class Michi {
   // 席 i から見た並び。自分が先、相棒があと
   pair(i, L) { return [i, this.other(i)].filter((k) => k >= 0).map((k) => L[k] ?? null); }
   side(i, k) { return k === undefined ? undefined : k === i ? 0 : 1; }
-  kit(i) { const T = this.T; return { p: this.pair(i, T.p).map((p) => ({ id: p.id, ch: [...p.ch], lv: { ...p.lv }, g: { ...p.g }, u: p.u, out: !!p.out })), mk: { ...T.mk }, cut: [...T.cut], rel: [...T.rel], mix: [...T.mix], soft: T.soft, deep: T.deep, day: T.day, life: T.life, max: T.max, step: T.step }; }
+  kit(i) { const T = this.T; return { p: this.pair(i, T.p).map((p) => ({ id: p.id, ch: [...p.ch], lv: { ...p.lv }, g: { ...p.g }, u: p.u, out: !!p.out })), mk: { ...T.mk }, cut: [...T.cut], rel: [...T.rel], mix: [...T.mix], soft: T.soft, deep: T.deep, day: T.day, life: T.life, max: T.max, fl: T.fl, step: T.step }; }
   act(i) { const a = this.G.act; return a && { ...a, ...(a.i !== undefined && { i: this.side(i, a.i) }) }; }
   // 席 i から見た戦い。k0: 受け取った手の番号
   view(i) {
     const G = this.G, s = M.sees(G, i), one = (p) => ({ h: [...p.hand], left: p.left, x: p.x, by: { ...p.by }, st: { ...p.st }, g: { ...p.g }, ch: [...p.ch], u: p.u, held: p.held, out: p.out, ...(p.seal?.length && { seal: [...p.seal] }) });
-    return { k0: this.ack[i], f: [...G.field], d: G.deck.length, ka: G.deck.filter((c) => c > 47).sort((a, b) => a - b), w: [...G.web], cap: [...G.cap], keep: [...G.keep], gone: [...G.gone], tmp: { ...G.tmp }, ...(Object.keys(G.bake).length && { bake: { ...G.bake } }), m: G.mult, c: G.carry, k: G.koi, n: G.n, life: G.life, foe: { ...G.foe }, a: this.act(i), wall: G.wall, hush: G.hush, doku: G.doku, bead: G.bead, p: this.pair(i, G.p).map(one), wish: this.pair(i, this.wish), ...(s && { top: G.deck.slice(0, s) }) };
+    return { k0: this.ack[i], f: [...G.field], d: G.deck.length, ka: G.deck.filter((c) => c > 47).sort((a, b) => a - b), w: [...G.web], cap: [...G.cap], keep: [...G.keep], gone: [...G.gone], tmp: { ...G.tmp }, ...(Object.keys(G.bake).length && { bake: { ...G.bake } }), m: G.mult, c: G.carry, k: G.koi, n: G.n, life: G.life, foe: { ...G.foe }, a: this.act(i), wall: G.wall, hush: G.hush, mute: G.mute || 0, doku: G.doku, bead: G.bead, p: this.pair(i, G.p).map(one), wish: this.pair(i, this.wish), ...(s && { top: G.deck.slice(0, s) }) };
   }
   intro(i) {
     this.q[i] = []; const p = { me: i, n: this.on.length, ph: this.ph, kit: this.kit(i), set: this.T.p.map((q) => !!q.id) }; if (this.ph === "gift") p.now = this.given(i); if (this.ph === "trove") p.now = this.found(i); if (this.ph === "road") p.now = this.forked(i); if (this.ph === "stop") p.now = this.stopped(i);
@@ -77,7 +77,7 @@ export class Michi {
 
   met() { this.all((i) => ({ t: "who", kit: this.kit(i), set: this.T.p.map((q) => !!q.id) })); if (!this.on.every((i) => this.T.p[i].id)) return; R.boon(this.T, (k) => this.die(60 + k)); this.reward(); }
   // ごほうび。2人同時に、それぞれのスマホで選ぶ。next: このあと秘宝が何個から選べるか
-  reward(next = 0) { this.ph = "gift"; this.after = this.T.down ? next : 3; this.gift = this.T.p.map((p, i) => (p.out ? null : R.gifts(this.T, i, this.die(10 + i)))); this.all((i) => this.given(i)); }
+  reward(next = 0) { this.ph = "gift"; this.after = this.T.down ? next : 3; this.top = next > 2 && this.T.down; this.gift = this.T.p.map((p, i) => (p.out ? null : R.gifts(this.T, i, this.die(10 + i)))); this.all((i) => this.given(i)); }
   given(i) { const g = this.gift[i]; return { t: "gift", ch: g.ch, n: g.n, mk: g.mk, done: !!g.got, kit: this.kit(i) }; }
   took(i, m) {
     const g = this.gift[i], C = m.c; if (g.got || !Array.isArray(C) || C.length !== Math.min(g.n, g.ch[0].length) || new Set(C).size !== C.length || !g.ch.some((L) => C.every((c) => L.includes(c)))) return; const k = g.mk && g.mk.flat()[m.m | 0]; if (g.mk && !k) return; g.got = [C, k];
@@ -87,7 +87,7 @@ export class Michi {
   give(i, L) { const p = this.T.p[i], s = { ch: new Set(p.ch), lv: p.lv, g: p.g }; for (const c of L) gain(s, c); p.ch = [...s.ch]; }
   ink(q) { if (q.k === "nuku") { for (const c of q.C) if (!this.T.cut.includes(c)) { this.T.cut.push(c); delete this.T.mk[c]; } } else for (const c of q.C) if (!this.T.cut.includes(c)) this.T.mk[c] = q.k; }
   // 秘宝選び。2人で1つ
-  treasure(n) { const L = R.relics(this.T, this.die(20), n); this.votes = []; if (!L.length) return this.fork(); this.ph = "trove"; this.trove = L; this.all((i) => this.found(i)); }
+  treasure(n) { const L = R.relics(this.T, this.die(20), n, this.top); this.top = 0; this.votes = []; if (!L.length) return this.fork(); this.ph = "trove"; this.trove = L; this.all((i) => this.found(i)); }
   found(i) { return { t: "trove", L: this.trove, first: !this.T.down, pick: this.picks(i), kit: this.kit(i) }; }
   picks(i) { return this.pair(i, this.votes).map((v) => v ?? -1); }
   poll(i, v) { this.votes[i] = v; if (this.on.every((k) => this.votes[k] === v)) return true; this.all((k) => ({ t: "picked", pick: this.picks(k) })); return false; }
@@ -99,6 +99,7 @@ export class Michi {
   lot() { const A = this.on, L = A.map((i) => this.votes[i]); if (A.length < 2 || L.some((v) => v === undefined)) return; const v = L[Math.floor(this.r() * 2)]; this.all((i) => ({ t: "lot", v, pick: this.picks(i) })); for (const i of A) this.votes[i] = v; if (this.ph === "road") this.chosen(); else if (this.ph === "trove") this.opened(A[0], v); else this.visit(A[0], { v }); }
   clash(q) { const T = this.T; T.foe = R.beast(T, T.step, q); T.soft = 0; this.ph = "fight"; this.G = M.battle(T, T.foe, this.r, T.day && ((n) => this.die(100 + n))); this.line = []; this.wish = []; this.say = []; this.all((i) => ({ t: "meet", foe: T.foe, kit: this.kit(i) })); this.pump(M.open(this.G)); }
   chosen() {
+    const B = this.on.map((i) => this.votes[i]); if (B.length > 1 && B[0] !== B[1] && R.twins(this.T, B[0], B[1])) for (const i of this.on) this.votes[i] = B[0];
     const A = this.on, v = this.votes[A[0]]; if (v === undefined || !A.every((i) => this.votes[i] === v)) return this.all((i) => ({ t: "picked", pick: this.picks(i) })); const T = this.T, q = T.map[T.step][v]; this.votes = []; T.trail.push(v);
     if (q.id) return this.clash(q); T.step++; if (q.k === "chest") return this.treasure(3);
     this.ph = "stop"; this.stop = { k: q.k, ev: q.ev, got: T.p.map(() => null), L: T.p.map((p, i) => (q.k === "shop" && !p.out ? R.wares(T, i, this.die(30 + i)) : [])), rel: q.k === "shop" ? R.relics(T, this.die(32), 1)[0] : undefined, n: 0 }; this.all((i) => this.stopped(i));
@@ -122,14 +123,15 @@ export class Michi {
     if (!Number.isInteger(v) || !O[v]) return; const s = this.stop, A = this.on; this.votes[i] = v; s.o ||= []; s.o[i] = O[v]; if (A.some((k) => this.votes[k] === undefined)) return this.all((k) => ({ t: "picked", pick: this.picks(k) }));
     const q = []; for (const k of A) { const o = R.occur(this.T, s.o[k][1], this.die(55 + k), [k]); q[k] = { a: s.o[k][0], s: s.o[k][2] || (o.good < 0 ? "外れ" : "当たり"), W: o.W, good: o.good }; } this.stop = null; this.votes = []; this.all((k) => ({ t: "news", ...q[k], mate: q[A.find((j) => j !== k)], kit: this.kit(k) })); this.fork();
   }
-  occur(L, s) { const T = this.T, o = R.occur(T, L, this.die(58)); if (!o.fight) return this.onward({ s: s || (o.good < 0 ? "外れ" : "当たり"), W: o.W, good: o.good }); T.step--; this.stop = null; this.votes = []; this.all((i) => ({ t: "news", s, W: [], good: -1, kit: this.kit(i) })); const F = Object.keys(M.FOE).filter((k) => !M.BOSS.includes(k)); this.clash({ k: "hard", id: F[Math.floor(this.die(59)() * F.length)] }); }
+  occur(L, s) { const T = this.T, o = R.occur(T, L, this.die(58)); if (!o.fight) return this.onward({ s: s || (o.good < 0 ? "外れ" : "当たり"), W: o.W, good: o.good }); T.step--; this.stop = null; this.votes = []; this.all((i) => ({ t: "news", s, W: [], good: -1, kit: this.kit(i) })); const F = M.FLOOR[T.fl].foe; this.clash({ k: "hard", id: F[Math.floor(this.die(59)() * F.length)] }); }
   onward(o) { this.stop = null; this.votes = []; if (o) this.all((i) => ({ t: "news", ...o, kit: this.kit(i) })); this.fork(); }
   // 戦いの終わり
   won(win) {
-    const G = this.G, T = this.T; M.unseal(G); T.life = Math.max(0, G.life); G.p.forEach((p, i) => { T.p[i].ch = [...p.ch]; T.p[i].g = p.g; T.p[i].u = p.u; }); if (!win) return this.end(false); T.down++; if (M.BOSS.includes(T.foe.id)) return this.end(true);
+    const G = this.G, T = this.T; M.unseal(G); T.life = Math.max(0, G.life); G.p.forEach((p, i) => { T.p[i].ch = [...p.ch]; T.p[i].g = p.g; T.p[i].u = p.u; }); if (!win) return this.end(false); T.down++; const boss = M.BOSS.includes(T.foe.id); if (boss && T.fl === R.FLOORS - 1) return this.end(true);
+    if (boss) { const n = R.descend(T, this.die(2)); this.G = null; this.all((i) => ({ t: "won", rest: n, boss: 1, kit: this.kit(i) })); return this.reward(3); }
     const n = R.rest(T); T.life = Math.min(T.max, T.life + n); T.step++; this.G = null; this.all((i) => ({ t: "won", rest: n, kit: this.kit(i) })); this.reward(T.foe.hard ? 2 : 0);
   }
-  end(won) { const T = this.T; this.ph = "end"; this.over = { win: won ? 0 : -1, team: T.p.map(() => 1), co: 1, won, who: T.p.map((p) => p.id), foe: T.foe.id, step: T.step, down: T.down, big: T.big, bn: T.bn, rounds: T.rounds, left: T.life, rel: [...T.rel], deep: T.deep, day: T.day }; }
+  end(won) { const T = this.T; this.ph = "end"; this.over = { win: won ? 0 : -1, team: T.p.map(() => 1), co: 1, won, who: T.p.map((p) => p.id), foe: T.foe.id, step: R.far(T), down: T.down, big: T.big, bn: T.bn, rounds: T.rounds, left: T.life, rel: [...T.rel], deep: T.deep, day: T.day }; }
   // 1人抜けた。残った人がそのまま1人で続ける
   leave(i) {
     const T = this.T, p = T.p[i]; if (!p || p.out || this.on.length < 2) return false; p.out = true; const j = this.on[0], v = this.votes[j]; this.say = []; this.wish = []; this.line = this.line.filter((q) => q.i !== i); this.votes[i] = undefined; this.tell(j, { t: "bye", kit: this.kit(j) });

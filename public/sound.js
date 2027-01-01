@@ -54,9 +54,9 @@ const nth = {}, LOUD = new Set(["ko", "ult", "kiwami", "vs", "fanfare", "koi", "
 function duck(t, d) { if (!song) return; const g = song.g.gain; g.cancelScheduledValues(t); g.setTargetAtTime(0.4, t, 0.03); g.setTargetAtTime(1, t + d, 0.25); }
 // 曲。すぐ隣で遊ぶ人のスマホと重なってもずれないよう、選ぶ画面などの曲は時計に合わせて途中から始める
 // soft: 曲を止めずに、壁の向こうで鳴っているようにこもらせる。対局のあいだの選ぶ画面で使う
-const CLOCK = new Set(["menu", "select"]);
+const CLOCK = new Set(["menu", "select"]), SAME = { cho: "goku" }; // SAME: 曲を借りる場所
 export async function music(k, { soft = false, again = false, from: at0, miss = 0 } = {}) {
-  muffle(soft); if (k === want && !again) return; want = k; if (!k) return hush(); if (!ac || level > 0) return; const f = k; if (song?.f === f) return;
+  muffle(soft); if (k === want && !again) return; want = k; if (!k) return hush(); if (!ac || level > 0) return; const f = SAME[k] || k; if (song?.f === f) return;
   const a0 = ac, b = await read(f); if (a0 !== ac) return; if (!b && want === k && miss < 3) return void setTimeout(() => want === k && !song && music(k, { soft: far, again: true, miss: miss + 1 }), 2000); if (!b || want !== k || level > 0 || song?.f === f) return; hush();
   for (const o of songs.keys()) if (songs.size > 3 && o !== f) songs.delete(o); // 広げた曲は大きいので、持つのは3つまで
   // 山場の重ねがある曲は、土台と重ねを同じ瞬間に鳴らし始めて、重ねの大きさだけを変える
@@ -71,7 +71,7 @@ let far = false, wall; function muffle(v) { if (v === far) return; far = v; if (
 let hot = 0; const pace = () => 1 + hot * 0.02;
 export function heat(v = 0) { v = Math.min(1, Math.max(0, v)); if (v === hot) return; hot = v; if (!song?.up) return; const t = ac.currentTime + 0.02; song.up.gain.setTargetAtTime(v, t, v ? 0.12 : 0.4); for (const s of song.S) s.playbackRate.setTargetAtTime(pace(), t, 0.25); }
 function hush() { if (!song) return; const { S, g } = song, t = ac.currentTime; song = null; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.09); for (const s of S) s.stop(t + 0.6); }
-export const ready = (...L) => { if (ac && level < 1) for (const f of L) if (songs.size < 3) read(f); };
+export const ready = (...L) => { if (ac && level < 1) for (const f of L) if (songs.size < 3) read(SAME[f] || f); };
 
 // ほかのゲームが使う名前
 const say = (k, o) => () => sfx(k, o);

@@ -11,6 +11,11 @@ test("画面のファイル: 取りこむ名前が、相手のファイルに必
   let n = 0; for (const f of FILES) for (const [, L, from] of read(f).matchAll(/^import \{([^}]*)\} from "(\.\.?\/[\w./-]+\.js)"/gm)) { const has = out(read(new URL(from, new URL(f, DIR)))); for (const x of L.split(",").map((q) => q.trim().split(" as ")[0]).filter(Boolean)) { assert.ok(has.has(x), `${f} が ${from} の ${x} を探している`); n++; } } assert.ok(n > 100);
 });
 
+test("画面のファイル: 台の道具を読みこみ忘れて使っていない", () => { // 忘れた行に来た所で画面が止まる
+  const names = ["oni-table.js", "oni-fx.js", "punk.js", "leaders.js"].flatMap((f) => [...read(f).matchAll(/^export (?:async )?function ([\w$]+)|^export const ([\w$]+) = (?:async )?\(/gm)].map((m) => m[1] || m[2])).filter((n) => n !== "$"); assert.ok(names.length > 60);
+  for (const f of FILES.filter((f) => read(f).includes('from "./oni-table.js"'))) { const s = read(f).replace(/^\s*\/\/.*$/gm, ""); for (const n of names) if (new RegExp(`(^|[^.\\w$"'])${n}\\(`).test(s)) assert.match(s, new RegExp(`(import \\{[^}]*\\b${n}\\b[^}]*\\}|(const|let|function\\*?|,|\\(|\\{|async) ${n}\\b( =|\\(|,| \\}))|[({]${n}[,)}]`), `${f} に ${n} の読みこみがない`); }
+});
+
 test("画面のファイル: 指2本で拡大する書き方が残っていない", () => {
   const css = ["style.css", "oni.css"].map((f) => readFileSync(new URL(f, DIR), "utf8")).join("\n"), app = read("app.js"); assert.ok(!/touch-action:(manipulation|auto)/.test(css)); assert.match(css, /html,body\{touch-action:pan-x pan-y/); for (const t of ["gesturestart", "touchmove"]) assert.ok(app.includes(`"${t}"`), t);
 });

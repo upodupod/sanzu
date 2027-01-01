@@ -10,6 +10,7 @@ const ART = {
   yoko: { ...SCENE.yoko }, // 横丁: 妖怪の飲み屋街。看板の光が濡れた石畳に映る
   torii: { ...SCENE.torii }, // 千本鳥居: 奥へ続く朱の列と青い狐火
   goku: { ...SCENE.goku }, // 地獄: 針の山と血の池
+  cho: { ...SCENE.cho }, // 閻魔の庁: 裁きの台、浄玻璃の鏡、業の秤、燃える釜。道連れだけで使う
 };
 const draw = (g, id, W, H) => { const s = H / 844, w = W / 2 / s; g.save(); g.translate(W / 2, 0); g.scale(s, s); g.lineJoin = "round"; ART[id].far(g, w); ART[id].floor(g, w); g.restore(); };
 // 焼いた絵の置き場。同じ大きさで描き直す時は貼るだけ。字の形が届く前の絵は残さない

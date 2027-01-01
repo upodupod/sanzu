@@ -161,7 +161,8 @@ function loop(t) {
   if (!game.hidden && men[0]) for (const i of [0, 1, 2]) { const m = men[i]; if (!m || !lg[i]?.width) continue; const rest = !m.a && m.rest > 0.9; if (!rest) busy = true; if (t - at[i] > (rest ? (eco.on ? 78 : 30) : cost > 12 ? 95 : cost > 5.5 ? 55 : 30)) { const d = Math.min(0.1, (t - at[i]) / 1000); at[i] = t; rest ? still(i, m, d) : act(i, m, d); } }
   air(t); spark(dt); if (bits_.length || dirty || shk > 0) busy = true; if (busy) raf = requestAnimationFrame(loop); else nap = setTimeout(() => (raf = requestAnimationFrame(loop)), eco.on ? 78 : 22);
 }
-function man(i, m, d) { const c = lg[i], g = c.getContext("2d"), z = c.z, w = c.width / z, h = c.height / z, s = h / 246; g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, w, h); if (c.fit) { m.draw(g, c.fit.x, c.fit.y, c.fit.s, !!i, d, { rimw: 9 }); c.now = -1; return; } m.draw(g, w * (i ? 0.55 : 0.43), h + 100 * s, s, !!i, d, { rimw: 9 }); c.now = -1; }
+// g, X, Y: 描きため用の紙と、その中のマス
+function man(i, m, d, g = lg[i].getContext("2d"), X = 0, Y = 0) { const c = lg[i], z = c.z, w = c.width / z, h = c.height / z, s = h / 246; g.setTransform(z, 0, 0, z, X, Y); g.clearRect(0, 0, w, h); if (c.fit) { m.draw(g, c.fit.x, c.fit.y, c.fit.s, !!i, d, { rimw: 9 }); c.now = -1; return; } m.draw(g, w * (i ? 0.55 : 0.43), h + 100 * s, s, !!i, d, { rimw: 9 }); c.now = -1; }
 // 背景の動き(灯り、水面、火の粉)。1秒に14回。「長もち」と時間のかかるスマホでは回数を減らす
 const veil = $("#over"); let when = 0, heavy = 0, clean = true; function air(t) {
   if (t - when < (eco.on ? 190 : heavy > 40 || rough ? 130 : 66)) return; when = t; const c = $("#air"), W = innerWidth, H = innerHeight, g = c.getContext("2d"), off = !S.G?.ground || game.hidden || veil.firstChild; if (off) { if (!clean) g.clearRect(0, 0, c.width, c.height); clean = true; return; }
@@ -178,7 +179,9 @@ function still(i, m, s) {
   m.rest += s; m.sw = (m.sw || 0) + s; const a = (((m.t + s) * v + Math.PI / 2) / 6.28319) % 1, j = Math.min(N - 1, Math.floor((a < 0.5 ? a * 2 : 2 - a * 2) * N)), x = (j % 6) * W, y = Math.floor(j / 6) * H;
   const g = c.getContext("2d"), put = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); sway(g, r, x, y, W, H, m); };
   if (r.has[j]) { m.t += s; return put(); }
-  if (j === 0 || j === N - 1) r.on = true; if (r.on) m.wait = 1; m.rest -= s; man(i, m, s); if (r.on) { r.c.getContext("2d").drawImage(c, x, y); r.has[j] = true; put(); }
+  if (j === 0 || j === N - 1) r.on = true; m.rest -= s; if (!r.on) return man(i, m, s);
+  // 紙のマスへ直接描く。画面に描いてから写すと、iPhone系のブラウザでは写しが空のまま残ることがある
+  const q = r.c.getContext("2d"); m.wait = 1; q.save(); q.setTransform(1, 0, 0, 1, 0, 0); q.beginPath(); q.rect(x, y, W, H); q.clip(); man(i, m, s, q, x, y); q.restore(); r.has[j] = true; put();
 }
 
 // 火花

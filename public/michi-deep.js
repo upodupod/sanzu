@@ -1,5 +1,5 @@
 // 道連れの深さ「地獄の何丁目」。このスマホの記録と、ロビーで選ぶ所
-import { BOSS, DAY, DEEP, DEEPS, DO, FOE, YOKAI, nth } from "./michi-gear.js";
+import { BOSS, DAY, DEEP, DEEPS, DO, FLOOR, FOE, YOKAI, nth } from "./michi-gear.js";
 import { best, label, law, record as todays, rule, today } from "./michi-day.js";
 import { CAST } from "./cast.js";
 import { Fighter, eco, faceNode } from "./leaders.js";
@@ -42,19 +42,19 @@ export function lobby(e, n, host, set, day, run) {
   const top = host ? r.top : n, go = (d) => () => { open = null; choose(n + d); set({ deep: n + d }); };
   const head = node("div", "dt"), less = node("button", "dl"), more = node("button", "dm"), name = node("b", "", n ? `<small>地獄の</small>${n}<small>丁目</small>` : "地獄の入口"); less.type = more.type = "button"; less.ariaLabel = "浅くする"; more.ariaLabel = "深くする"; less.disabled = !host || n < 1; more.disabled = !host || n >= top; less.onclick = go(-1); more.onclick = go(1); head.append(...(host ? [less, name, more] : [name]));
   const at = open ?? n - 1, text = pile("ds", ["はじめての旅はここから", ...DEEP.map((q, i) => (i <= r.top ? `<b>${q.n}</b>${q.t}${i < n ? "" : `<small>${i + 1}丁目から</small>`}` : `<b>？</b>${i}丁目を越えれば分かる`))], at + 1);
-  const next = say(!host ? "深さは部屋を作った人が選ぶ" : n < top ? `${top}丁目まで開いている` : top >= DEEPS ? "ここが地獄の底" : `道の主を討てば${top + 1}丁目が開く`);
+  const next = say(!host ? "深さは部屋を作った人が選ぶ" : n < top ? `${top}丁目まで開いている` : top >= DEEPS ? "ここが地獄の底" : `3つの層を越えれば${top + 1}丁目が開く`);
   e.replaceChildren(head, text, row(DEEP.map((q, i) => [q.m, q.n, i < n ? "got" : "no"]), at, again), next, men, count, foot);
 }
 
 /* ---- 妖怪帳 ---- */
 // 技の説明を、数の決まっていない場面でも読める文に
-export const plain = (k, two = true) => [["#枚", ""], ["命-#", "命が減る"], ["攻撃+# 当たるたび増える", "攻撃が上がる 当たるたび増える"], ["ずっと攻撃+#", "ずっと攻撃が上がる"], ["敵の命+#", "敵の命が戻る"], ["力-#", "力が減る"], ["#番つづく", "何番かつづく"], ["@", "札を出せなくなる"], ["攻撃+#", "攻撃が上がる"]].reduce((s, [a, b]) => s.replace(a, b), (!two && DO[k].s1) || DO[k].s);
+export const plain = (k, two = true) => [["盾の札を#枚", "盾の札をいくつか"], ["#番の間", "しばらく"], ["#枚", ""], ["命-#", "命が減る"], ["攻撃+# 当たるたび増える", "攻撃が上がる 当たるたび増える"], ["ずっと攻撃+#", "ずっと攻撃が上がる"], ["敵の命+#", "敵の命が戻る"], ["力-#", "力が減る"], ["#番つづく", "何番かつづく"], ["@", "札を出せなくなる"], ["攻撃+#", "攻撃が上がる"]].reduce((s, [a, b]) => s.replace(a, b), ((!two && DO[k].s1) || DO[k].s).replace("$", "札"));
 // 会った妖怪の技とこう動く。まだ会っていない妖怪は影だけ
 export function yokai() {
-  summon(); const r = record(), box = node("div", "yb"), top = node("div", "yt", `<h2>妖怪帳</h2>`), end = node("button", "", "とじる"), grid = node("div", "yg"), info = node("div", "yi"), L = Object.keys(FOE).sort((a, b) => BOSS.includes(a) - BOSS.includes(b)); end.type = "button"; end.onclick = () => box.remove(); top.append(end); let on = null, man = null; const pic = node("canvas", "yf");
+  summon(); const r = record(), box = node("div", "yb"), top = node("div", "yt", `<h2>妖怪帳</h2>`), end = node("button", "", "とじる"), grid = node("div", "yg"), info = node("div", "yi"), L = FLOOR.flatMap((q) => [...q.foe, ...q.boss]); end.type = "button"; end.onclick = () => box.remove(); top.append(end); let on = null, man = null; const pic = node("canvas", "yf");
   // 選んだ妖怪の全身。待ちの動きのまま
   let last = 0; const draw = (t) => { if (!box.isConnected) return; requestAnimationFrame(draw); if (!man || t - last < (eco.on ? 90 : 42)) return; const d = Math.min(0.1, (t - last) / 1000), z = Math.min(2, devicePixelRatio || 1), W = pic.clientWidth, H = pic.clientHeight, g = pic.getContext("2d"); last = t; if (!W) return; if (pic.width !== Math.round(W * z) || pic.height !== Math.round(H * z)) { pic.width = Math.round(W * z); pic.height = Math.round(H * z); } g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, W, H); man.draw(g, W / 2, H - 12, Math.min(W / 430, H / 430), false, d, { rimw: 9, cap: 2 }); }; requestAnimationFrame(draw);
-  const pick = (id, b) => { on?.classList.remove("on"); on = b; b.classList.add("on"); const Y = YOKAI[id], F = FOE[id], X = [...new Set([...F.L, ...(F.R || [])].map((m) => m.x).filter(Boolean)), ...(F.tide ? ["mizu"] : [])]; info.style.setProperty("--c", Y.col); man = new Fighter(id); info.replaceChildren(pic, node("div", "", `<h3>${Y.name}<small>${Y.kana}</small></h3><p class="yk">${BOSS.includes(id) ? "道の主　" : ""}たおした数 ${r.foes[id]}</p><p class="yh"><b>こう動く</b>${F.how}</p>`), node("ul", "", X.map((k) => `<li><i style="background:${DO[k].c}">${DO[k].m}</i><span><b>${DO[k].n}</b>${plain(k)}</span></li>`).join(""))); info.scrollTop = 0; };
+  const pick = (id, b) => { on?.classList.remove("on"); on = b; b.classList.add("on"); const Y = YOKAI[id], F = FOE[id], X = [...new Set([...F.L, ...(F.R || [])].map((m) => m.x).filter(Boolean)), ...(F.tide ? ["mizu"] : [])]; info.style.setProperty("--c", Y.col); man = new Fighter(id); info.replaceChildren(pic, node("div", "", `<h3>${Y.name}<small>${Y.kana}</small></h3><p class="yk">${FLOOR.find((q) => [...q.foe, ...q.boss].includes(id)).n}${BOSS.includes(id) ? "の主" : ""}　たおした数 ${r.foes[id]}</p><p class="yh"><b>こう動く</b>${F.how}</p>`), node("ul", "", X.map((k) => `<li><i style="background:${DO[k].c}">${DO[k].m}</i><span><b>${DO[k].n}</b>${plain(k)}</span></li>`).join(""))); info.scrollTop = 0; };
   let first = null; for (const id of L) { const met = r.foes[id] !== undefined, b = node("button", met ? "" : "un"); b.type = "button"; b.ariaLabel = met ? YOKAI[id].name : "まだ会っていない妖怪"; b.append(faceNode(id, 66, 66, 1, met ? YOKAI[id].col : "#2a1a22"), node("span", "", met ? YOKAI[id].name : "？")); if (BOSS.includes(id)) b.append(node("i", "", "主")); if (met) { b.onclick = () => pick(id, b); first ||= [id, b]; } else b.disabled = true; grid.append(b); }
   box.append(top, grid, info); if (first) pick(...first); else info.append(node("p", "ye", "まだ1体も会っていない。旅に出れば増える")); document.body.append(box); return box;
 }
