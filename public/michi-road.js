@@ -53,7 +53,7 @@ export function chart(r, deep = 0, D = {}, fl = 0, old = []) { let M; for (let t
 // いま進めるマスの番号
 // 次の層へ。地図が新しくなり、命の上限が増えて、減った命も戻る
 export const MORE = 15;
-export function descend(T, r) { const was = T.life; T.max += MORE; T.met = [...new Set([...T.met, ...T.trail.map((v, s) => T.map[s][v].ev).filter(Boolean)])]; T.fl++; T.step = 0; T.trail = []; T.map = chart(r, T.deep, law(T.day), T.fl, T.met); T.life += Math.round((T.max - T.life) / (T.deep >= 3 ? 2 : 1)); return T.life - was; }
+export function descend(T, r) { const was = T.life; T.max += MORE; T.met = [...new Set([...T.met, ...T.trail.map((v, s) => T.map[s][v].ev).filter(Boolean)])]; T.fl++; T.step = 0; T.trail = []; T.map = chart(r, T.deep, law(T.day), T.fl, T.met); T.life = Math.min(T.max, T.life + Math.round((T.max - T.life) / (T.deep >= 3 ? 2 : 1)) + (T.rel.includes("neko") ? 8 : 0)); return T.life - was; }
 // 中身も先の道も同じマスか。主の手前に並ぶ焚き火など。2人の指が割れても同じとみなす
 export const twins = (T, a, b) => { const L = T.map[T.step], [p, q] = [L[a], L[b]]; return !!p && !!q && p.k === q.k && !p.id && !p.ev && !q.ev && p.to.join() === q.to.join(); };
 export const ways = (T) => { const L = T.map[T.step].map((_, i) => i); return !T.step || T.rel.includes("tegata") ? L : T.map[T.step - 1][T.trail.at(-1)].to; };
@@ -84,7 +84,7 @@ const spare = (T, r = Math.random) => shuffle(Array.from({ length: 12 }, (_, m) 
 export function inks(T, i, r) {
   const more = (k, C) => { const L = T.rel.includes("suzuri") ? shuffle(Array.from({ length: 48 }, (_, c) => c).filter((c) => !T.mk[c] && !C.includes(c) && !T.cut.includes(c) && MARK[k].ok(c)), r).slice(0, 1) : []; return [...C, ...L].sort((a, b) => a - b); };
   const bare = 48 - new Set([...Object.keys(T.mk).map(Number), ...T.cut]).size, mk = bare > 14 ? T.mk : Object.fromEntries(Object.entries(T.mk).filter(([, k]) => MARK[k].r > 1));
-  const L = marks({ me: T.p[i].id, mk, s: stage(far(T)) }, r).map((q) => ({ k: q.k, C: q.C.filter((c) => !T.cut.includes(c) && T.mk[c] !== q.k) })).filter((q) => q.C.length).map((q) => { const C = more(q.k, q.C), o = C.filter((c) => T.mk[c]).length; return { k: q.k, C, ...(o && { o }) }; }), S = spare(T)[0]; return S && T.cut.length < 10 ? [...L.slice(0, 2), { k: "nuku", C: S.slice(0, 2) }] : L;
+  const L = marks({ me: T.p[i].id, mk, s: stage(far(T)) }, r).map((q) => ({ k: q.k, C: q.C.filter((c) => !T.cut.includes(c) && T.mk[c] !== q.k) })).filter((q) => q.C.length).map((q) => { const C = more(q.k, q.C), o = C.filter((c) => T.mk[c]).length; return { k: q.k, C, ...(o && { o }) }; }), S = spare(T, r)[0]; return S && T.cut.length < 10 ? [...L.slice(0, 2), { k: "nuku", C: S.slice(0, 2) }] : L;
 }
 export const wares = (T, i, r) => charms(bagOf(T, i, 5), r, [], NO).sort((a, b) => CHARM[b].r - CHARM[a].r).slice(0, 3);
 export const trains = (p) => p.ch.filter((c) => CHARM[c].v && (p.lv[c] || 1) < TOP); // まだ鍛えられるお守り

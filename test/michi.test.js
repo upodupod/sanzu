@@ -254,3 +254,24 @@ test("道連れ: 持ち物が増えきった2人の記録も「続きから」�
   T.p.forEach((p, i) => { p.id = ["kapa", "nue"][i]; p.ch = Object.keys(CHARM).slice(0, 40); p.lv = Object.fromEntries(p.ch.map((k) => [k, 3])); }); T.map = R.chart(rng(4)); T.rel = Object.keys(M.RELIC); T.mk = Object.fromEntries(Array.from({ length: 48 }, (_, c) => [c, "kin"]));
   const n = JSON.stringify({ t: "start", game: "michi", load: T }).length; assert.ok(g && n > 2048 && n < BIG, String(n));
 });
+// 点検で見つかった不具合。同じ形で戻らないように残す
+test("道連れ: 放つ時だけの倍率は斬りに掛けない。毒と痛みは見込みと同じだけ減る", () => {
+  const kasu = [...Array(48).keys()].filter((c) => CO.KIND[c] === 1).slice(0, 10), G = lay(start(1), { cap: kasu, dry: false }); G.p[0].ch = new Set(["gomi"]); M.tie(G); assert.ok(M.score(G).mul > M.mul(G)); run(M.hold(G)); assert.equal(M.mul(G), 2); G.cap = kasu; assert.equal(M.score(G).mul, 5);
+  for (const [k, n] of [[0, 5], [1, 6], [3, 8]]) { const D = lay(start(1, "take"), { field: [4], aim: { 4: [5, "doku"] }, dry: false }); D.doku = k; assert.equal(M.due(D) + k, n); run(M.close(D)); assert.equal(D.life, 60 - n); assert.equal(D.doku, k ? k + 1 : 2); }
+  const H = lay(start(1, "susu", {}, { L: [{ id: "susu", life: 900 }, { id: "susu", life: 900 }] }), { field: [4, 12], aim: { 4: [20], 12: [20] }, dry: false }); H.aim[12].f = 1; H.p[0].ch = new Set(["takami"]); H.p[0].lv = { takami: 2 }; M.tie(H); H.life = 45; const due = M.due(H); run(M.close(H)); assert.equal(H.life, 45 - due);
+  // 毒だけの番も、悪夢札も「命が減った」に数える
+  const U = lay(start(1), { dry: false }); U.p[0].ch = new Set(["urami", "uke"]); M.tie(U); U.doku = 1; run(M.close(U)); assert.equal(U.p[0].g.urami, 1); const N = lay(start(1), { dry: false }), a = 48 + Object.keys(M.KA).indexOf("akumu") * 8; N.p[0].hand = [a]; N.p[0].left = 1; run(M.play(N, 0, a)); assert.equal(N.life, 57); assert.ok(N.hurt >= 3 && N.st.cut);
+});
+test("道連れ: 山札が薄くても奥義は書いてある通り。呼び水はどう取ってもめくる。罪は毎番変わる", () => {
+  const thin = (id, o) => { const G = lay(start(1), { ...o, dry: false }); G.p[0].id = id; G.p[0].u = 99; G.p[0].left = 1; G.out = G.deck; G.deck = []; return G; }; let G = thin("tengu", { hand: [5] }); run(M.ult(G, 0)); assert.equal(G.p[0].hand.length, 3); G = thin("kitsune", { hand: [5], field: [1, 9, 13] }); run(M.ult(G, 0)); assert.ok(G.field.every((c) => CO.KIND[c] > 1)); G = thin("moku", { hand: [5], field: [1, 9, 13] }); G.deck = [47]; G.out = G.out.filter((c) => c !== 47); run(M.ult(G, 0)); assert.ok(G.cap.length >= 4); assert.equal(new Set(flat(G)).size, 48);
+  G = lay(start(1), { hand: [5], field: [1, 9, 13], dry: false }); G.p[0].id = "kumo"; G.p[0].u = 99; G.tmp = { 1: "yobi" }; G.deck = [47, ...G.deck.filter((c) => c !== 47)]; assert.ok(kinds(run(M.ult(G, 0))).includes("draw"));
+  const E = start(1, "enma"); let was = 0; for (let t = 0; t < 40; t++) { run(M.plan(E)); assert.notEqual(E.sin.k, was); was = E.sin.k; }
+  const T = R.start(1, 0); T.rel = ["neko"]; T.life = 20; T.p[0].id = "oni"; const n = R.descend(T, rng(1)); assert.equal(T.life, T.max); assert.equal(n, T.max - 20); const D = R.start(1, 3); D.rel = ["neko"]; D.p[0].id = "oni"; D.life = 20; R.descend(D, rng(1)); assert.equal(D.life, 20 + Math.round((D.max - 20) / 2) + 8);
+});
+test("道連れ: 相棒が選んでいる途中で抜けても続く。その間に頼んだ奥義と渡す札は順番待ち", () => {
+  const war = () => { const g = new Michi({ seats: [{}, {}], seed: 5 }); ["oni", "kumo"].forEach((id, i) => { g.T.p[i].id = id; }); g.clash({ k: "foe", id: "susu" }); for (const f of g.G.foes) f.life = f.max = 9000; g.G.aim = {}; for (const p of g.G.p) { p.u = 99; p.hand = p.hand.filter((c) => c < 48); } return g; };
+  let g = war(); g.input(1, { t: "ult" }); assert.equal(g.ask.i, 1); g.leave(1); assert.equal(g.ask, null); assert.equal(g.gen, null); assert.ok(g.G.cap.length >= 3); const q = g.q[0].at(-1); assert.ok(["go", "decide"].includes(q.t));
+  g = war(); g.input(1, { t: "ult" }); const c = g.G.p[0].hand[0]; g.input(0, { t: "pass", c }); g.input(0, { t: "ult" }); assert.ok(g.G.p[0].hand.includes(c)); for (let k = 0; k < 3; k++) g.input(1, { t: "pick", v: g.ask.h[0] }); assert.ok(!g.G.p[0].hand.includes(c) && g.G.p[1].hand.includes(c)); assert.ok(g.G.p[0].u < 99); assert.equal(g.gen, null);
+  // 1人の途中で敵の強さが変わったことも届く
+  assert.equal(g.view(0).at, g.G.at);
+});
