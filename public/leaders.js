@@ -24,6 +24,7 @@ export const artOf = (cls) => WHO[cls]; // 立体に起こす時に使う
 const LONG = { atk: 0.42, guard: 0.6, hurt: 0.45, cast: 0.6, ult: 0.95, win: 9e9, die: 9e9 };
 export class Fighter {
   constructor(id) { const cls = kin(id); this.id = id; this.cls = cls; this.R = WHO[cls].ropes(); this.t = Math.random() * 9; this.a = null; this.k = 0; this.low = 0; this.was = 0; this.rest = 0; this.pose = { lean: 0, arm: 0, crouch: 0, head: 0, br: 0, rage: 0, dx: 0, dy: 0, rot: 0 }; }
+  get wide() { return WHO[this.cls].wide; } // 長い持ち物のあるリーダーだけ。大きく写す画面での置き方
   act(a) { if (this.a === "die" || (this.a === "win" && a !== "die")) return; if (this.a === "ult" && this.k < 0.7 && a !== "die") return; this.a = a; this.k = 0; }
   aim() {
     const k = this.k, o = { lean: 0, arm: 0, crouch: 0, head: 0, rage: this.low * 0.35, dx: 0, dy: 0, rot: 0, mouth: false, flash: null };

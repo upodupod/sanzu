@@ -3,7 +3,7 @@ import { Sol, uni, both, ell, box, tube, tuft, loft, slab, lathe, ring, plane, z
 const { sin, cos, atan2, hypot, PI, abs } = Math;
 export default (M) => {
   M.bone("root", [0, 100, 0]).bone("chest", [0, 118, 0], "root").bone("neck", [0, 200, -2], "chest").bone("head", [0, 212, 0], "neck").bone("jaw", [0, 236, 2], "head")
-    .bone("armA", [62, 194, -4], "chest").bone("foreA", [76, 150, -6], "armA").bone("handA", [82, 106, 2], "foreA").bone("club", [80, 82, 2], "handA")
+    .bone("armA", [62, 194, -4], "chest").bone("foreA", [76, 150, -6], "armA").bone("handA", [82, 106, 2], "foreA").bone("club", [77, 83, 2], "handA")
     .bone("armB", [-62, 194, -4], "chest").bone("foreB", [-76, 150, -6], "armB").bone("handB", [-82, 106, 2], "foreB")
     .bone("legA", [27, 106, 0], "root").bone("legB", [-27, 106, 0], "root").bone("mane", [0, 230, -34], "head", [0, 130, -70, 70, 60]).bone("furB", [-50, 212, 0], "chest", [-90, 150, 10, 90, 40]).bone("tails", [0, 112, -10], "root", [0, 30, -70, 60, 90]).bone("cloth", [4, 106, 44], "root", [4, 40, 62, 70, 60]);
   /* 頭。ほお骨と太いあご */
@@ -43,12 +43,18 @@ export default (M) => {
   /* 腕。手前(x+)ははだか、奥(x-)は羽織の袖 */
   const arm = (s) => uni(6, ell(s * 66, 192, -4, 21, 21, 21), tube([[s * 66, 188, -4], [s * 72, 168, -5], [s * 76, 150, -6]], [19, 18, 14]), ell(s * 72, 172, 4, 12, 17, 12), ell(s * 75, 168, -13, 11, 16, 9)), fore = (s) => uni(5, tube([[s * 76, 152, -6], [s * 80, 132, -4], [s * 82, 108, 1]], [14, 17, 11]), ell(s * 84, 136, -3, 11, 16, 14));
   M.part("armA", arm(1), ["chest", "armA", [60, 194, -4], [1, -0.4, 0], 22], "skin", { res: 2.1 }); M.part("foreA", fore(1), "foreA", "skin", { res: 2 }); M.part("foreB", fore(-1), "foreB", "skin", { res: 2 });
-  for (const s of [1, -1]) { M.part("cuff" + s, tube([[s * 81, 128, -3], [s * 82, 110, 1]], [18, 14.5]).cut(plane(0, 1, 0, 126)).cut(plane(0, -1, 0, -111)), s > 0 ? "foreA" : "foreB", "gold", { res: 1.7 }); const h = hand({ s: s > 0 ? 1.35 : 1.5, grip: s > 0 ? 1 : 0.2, claw: s > 0 ? 0 : 17, f: -1, spread: 0.3 }), g = (q) => { q = q.at(82, 106, 2, 0, PI / 2, 0); return s > 0 ? q : q.flip(); }; M.part("hand" + s, g(h.hand), s > 0 ? "handA" : "handB", "skin", { res: 1.5 }); if (h.nail) M.part("claw" + s, g(h.nail), "handB", "nail", { res: 1.2 }); }
-  /* 金棒。にぎった手の中を z 向きに通る */
-  const K = (q) => q.at(92, 81, 2, PI / 2, 0, 0), spikes = []; for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { const a = ((i + (j % 2) / 2) / 6) * PI * 2, y = 54 + j * 25, r = 17 + j * 2.6; spikes.push(tube([[cos(a) * r, y, sin(a) * r], [cos(a) * (r + 17), y + 2, sin(a) * (r + 17)]], [9.5, 0.5])); }
-  M.part("grip", K(tube([[0, -34, 0], [0, 34, 0]], [6.6, 7.4], { n: 2 }).bump((x, y, z) => 1.1 * sin(y * 0.9 + atan2(x, z)), 2)), "club", "wood", { res: 1.4 });
-  M.part("clubgold", K(uni(0, ell(0, -37, 0, 11, 7, 11), lathe([[0, 30], [14, 30], [17, 34], [17, 42], [0, 42]]), lathe([[0, 144], [29, 143], [31, 147], [31, 156], [29, 160], [0, 160]]))), "club", "gold", { res: 1.9 }); M.part("spike", spikes.map(K), "club", "gold");
-  M.part("clubbody", K(lathe([[0, 38], [15, 38], [19, 70], [24, 110], [28, 146], [28, 160], [24, 176], [13, 186], [0, 188]], { wave: 0.9, n: 8 })), "club", "iron", { res: 2.2 });
+  for (const s of [1, -1]) { M.part("cuff" + s, tube([[s * 81, 128, -3], [s * 82, 110, 1]], [18, 14.5]).cut(plane(0, 1, 0, 126)).cut(plane(0, -1, 0, -111)), s > 0 ? "foreA" : "foreB", "gold", { res: 1.7 }); }
+  const far = hand({ s: 1.5, grip: 0.2, claw: 17, f: -1, spread: 0.3 }), g = (q) => q.at(82, 106, 2, 0, PI / 2, 0).flip(); M.part("handB", g(far.hand), "handB", "skin", { res: 1.5 }); M.part("clawB", g(far.nail), "handB", "nail", { res: 1.2 });
+  // にぎる手。柄は z 向き。手の甲は外(x+)、指4本は柄の前(y-)をまわって内へ巻き、親指は反対から指の上にかぶさる
+  const HD = (q) => q.at(77, 83, 2), fz = [-15.6, -5.3, 5.2, 15.4], wrap = (z, R, r, A) => tube(A.map((a, i) => [cos(a) * R[i], sin(a) * R[i], z]), r, { n: 12 });
+  M.part("palmA", HD(uni(5, ...fz.map((z) => tube([[5, 24, z * 0.45], [13, 11, z * 0.9], [16, -2, z]], [9, 8.4, 6.4])), tube([[1, 20, 8], [-7, 12, 15]], [8.5, 7]), tube([[1, 18, -10], [-5, 9, -12]], [8, 7]))), "handA", "skin", { res: 1.5 });
+  M.part("fingerA", fz.map((z, i) => { const k = [0.94, 1, 1.03, 1][i]; return HD(wrap(z, [16.5, 17.6, 15.2, 15.6, 13.4, 12].map((v) => v * k), [5.6, 6.5, 5.7, 6.1, 5.2, 3.8], [0.1, -0.62, -1.25, -2, -2.75, -3.6])); }), "handA", "skin", { res: 1.3 });
+  M.part("thumbA", HD(tube([[-5, 14, 15], [-15, 9, 16.5], [-20.5, -3, 14], [-15.5, -14.5, 11], [-7.5, -20.5, 9.5]], [7.4, 7, 6.4, 6.2, 4.6], { n: 14 })), "handA", "skin", { res: 1.3 }); M.part("nailA", HD(ell(-9.5, -23.4, 9.8, 4.6, 2.4, 3.6)), "handA", "horn", { res: 1 });
+  /* 金棒。にぎった手の中を z 向きに通る。柄は手の上と下の両方に見える */
+  const K = (q) => q.at(77, 83, 2, PI / 2, 0, 0), spikes = []; for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) { const a = ((i + (j % 2) / 2) / 6) * PI * 2, y = 62 + j * 25, r = 17 + j * 2.6; spikes.push(tube([[cos(a) * r, y, sin(a) * r], [cos(a) * (r + 17), y + 2, sin(a) * (r + 17)]], [9.5, 0.5])); }
+  M.part("grip", K(tube([[0, -44, 0], [0, 44, 0]], [7.4, 8.2], { n: 2 }).bump((x, y, z) => 1.1 * sin(y * 0.9 + atan2(x, z)), 2)), "club", "wood", { res: 1.4 });
+  M.part("clubgold", K(uni(0, ell(0, -46, 0, 13, 8.5, 13), lathe([[0, 36], [14, 36], [18, 40], [18, 50], [0, 50]]), lathe([[0, 152], [29, 151], [31, 155], [31, 164], [29, 168], [0, 168]]))), "club", "gold", { res: 1.9 }); M.part("spike", spikes.map(K), "club", "gold");
+  M.part("clubbody", K(lathe([[0, 46], [15, 46], [19, 78], [24, 118], [28, 154], [28, 168], [24, 184], [13, 194], [0, 196]], { wave: 0.9, n: 8 })), "club", "iron", { res: 2.2 });
   /* 羽織。片肌ぬぎ。奥の肩から背中をまわる */
   const shell = loft([[100, 56, 44, 44], [120, 53, 43, 42], [140, 53, 43, 43], [160, 58, 45, 46], [180, 67, 46, 50, 0, -2, 2.3], [198, 66, 40, 48, 0, -5, 2.2], [212, 46, 32, 40, 0, -7], [224, 32, 28, 32, 0, -6]], 6).fat(1), sh = shell.hollow(5), open = new Sol((x, y, z) => { const e = -15 - (190 - y) * 0.16; return z > -6 ? x - e : x - (e + (-6 - z) * 3.4 + (y - 190) * 0.4); }, [-900, -900, -900, 900, 900, 900]);
   M.part("haori", sh.and(open, 2), ["root", "chest", [0, 120, 0], [0, 1, 0], 30], "black", { res: 2.2 });
