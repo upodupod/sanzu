@@ -38,6 +38,8 @@ export const pips = (c, lv) => (CHARM[c].v && lv ? `<i class="pp">${Array.from({
 const BIG = [[".zoom", 132], [".pz2", 96], [".pick", 58], [".ln", 48], [".call", 44]], pict = (e, k) => (queueMicrotask(() => { const q = BIG.find(([s]) => e.closest(s)); if (q) dressed(e, k, q[1]); }), e);
 export const ofu = (c, tag = "button", lv = 0) => { const e = el(tag, "of" + (CHARM[c].v && lv ? " lv" : ""), GL[c] + pips(c, lv)); e.style.setProperty("--f", tint(c)); e.style.setProperty("--r", RC[CHARM[c].r]); e.dataset.c = c; if (tag === "button") e.setAttribute("aria-label", CHARM[c].n + (CHARM[c].v && lv ? " レベル" + lv : "")); return pict(e, c); };
 // レア度。並・上・極の字と、極だけの虹の枠
+// 入れかわる文をぜんぶ重ねて置く。高さはいちばん長い文のまま。どれを見せても下の並びが動かない。返すのは見せる文を変える口
+export const stack = (e, L, now) => { const D = Object.entries(L).map(([k, s]) => Object.assign(el("span", "", s), { k })), show = (k) => D.forEach((s) => s.classList.toggle("on", s.k === k)); e.classList.add("stk"); e.replaceChildren(...D); show(now); return show; };
 export const rank = (r, cls = "") => `<span class="rk r${r} ${cls}">${["", "並", "上", "極"][r]}</span>`, frame = () => el("span", "fr" + (eco.on ? " still" : ""));
 export const relic = (k, tag = "span") => { const e = el(tag, "of rel", MORE[k].g); e.style.setProperty("--f", ["", "#d8c7b4", "#8fc4ff", "#ffd21f"][MORE[k].r]); e.dataset.c = k; if (tag === "button") e.setAttribute("aria-label", MORE[k].n); return pict(e, k); }; // 秘宝の印
 export const seal = (k) => { const e = el("span", "of mark", MG[k][0]); e.style.setProperty("--f", MG[k][1]); return e; }; // 札効果の印
@@ -156,24 +158,27 @@ const kick = () => { if (!S.on || raf) return; clearTimeout(nap); busy = false; 
 export function awake(on) { S.on = on; host.hidden = !on; cancelAnimationFrame(raf); clearTimeout(nap); raf = 0; if (on) { size(); kick(); } else reel.forEach((r) => { r.c.width = r.c.height = 0; r.key = ""; }); }
 function loop(t) {
   raf = 0; if (!S.on) return; const dt = Math.max(0, Math.min(0.05, (t - last) / 1000)); last = t; if (busy) tempo(dt); busy = false;
-  if (!game.hidden && men[0]) for (const i of [0, 1, 2]) { const m = men[i]; if (!m || !lg[i]?.width) continue; const rest = !m.a && (calm || m.rest > 0.9); if (!rest) busy = true; if (t - at[i] > (rest ? 66 : cost > 12 ? 95 : cost > 5.5 ? 55 : 30)) { const d = Math.min(0.1, (t - at[i]) / 1000); at[i] = t; rest ? still(i, m) : act(i, m, d); } }
-  air(t); spark(dt); if (bits_.length || dirty || shk > 0) busy = true; if (busy) raf = requestAnimationFrame(loop); else nap = setTimeout(() => (raf = requestAnimationFrame(loop)), 70);
+  if (!game.hidden && men[0]) for (const i of [0, 1, 2]) { const m = men[i]; if (!m || !lg[i]?.width) continue; const rest = !m.a && m.rest > 0.9; if (!rest) busy = true; if (t - at[i] > (rest ? (eco.on ? 78 : 30) : cost > 12 ? 95 : cost > 5.5 ? 55 : 30)) { const d = Math.min(0.1, (t - at[i]) / 1000); at[i] = t; rest ? still(i, m, d) : act(i, m, d); } }
+  air(t); spark(dt); if (bits_.length || dirty || shk > 0) busy = true; if (busy) raf = requestAnimationFrame(loop); else nap = setTimeout(() => (raf = requestAnimationFrame(loop)), eco.on ? 78 : 22);
 }
 function man(i, m, d) { const c = lg[i], g = c.getContext("2d"), z = c.z, w = c.width / z, h = c.height / z, s = h / 246; g.setTransform(z, 0, 0, z, 0, 0); g.clearRect(0, 0, w, h); if (c.fit) { m.draw(g, c.fit.x, c.fit.y, c.fit.s, !!i, d, { rimw: 9 }); c.now = -1; return; } m.draw(g, w * (i ? 0.55 : 0.43), h + 100 * s, s, !!i, d, { rimw: 9 }); c.now = -1; }
-// 背景の動き(灯り、水面、火の粉)。1秒に12回。省エネと「動きを減らす」の時、時間のかかるスマホでは止める
+// 背景の動き(灯り、水面、火の粉)。1秒に14回。「長もち」と時間のかかるスマホでは回数を減らす
 const veil = $("#over"); let when = 0, heavy = 0, clean = true; function air(t) {
-  if (t - when < 60) return; when = t; const c = $("#air"), W = innerWidth, H = innerHeight, g = c.getContext("2d"), off = calm || eco.on || heavy > 40 || rough || !S.G?.ground || game.hidden || veil.firstChild; if (off) { if (!clean) g.clearRect(0, 0, c.width, c.height); clean = true; return; }
-  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } else g.clearRect(0, 0, W, H); clean = false; const t0 = performance.now(); live(g, S.G.ground, W, H, t / 1000); heavy = Math.max(0, heavy + (performance.now() - t0 > 4 ? 3 : -1));
+  if (t - when < (eco.on ? 190 : heavy > 40 || rough ? 130 : 66)) return; when = t; const c = $("#air"), W = innerWidth, H = innerHeight, g = c.getContext("2d"), off = !S.G?.ground || game.hidden || veil.firstChild; if (off) { if (!clean) g.clearRect(0, 0, c.width, c.height); clean = true; return; }
+  if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } else g.clearRect(0, 0, W, H); clean = false; const t0 = performance.now(); live(g, S.G.ground, W, H, t / 1000); heavy = Math.max(0, Math.min(60, heavy + (performance.now() - t0 > 4 ? 3 : -1)));
 }
 // リーダーの絵に時間がかかるスマホでは、描く回数と細かさを減らして札の動きをなめらかに保つ
 function act(i, m, d) { const t0 = performance.now(); man(i, m, d); cost += (performance.now() - t0 - cost) * 0.05; if (cost > 10 && !rough) { rough = true; cost = 6; for (const c of lg) if (c.z > 1.2) { const k = 1.2 / c.z; c.width *= k; c.height *= k; c.z = 1.2; } } }
 // 待っている間の絵。吸って吐くまでの1息を描きため、あとは往復で使い回す。描き直しがほぼいらない
+// 描きためた絵は足もとを支えにゆっくり揺らす。1枚を貼るだけなので毎秒30回でも軽く、止まって見えない
+const sway = (g, r, x, y, W, H, m) => { const k = Math.min(1, (m.rest - 0.9) / 1.4) * (m.low ? 1.5 : 1), t = m.sw || 0; g.setTransform(1, 0, k * (0.017 * Math.sin(t * 1.15) + 0.008 * Math.sin(t * 2.3 + 1)), 1 + k * 0.011 * Math.sin(t * 2.1), -k * (0.017 * Math.sin(t * 1.15) + 0.008 * Math.sin(t * 2.3 + 1)) * H, -k * 0.011 * Math.sin(t * 2.1) * H); g.drawImage(r.c, x, y, W, H, 0, 0, W, H); };
 const reel = [0, 1, 2].map(() => ({ c: document.createElement("canvas"), key: "", has: [], on: false }));
-function still(i, m) {
-  const c = lg[i], r = reel[i], W = c.width, H = c.height, v = 2.1 + m.low * 2, N = Math.round(37.7 / v), key = [m.id, m.low, W, H, eco.on].join(); if (r.key !== key) { r.key = key; r.has = []; r.on = false; r.c.width = W * 6; r.c.height = H * Math.ceil(N / 6); }
-  const stop = calm || eco.on, d = stop ? 0 : Math.PI / v / N, a = (((m.t + d) * v + Math.PI / 2) / 6.28319) % 1, j = Math.min(N - 1, Math.floor((a < 0.5 ? a * 2 : 2 - a * 2) * N)), x = (j % 6) * W, y = Math.floor(j / 6) * H;
-  if (r.has[j]) { m.t += d; if (c.now === j) return; const g = c.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.drawImage(r.c, x, y, W, H, 0, 0, W, H); c.now = j; return; }
-  m.wait = 1; man(i, m, d); if (stop || j === 0 || j === N - 1) r.on = true; if (r.on) { r.c.getContext("2d").drawImage(c, x, y); r.has[j] = true; c.now = j; }
+function still(i, m, s) {
+  const c = lg[i], r = reel[i], W = c.width, H = c.height, v = 2.1 + m.low * 2, N = Math.round(37.7 / v), key = [m.id, m.low, W, H].join(); if (r.key !== key) { r.key = key; r.has = []; r.on = false; r.c.width = W * 6; r.c.height = H * Math.ceil(N / 6); }
+  m.rest += s; m.sw = (m.sw || 0) + s; const a = (((m.t + s) * v + Math.PI / 2) / 6.28319) % 1, j = Math.min(N - 1, Math.floor((a < 0.5 ? a * 2 : 2 - a * 2) * N)), x = (j % 6) * W, y = Math.floor(j / 6) * H;
+  const g = c.getContext("2d"), put = () => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); sway(g, r, x, y, W, H, m); };
+  if (r.has[j]) { m.t += s; return put(); }
+  if (j === 0 || j === N - 1) r.on = true; if (r.on) m.wait = 1; m.rest -= s; man(i, m, s); if (r.on) { r.c.getContext("2d").drawImage(c, x, y); r.has[j] = true; put(); }
 }
 
 // 火花

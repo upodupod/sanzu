@@ -3,15 +3,17 @@ import { T, U, V, dyed } from "./base.js";
 import { Figure, load } from "./figure.js";
 import { cl, mix } from "./acts.js";
 import { dye, kin } from "../skin.js";
+import { eco } from "../leaders.js";
 
-let gl = null, dead = false, lost = false; const sets = new Map(), cam = new T.PerspectiveCamera(36, 1, 0.05, 30), TAN = Math.tan(Math.PI / 10);
+const calm = matchMedia("(prefers-reduced-motion: reduce)"); // 揺れと光の点滅だけ止める
+let gl = null, dead = false, lost = false, told = null; const sets = new Map(), cam = new T.PerspectiveCamera(36, 1, 0.05, 30), TAN = Math.tan(Math.PI / 10);
 const letters = (s) => [...s].map((c, k) => `<span style="--k:${k}">${c}</span>`).join("");
 const el = (t, c, h = "") => { const e = document.createElement(t); e.className = c; e.innerHTML = h; return e; };
 function boot() {
   if (gl || dead) return !!gl; try { gl = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch { dead = true; return false; }
-  gl.outputColorSpace = T.LinearSRGBColorSpace; gl.setClearColor(0, 0); const me = gl; gl.domElement.addEventListener("webglcontextlost", () => { if (gl === me) dead = lost = true; }); /* 自分で捨てた後の知らせは遅れて届く。次の舞台を巻きこまない */ return true;
+  gl.outputColorSpace = T.LinearSRGBColorSpace; gl.setClearColor(0, 0); const me = gl; gl.domElement.addEventListener("webglcontextlost", () => { if (gl === me) { dead = lost = true; setTimeout(() => told?.(), 300); } }); /* 自分で捨てた後の知らせは遅れて届く。次の舞台を巻きこまない */ return true;
 }
-const size = (w, h, most = 1.5) => { const r = Math.min(most, devicePixelRatio || 1, Math.sqrt(9e5 / (w * h))), W = Math.round(w * r), H = Math.round(h * r), c = gl.domElement; if (c.width !== W || c.height !== H) gl.setSize(W, H, false); U.dot.value = Math.max(3.2, H / 105); cam.clearViewOffset(); cam.aspect = w / h; cam.fov = (Math.atan(TAN * Math.max(1, 0.92 / cam.aspect)) * 360) / Math.PI; cam.updateProjectionMatrix(); };
+const size = (w, h, most = 1.5) => { const r = Math.min(eco.on ? Math.min(1, most) : most, devicePixelRatio || 1, Math.sqrt(9e5 / (w * h))), W = Math.round(w * r), H = Math.round(h * r), c = gl.domElement; if (c.width !== W || c.height !== H) gl.setSize(W, H, false); U.dot.value = Math.max(3.2, H / 105); cam.clearViewOffset(); cam.aspect = w / h; cam.fov = (Math.atan(TAN * Math.max(1, 0.92 / cam.aspect)) * 360) / Math.PI; cam.updateProjectionMatrix(); };
 
 /* ---- 背景。網点の地、後光、走る線、月 ---- */
 const SKY = `varying vec2 u;uniform vec3 a,b,c,sc,sun;uniform float t,asp,ray,k,dot_,flash;float h(float n){return fract(sin(n*127.1+3.7)*43758.5453);}
@@ -43,7 +45,7 @@ class Stage3 {
     for (const s of [0, 1, 2, 4]) this.dust[s] = new Dust(this.sc, s); dyed(id, () => A.make?.(this)); this.keys = steps(A.keys, this.d.stand); this.reset();
   }
   reset() { this.fl = 0; this.jo = 0; this.done = 0; this.tb = 0; for (const s in this.dust) this.dust[s].L = []; for (const w of this.waves) w.visible = false; this.sfx = null; }
-  jolt(v) { this.jo = Math.max(this.jo, v); } flash(v) { this.fl = Math.max(this.fl, v); } sound(n) { this.sfx?.(n); }
+  jolt(v) { if (!calm.matches) this.jo = Math.max(this.jo, v); } flash(v) { this.fl = Math.max(this.fl, calm.matches ? v * 0.2 : v); } sound(n) { this.sfx?.(n); }
   beat(gap) { if (this.t - this.tb < gap && this.t >= this.tb) return false; this.tb = this.t; return true; }
   ring(p, col, size, life = 0.5) { const m = this.waves[this.w++ % 4]; m.position.set(...p); m.material.uniforms.c.value.set(this.F(col)); m.a = 0; m.life = life; m.size = size; m.visible = true; }
   puff(p, n, { col, v = 2, size = 0.1, shape = 0, g = 0, up = 0, wide = 0, life = 0.9 }) { const C = col.map((c) => new T.Color(this.F(c))); for (let i = 0; i < n; i++) { const a = this.r() * 6.283, b = Math.acos(this.r() * 2 - 1), s = v * (0.35 + this.r() * 0.8); this.dust[shape].add(V(p[0] + (this.r() - 0.5) * 2 * wide, p[1] + (this.r() - 0.5) * wide * 0.4, p[2] + (this.r() - 0.5) * wide), C[i % C.length], V(Math.cos(a) * Math.sin(b) * s, Math.abs(Math.cos(b)) * s * 0.7 + up * (0.4 + this.r()), Math.sin(a) * Math.sin(b) * s * 0.7), size * (0.55 + this.r() * 0.7), g, life * (0.6 + this.r() * 0.6)); } }
@@ -69,16 +71,16 @@ export async function warm(ids) {
 export function cancel() { for (const e of document.querySelectorAll(".c3,.c3s")) e.remove(); }
 export const able = (id) => !dead && !!gl && sets.has(id);
 export function drop() { cancel(); for (const S of sets.values()) S.free(); sets.clear(); if (gl) { const g = gl; gl = null; g.domElement.remove(); g.dispose(); if (!dead) g.forceContextLoss(); } dead = lost = false; }
-export const gone = () => lost; // 裏に回した間に、端末が絵の置き場を取り上げた
+export const onlost = (f) => (told = f); export const gone = () => lost; // 裏に回した間に、端末が絵の置き場を取り上げた
 
 /* ---- 奥義のカットイン。2.5秒。押すと飛ばせる ---- */
 export const LEN = 2.5; // 秒。ここを変えれば全員の長さがそろって変わる
 export function play(id, { host, name, text, tag = "奥義", sfx = () => {}, len = LEN }) {
-  const S = able(id) && sets.get(id); if (!S) return null; S.reset(); const wide = innerWidth > innerHeight * 1.15, e = el("div", "c3" + (wide ? " wide" : ""), `<i class="b1"></i><div class="v"></div><i class="b2"></i><div class="nm"><small>${tag}</small><b>${letters(name)}</b><p>${text}</p></div><em>押すと飛ばす</em>`), box = e.children[1]; e.style.cssText = `--a:${S.F(S.A.c[0])};--b:${S.F(S.A.c[1])};--g:${S.F(S.A.c[2])};--n:${[...name].length};--s:${len / 3}s`; box.append(gl.domElement); host.append(e); const w = box.clientWidth, h = box.clientHeight; size(w, h); if (wide) cam.setViewOffset(w, h, -w * 0.15, 0, w, h); // 横向きでは技名のぶん右へ寄せる
+  const S = able(id) && sets.get(id); if (!S) return false; S.reset(); const wide = innerWidth > innerHeight * 1.15, e = el("div", "c3" + (wide ? " wide" : ""), `<i class="b1"></i><div class="v"></div><i class="b2"></i><div class="nm"><small>${tag}</small><b>${letters(name)}</b><p>${text}</p></div><em>押すと飛ばす</em>`), box = e.children[1]; e.style.cssText = `--a:${S.F(S.A.c[0])};--b:${S.F(S.A.c[1])};--g:${S.F(S.A.c[2])};--n:${[...name].length};--s:${len / 3}s`; box.append(gl.domElement); host.append(e); const w = box.clientWidth, h = box.clientHeight; size(w, h); if (wide) cam.setViewOffset(w, h, -w * 0.15, 0, w, h); // 横向きでは技名のぶん右へ寄せる
   let t = 0, last = 0, out = 0, end; const H = [[0, "cut_in"], [1.04, "u_" + kin(id)], [1.24, "cut_name"]], T0 = performance.now(), fin = new Promise((r) => (end = r)); let n = 0; e.addEventListener("pointerdown", (v) => { v.stopPropagation(); if (t > 0.2) out ||= t; }); for (const k of ["pointerup", "click"]) e.addEventListener(k, (v) => v.stopPropagation());
   const loop = (now) => {
-    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0) * (3 / len); last = now; t += dt; if (dead || !e.isConnected) { e.remove(); return end(); } while (n < H.length && t >= H[n][0]) { if (!out) sfx(H[n][1]); n++; }
-    S.step(t, dt); paint(S); if (t > 2.78) out ||= t; if (out && !e.classList.contains("out")) e.classList.add("out"); if ((out && t > out + 0.2) || performance.now() - T0 > 6000) { e.remove(); return end(); } requestAnimationFrame(loop);
+    const dt = Math.min(0.05, last ? (now - last) / 1000 : 0) * (3 / len); last = now; t += dt; if (dead || !e.isConnected) { e.remove(); return end(true); } while (n < H.length && t >= H[n][0]) { if (!out) sfx(H[n][1]); n++; }
+    S.step(t, dt); paint(S); if (t > 2.78) out ||= t; if (out && !e.classList.contains("out")) e.classList.add("out"); if ((out && t > out + 0.2) || performance.now() - T0 > 6000) { e.remove(); return end(true); } requestAnimationFrame(loop);
   }; requestAnimationFrame(loop); return fin;
 }
 

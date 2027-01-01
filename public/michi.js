@@ -124,7 +124,7 @@ async function deed(q) {
 }
 // 奥義。帯が流れたあと、効きめをその場所で見せる
 async function ult(q) {
-  const { i, id } = q, [x, y] = from(i), [fx, fy] = heart(1); ctl.off(); act(i, "ult"); T.shutBox(); const U_ = M.ULT[id]; await (C3.play(G.p[i].id, { host: $("#game").parentNode, name: U_.n, text: U_.t, tag: i ? "相棒の奥義" : "奥義", sfx }) || T.ultBand(G, i, id)); stop(); if (q.L && q.N) { if (id === "kitsune") q.L.forEach((c, k) => { const n = slots.indexOf(c); burst(...spot(c), ["#ff9a1f", GOLD, "#fff"], 12, 240, "petal"); if (n >= 0) slots[n] = q.N[k]; }); sfx("flip"); }
+  const { i, id } = q, [x, y] = from(i), [fx, fy] = heart(1); ctl.off(); act(i, "ult"); T.shutBox(); const U_ = M.ULT[id]; (await C3.play(G.p[i].id, { host: $("#game").parentNode, name: U_.n, text: U_.t, tag: i ? "相棒の奥義" : "奥義", sfx })) || (await T.ultBand(G, i, id)); stop(); if (q.L && q.N) { if (id === "kitsune") q.L.forEach((c, k) => { const n = slots.indexOf(c); burst(...spot(c), ["#ff9a1f", GOLD, "#fff"], 12, 240, "petal"); if (n >= 0) slots[n] = q.N[k]; }); sfx("flip"); }
   if (id === "mukuro") { sfx("block"); ring(T.axis(), L.me.y, "#8fa6ff", 200, 18); } else if (id === "tanu") { sfx("nagare"); pop(fx, fy - 50 * L.u, "すやすや", { size: 30, col: MINT, ms: 1300 }); } else if (id === "biwa") { sfx("f_mori"); rays(fx, fy, GOLD, 170, 0.5); } else if (id === "oni") { sfx("rage"); rays(x, y, RED, 200, 0.7); } else { rays(x, y, GOLD, 180, 0.6); sfx("reveal"); }
   place(G); if (q.ink) { stain(G); for (const c in q.ink) if (node(+c)) burst(...spot(+c), [GOLD, "#fff"], 6, 160, "spark"); } if (!i && (q.new || q.N)) { fresh([...(q.new || []), ...(id === "kubi" ? q.N : [])]); setTimeout(() => S.G && fresh(), 2200); } hud(); await nap(260); return omen(G, q.fx || []);
 }

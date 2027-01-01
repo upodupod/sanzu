@@ -39,8 +39,8 @@ export class Fighter {
   // x,y: 足もと。s: 大きさ(1で背が330)。flip: 左を向く。flat: 1色でぬる(影絵)。dry: 描かずに、髪や布だけを進める
   draw(g, x, y, s, flip, dt, { rim = "#fff", rimw = 11, flat = null, drop = "rgba(10,0,14,.6)", cap = 9, only, dry } = {}) {
     this.t += dt; if (this.a) { this.k += dt; if (this.k > LONG[this.a]) this.a = null; }
-    // rest: 何も起きていない秒数。立っているだけの間は描き直しを1秒に15回までに減らす
-    if ((this.a && this.k < 2.5) || this.low !== this.was) { this.rest = 0; this.was = this.low; } else this.rest += dt; const beat = this.rest <= 0.9 ? pace : eco.on ? 1e9 : Math.max(pace, 1 / 15.5); const o = this.aim(), q = this.pose, f = 1 - Math.exp(-dt * 34); for (const k of ["lean", "arm", "crouch", "head", "rage", "dx", "dy", "rot"]) q[k] += (o[k] - q[k]) * f; const t = this.t, hurt = this.low;
+    // rest: 何も起きていない秒数。立っているだけの間は描き直しを1秒に20回までに減らす。「長もち」でも止めない
+    if ((this.a && this.k < 2.5) || this.low !== this.was) { this.rest = 0; this.was = this.low; } else this.rest += dt; const beat = this.rest <= 0.9 ? pace : Math.max(pace, eco.on ? 1 / 11 : 1 / 20); const o = this.aim(), q = this.pose, f = 1 - Math.exp(-dt * 34); for (const k of ["lean", "arm", "crouch", "head", "rage", "dx", "dy", "rot"]) q[k] += (o[k] - q[k]) * f; const t = this.t, hurt = this.low;
     // 別の紙に描いてから貼る。描き直しは1秒に25回まで
     rimw *= THIN; const M = g.getTransform(), m = Math.min(cap, Math.hypot(M.a, M.b) * s) * (dt ? fine : 1), z = step(m), W = 660, H = 540, c = (this.c ||= document.createElement("canvas")), w = Math.ceil(W * m), h = Math.ceil(H * m), key = [w, h, rim, rimw, flat, drop, flip, o.flash].join(); this.wait = (this.wait || 0) + dt;
     if (key !== this.key || this.wait > beat || !dt) {
@@ -55,7 +55,7 @@ export class Fighter {
 }
 const THIN = 0.62, step = (m) => Math.max(0.25, Math.ceil(m * 5) / 5); // 白いふちの細さ、部品の絵の細かさ
 let shadow, pace = 1 / 25;
-// 電池「長もち」。戦いを1秒に30回にして、待っている間のリーダーを止める。このスマホだけの設定
+// 電池「長もち」。戦いを1秒に30回にして、待っている間のリーダーも少ない枚数で動かす。このスマホだけの設定
 export const eco = { on: false, set(v) { this.on = v; try { localStorage["sanzu-eco"] = v ? "1" : ""; } catch {} } }; try { eco.on = localStorage["sanzu-eco"] === "1"; } catch {}
 // 部品の置き場。古いものから捨てる
 const banks = new Map(), bank = (k) => { let b = banks.get(k); if (b) banks.delete(k); else b = new Map(); banks.set(k, b); if (banks.size > 14) banks.delete([...banks.keys()].find((q) => !keep.has(q)) ?? k); return b; };
@@ -69,7 +69,8 @@ export function* fit(id, s, { rim = "#fff", rimw = 11, cap = 9 } = {}) {
   for (const mouth of [true, false]) for (const _ of sew(f, z, rim, rimw, mouth)) { yield; if (now !== turn) return; }
 }
 // 遅いスマホでは、描き直す回数をへらし、それでも遅ければ絵を少し粗くする(行ったり来たりしないよう、戻さない)
-let slow = 0, held = 0, fine = 1; export function tempo(dt) { const q = dt > 0.045 ? 0.18 : 0.05; slow = slow * (1 - q) + (dt > 0.024 ? q : 0); pace = slow > 0.7 && fine <= 0.5 ? 1 / 6 : slow > 0.5 ? 1 / 14 : slow > 0.2 ? 1 / 18 : 1 / 25; held = slow > 0.6 ? held + 1 : 0; if (held > 12 && fine > 0.5) { fine = fine > 0.8 ? 0.72 : 0.5; held = 0; } }
+// beat: 画面が書きかわる間隔。低電力モードのスマホは初めから1秒に30回。それを遅さと見まちがえない
+let slow = 0, held = 0, fine = 1, beat = 1 / 60; export function tempo(dt) { if (dt > 0.004) beat = dt < beat ? beat * 0.8 + dt * 0.2 : Math.min(1 / 29, beat + (dt - beat) * 0.06); const q = dt > 0.045 ? 0.18 : 0.05; slow = slow * (1 - q) + (dt > Math.max(0.024, beat * 1.3) ? q : 0); pace = slow > 0.7 && fine <= 0.5 ? 1 / 6 : slow > 0.5 ? 1 / 14 : slow > 0.2 ? 1 / 18 : 1 / 25; held = slow > 0.6 ? held + 1 : 0; if (held > 12 && fine > 0.5) { fine = fine > 0.8 ? 0.72 : 0.5; held = 0; } }
 // 全身にかける光。左上は明るく、足もとは紫に沈む
 const fits = new Map(); function shade(w, h) { const k = w * 9999 + h; let c = fits.get(k); if (!c) { c = Object.assign(document.createElement("canvas"), { width: w, height: h }); const g = c.getContext("2d"), a = g.createLinearGradient(w * 0.3, h * 0.1, w * 0.52, h); a.addColorStop(0, "rgba(255,236,206,.13)"); a.addColorStop(0.4, "rgba(255,236,206,0)"); a.addColorStop(0.55, "rgba(38,4,50,0)"); a.addColorStop(1, "rgba(38,4,50,.4)"); g.fillStyle = a; g.fillRect(0, 0, w, h); if (fits.size > 5) fits.clear(); fits.set(k, c); } return c; }
 // 顔のあたりを切り抜いた絵。選ぶ画面の札や、名前の横に使う
