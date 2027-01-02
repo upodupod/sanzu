@@ -19,7 +19,7 @@ const count = (d) => Math.round(Date.UTC(Math.floor(d / 1e4), (Math.floor(d / 10
 export const daily = (d) => { const n = count(d), ids = Object.keys(LIKE), ks = Object.keys(RULE); return { d, me: ids[(n * 5) % ids.length], k: ks[(n * 3) % ks.length], date: `${Math.floor(d / 100) % 100}/${d % 100}` }; };
 export function open(d) {
   const q = daily(d), R = RULE[q.k].set, T = Object.assign(begin(q.me, "futsu"), { day: d, rule: q.k }, R), r = dice(d, 99); T.max = Math.round(LEVEL.futsu.me * (R.cut || 1)); T.life = R.hp || T.max;
-  if (R.gem) { const mine = only(T), L = Object.keys(CHARM).filter((c) => CHARM[c].r === 3 && (!CHARM[c].k || mine(c))); T.ch.push(L[Math.floor(r() * L.length)]); if (CHARM[T.ch[0]].v) T.lv[T.ch[0]] = 1; }
+  if (R.gem) { const mine = only(T), L = Object.keys(CHARM).filter((c) => CHARM[c].r === 3 && !CHARM[c].co && (!CHARM[c].k || mine(c))); T.ch.push(L[Math.floor(r() * L.length)]); if (CHARM[T.ch[0]].v) T.lv[T.ch[0]] = 1; }
   for (let n = R.seal || 0; n > 0; ) { const m = marks(T, r)[0]; for (const c of m.C.slice(0, n)) { T.mk[c] = m.k; n--; } }
   return T;
 }

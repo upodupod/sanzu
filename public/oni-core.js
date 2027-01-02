@@ -119,6 +119,7 @@ export const CHARM = {
   soshin: { n: "総身彫り", k: "hori", r: 2, t: "札効果の札を6枚取って上がれば倍率+3" },
 };
 export const COMMON = ["カス", "短冊", "タネ", "光", "酒", "月", "備え"]; // 共通のお守りの並べ方
+export const FRESH = ["斬り", "奥義", "変わり札"]; // 道連れだけにある並び
 // レベル。持っていなければ0。num はいま足される数、say は数字を入れた説明
 export const lvOf = (p, k) => (p.ch.has(k) ? p.lv?.[k] || 1 : 0), num = (p, k) => (CHARM[k].v || 0) * lvOf(p, k);
 export const say = (k, lv = 1) => (CHARM[k].v ? CHARM[k].t.replace("#", CHARM[k].v * (lv || 1)) : CHARM[k].t);

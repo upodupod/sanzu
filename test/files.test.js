@@ -21,7 +21,7 @@ test("画面のファイル: 指2本で拡大する書き方が残っていな�
 });
 
 test("画面のファイル: お守りと秘宝の絵、札の裏の絵が全部ある", async () => {
-  const at = (f) => import(new URL(f, DIR)), [{ CHARM }, { RELIC }, { WHERE }, { BACK }, ...M] = await Promise.all(["oni-core.js", "michi-core.js", "feat.js", "oni-back.js", "mark/a.js", "mark/b.js", "mark/rel.js"].map(at)), has = Object.assign({}, ...M.map((m) => m.default));
+  const at = (f) => import(new URL(f, DIR)), [{ CHARM }, { RELIC }, { WHERE }, { BACK }, ...M] = await Promise.all(["oni-core.js", "michi-core.js", "feat.js", "oni-back.js", "mark/a.js", "mark/b.js", "mark/c.js", "mark/d.js", "mark/rel.js", "mark/rel2.js"].map(at)), has = Object.assign({}, ...M.map((m) => m.default));
   for (const k of [...Object.keys(CHARM), ...Object.keys(RELIC)]) assert.equal(typeof has[k], "function", k); assert.deepEqual(Object.keys(BACK).sort(), ["oni", ...Object.keys(WHERE)].sort());
 });
 

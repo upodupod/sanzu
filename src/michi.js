@@ -26,8 +26,8 @@ export class Michi {
   kit(i) { const T = this.T; return { p: this.pair(i, T.p).map((p) => ({ id: p.id, ch: [...p.ch], lv: { ...p.lv }, g: { ...p.g }, u: p.u, out: !!p.out })), mk: { ...T.mk }, cut: [...T.cut], rel: [...T.rel], mix: [...T.mix], soft: T.soft, deep: T.deep, day: T.day, life: T.life, max: T.max, fl: T.fl, step: T.step }; }
   // 席 i から見た戦い。k0: 受け取った手の番号
   view(i) {
-    const G = this.G, s = M.sees(G), one = (p) => ({ h: [...p.hand], left: p.left, u: p.u, out: p.out, gave: p.gave, to: p.to, ch: [...p.ch], g: { ...p.g }, ...(p.seal.length && { seal: [...p.seal] }) }), { life, koi, turn, chain, hurt, sore, koied, wave, half, hush, mute, doku, bead, sum, at } = G;
-    return { k0: this.ack[i], f: [...G.field], d: G.deck.length, ka: G.deck.filter((c) => c > 47).sort((a, b) => a - b), out: [...G.out].sort((a, b) => a - b), cap: [...G.cap], aim: { ...G.aim }, ...(Object.keys(G.bake).length && { bake: { ...G.bake } }), tmp: { ...G.tmp }, m: G.mult, by: { ...G.by }, st: { ...G.st }, tn: { ...G.tn }, foes: G.foes.map((f) => ({ ...f })), life, koi, turn, chain, hurt, sore, koied, wave, half, hush, mute, doku, bead, sum, at, ...(G.sin && { sin: G.sin }), ...(G.read && { read: G.read }), p: this.pair(i, G.p).map(one), wish: this.pair(i, this.wish), ...(s && { top: G.deck.slice(0, s) }) };
+    const G = this.G, s = M.sees(G), one = (p) => ({ h: [...p.hand], left: p.left, u: p.u, out: p.out, gave: p.gave, to: p.to, ch: [...p.ch], g: { ...p.g }, ...(p.seal.length && { seal: [...p.seal] }) }), { life, koi, turn, chain, hurt, sore, koied, wave, half, hush, mute, doku, bead, sum, at, cnt } = G;
+    return { k0: this.ack[i], f: [...G.field], d: G.deck.length, ka: G.deck.filter((c) => c > 47).sort((a, b) => a - b), out: [...G.out].sort((a, b) => a - b), cap: [...G.cap], aim: { ...G.aim }, ...(Object.keys(G.bake).length && { bake: { ...G.bake } }), tmp: { ...G.tmp }, m: G.mult, by: { ...G.by }, keep: { ...G.keep }, cnt, rel: [...G.rel], st: { ...G.st }, tn: { ...G.tn }, foes: G.foes.map((f) => ({ ...f })), life, koi, turn, chain, hurt, sore, koied, wave, half, hush, mute, doku, bead, sum, at, ...(G.sin && { sin: G.sin }), ...(G.read && { read: G.read }), p: this.pair(i, G.p).map(one), wish: this.pair(i, this.wish), ...(s && { top: G.deck.slice(0, s) }) };
   }
   intro(i) {
     this.q[i] = []; const p = { me: i, n: this.on.length, ph: this.ph, kit: this.kit(i), set: this.T.p.map((q) => !!q.id) }; if (this.ph === "gift") p.now = this.given(i); if (this.ph === "trove") p.now = this.found(i); if (this.ph === "road") p.now = this.forked(i); if (this.ph === "stop") p.now = this.stopped(i);
@@ -105,7 +105,7 @@ export class Michi {
   clash(q) { const T = this.T; T.foe = R.beast(T, T.step, q); T.soft = 0; this.ph = "fight"; this.G = M.battle(T, T.foe, this.r, T.day && ((n) => this.die(100 + n))); this.line = []; this.wish = []; this.say = []; this.all((i) => ({ t: "meet", foe: T.foe, kit: this.kit(i) })); this.pump(M.open(this.G)); }
   chosen() {
     const B = this.on.map((i) => this.votes[i]); if (B.length > 1 && B[0] !== B[1] && R.twins(this.T, B[0], B[1])) for (const i of this.on) this.votes[i] = B[0];
-    const A = this.on, v = this.votes[A[0]]; if (v === undefined || !A.every((i) => this.votes[i] === v)) return this.all((i) => ({ t: "picked", pick: this.picks(i) })); const T = this.T, q = T.map[T.step][v]; this.votes = []; T.trail.push(v);
+    const A = this.on, v = this.votes[A[0]]; if (v === undefined || !A.every((i) => this.votes[i] === v)) return this.all((i) => ({ t: "picked", pick: this.picks(i) })); const T = this.T, q = T.map[T.step][v]; this.votes = []; T.trail.push(v); if (T.step && T.rel.includes("waraji")) T.life = Math.min(T.max, T.life + 2);
     if (q.id) return this.clash(q); T.step++; if (q.k === "chest") return this.treasure(3);
     this.ph = "stop"; this.stop = { k: q.k, ev: q.ev, got: T.p.map(() => null), L: T.p.map((p, i) => (q.k === "shop" && !p.out ? R.wares(T, i, this.die(30 + i)) : [])), rel: q.k === "shop" ? R.relics(T, this.die(32), 1)[0] : undefined, n: 0 }; this.all((i) => this.stopped(i));
   }
@@ -132,7 +132,7 @@ export class Michi {
   onward(o) { this.stop = null; this.votes = []; if (o) this.all((i) => ({ t: "news", ...o, kit: this.kit(i) })); this.fork(); }
   // 戦いの終わり
   won(win) {
-    const G = this.G, T = this.T; T.life = Math.max(0, G.life); G.p.forEach((p, i) => { T.p[i].ch = [...p.ch, ...p.seal]; T.p[i].g = p.g; T.p[i].u = p.u; }); if (!win) return this.end(false); T.down++; const boss = M.BOSS.includes(T.foe.id); if (boss && T.fl === R.FLOORS - 1) return this.end(true);
+    const G = this.G, T = this.T; T.life = Math.max(0, G.life); T.rel = T.rel.filter((k) => G.rel.has(k)); G.p.forEach((p, i) => { T.p[i].ch = [...p.ch, ...p.seal]; T.p[i].g = p.g; T.p[i].u = p.u; }); if (!win) return this.end(false); T.down++; const boss = M.BOSS.includes(T.foe.id); if (boss && T.fl === R.FLOORS - 1) return this.end(true);
     if (boss) { const n = R.descend(T, this.die(2)); this.G = null; this.all((i) => ({ t: "won", rest: n, boss: 1, kit: this.kit(i) })); return this.reward(3); }
     const n = R.rest(T); T.life = Math.min(T.max, T.life + n); T.step++; this.G = null; this.all((i) => ({ t: "won", rest: n, kit: this.kit(i) })); this.reward(T.foe.hard ? 2 : 0);
   }

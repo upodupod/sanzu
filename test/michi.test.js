@@ -185,7 +185,7 @@ test("道連れ: 会った妖怪とたおした数の記録、実績の条件、
   assert.equal(D.record().top, 0); assert.equal(D.clear(0, "oni").open, 1); assert.ok(!D.clear(0, "oni").open); assert.equal(D.record().top, 1); box["sanzu-michi-deep"] = "{こわれた"; assert.equal(D.record().top, 0);
 });
 test("道連れ: 長い戦いは敵が焦れて、数字が番ごとに増える", () => {
-  for (const [id, n] of [["susu", 10], ["umi", 16]]) { const G = start(2, id); G.turn = n; assert.ok(!kinds(run(M.plan(G))).includes("late")); assert.equal(M.late(G), 0); assert.ok(!M.states(G).some((s) => s.x === "late")); const v = M.power(G, G.foes[0], 20); G.turn++; assert.ok(kinds(run(M.plan(G))).includes("late")); assert.equal(M.states(G).find((s) => s.x === "late").v, "+10%"); G.turn++; assert.ok(!kinds(run(M.plan(G))).includes("late")); assert.ok(M.power(G, G.foes[0], 20) > v); }
+  for (const [id, n] of [["susu", M.LATE[0]], ["umi", M.LATE[1]]]) { const G = start(2, id); G.turn = n; assert.ok(!kinds(run(M.plan(G))).includes("late")); assert.equal(M.late(G), 0); assert.ok(!M.states(G).some((s) => s.x === "late")); const v = M.power(G, G.foes[0], 20); G.turn++; assert.ok(kinds(run(M.plan(G))).includes("late")); assert.equal(M.states(G).find((s) => s.x === "late").v, `+${M.LATE[2]}%`); G.turn++; assert.ok(!kinds(run(M.plan(G))).includes("late")); assert.ok(M.power(G, G.foes[0], 20) > v); }
 });
 test("道連れ: 奥義に要る札はリーダーと人数ごと", () => {
   for (const id of R.LEADERS) for (const n of [1, 2]) { const T = R.start(n); T.p.forEach((p) => (p.id = id)); const G = M.battle(T, R.beast(T, 0, { id: "susu", k: "foe" }), rng(3)), U = M.ULT[id]; assert.equal(M.need(G, 0), n < 2 ? U.s : U.c); assert.ok(Math.min(U.s, U.c) >= 7 && Math.max(U.s, U.c) <= 36, id); }
@@ -279,7 +279,7 @@ test("道連れ: 相棒が選んでいる途中で抜けても続く。その間
 test("道連れ: 「自分だけ」の印は持った人の手札だけが変わるお守りに付く。相棒の手札は変わらない", () => {
   const look = (k) => { const T = R.start(2); T.p[0].id = "oni"; T.p[1].id = "hebi"; T.mk = { 0: "haku", 8: "haku", 16: "haku" }; if (k) { T.p[0].ch = [k]; T.p[0].lv = { [k]: 1 }; } const G = M.battle(T, R.beast(T, 1, { k: "foe", id: M.FLOOR[0].foe[0] }), rng(5)); run(M.open(G, true)); return [G.p[0].hand.length + (G.p[0].hand.includes(CO.WILD) ? 1 : 0), G.p[1].hand.length]; };
   const [mine, his] = look(), own = []; for (const k of Object.keys(CO.CHARM).filter((k) => !M.NO.includes(k))) { const [a, b] = look(k); assert.equal(b, his, k); if (a !== mine) own.push(k); }
-  assert.deepEqual(own.sort(), Object.keys(M.CO).filter((k) => M.CO[k].own).sort()); assert.ok(own.includes("mangetsu") && M.CO.mangetsu.own === 2);
+  const mark = (k) => (M.CO[k] || CO.CHARM[k]).own; assert.deepEqual(own.filter((k) => !mark(k)), []); assert.deepEqual(own.filter((k) => !CO.CHARM[k].co).sort(), Object.keys(M.CO).filter((k) => M.CO[k].own).sort()); assert.ok(own.includes("mangetsu") && M.CO.mangetsu.own === 2);
 });
 test("道連れ: お守りと札効果で増えるめくりは手札1枚につき2枚まで。山札は1番で尽きない", () => {
   const ready = (ch, lv = {}) => { const G = lay(start(2), { hand: [0], field: [1, 9, 13, 21], dry: false }); G.p[0].ch = new Set(ch); G.p[1].ch = new Set(ch); for (const p of G.p) Object.assign(p.lv, lv); M.tie(G); G.p[0].left = 1; return G; }, draws = (L) => L.filter((q) => q.t === "draw" && q.c < 48).length;
@@ -288,4 +288,33 @@ test("道連れ: お守りと札効果で増えるめくりは手札1枚につ�
   // ぜんぶ重ねても3枚。レベルを上げた篝火と波に乗るはめくる枚数でなく痛みが増える
   const all = ["kagari", "nidomi", "ushi", "nami", "hiroi"], top = Object.fromEntries(all.map((k) => [k, 3])); for (let s = 0; s < 30; s++) { G = ready(all, top); G.wave = 1; G.tmp = { 0: "yobi", 1: "yobi" }; G.deck = [...G.deck.slice(s % 20), ...G.deck.slice(0, s % 20)]; assert.ok(draws(run(M.play(G, 0, 0, 1))) <= 3); }
   const hurt = (lv) => { G = ready(["kagari"], { kagari: lv }); G.deck = [40, 36, ...G.deck.filter((c) => c !== 40 && c !== 36)]; return run(M.play(G, 0, 0, 1)).filter((q) => q.t === "harm" && q.by === "kagari").reduce((a, q) => a + q.n, 0); }; assert.ok(hurt(3) > hurt(1) && hurt(1) > 0); G = ready(["nami"]); const calm = M.edge(G, 1); G.wave = 1; assert.ok(M.edge(G, 1) > calm);
+});
+/* ---- 道連れだけのお守りと、増えた秘宝 ---- */
+const X_ = await import("../public/michi-charm.js"), O_ = await import("../public/oni-trip.js"), wearing = (ch, rel = [], n = 1, id = "susu") => { const T = R.start(n); T.mix = []; T.p.forEach((p, i) => (p.id = ["kitsune", "kapa"][i])); T.p[0].ch = [...ch]; for (const c of ch) if (CHARM[c].v) T.p[0].lv[c] = 1; for (const k of rel) R.hold(T, k); const G = M.battle(T, { id, hard: false, at: 1, L: [{ id, life: 9000 }] }, rng(3)); for (const _ of M.open(G)); return G; };
+test("道連れだけのお守り: 鬼札の並びには出ない。道連れでは専用と極も並ぶ", () => {
+  const co = Object.keys(X_.EXTRA); assert.equal(co.length, 43); assert.ok(co.every((k) => CHARM[k].co && CHARM[k].g.length === 1 && CHARM[k].t && (CHARM[k].k || CHARM[k].f)));
+  const draw = (o) => { const S = new Set(), r = rng(9); for (let n = 0; n < 900; n++) for (const c of O_.charms({ me: R.LEADERS[n % 13], ch: [], lv: {}, s: n % 4, ...o }, r)) S.add(c); return S; }, a = draw({}), b = draw({ co: 1 }); assert.ok(![...a].some((k) => CHARM[k].co)); assert.ok(co.filter((k) => b.has(k)).length > 38, String(co.filter((k) => !b.has(k))));
+  const r = rng(4); for (let n = 0; n < 200; n++) assert.ok(O_.charms({ me: R.LEADERS[n % 13], ch: [], lv: {}, s: n % 4, co: 1, top: 1 }, r).some((c) => CHARM[c].r === 3));
+});
+test("道連れだけのお守り: 倍率、毒、写し、狙いよけ、札の枚数", () => {
+  // 免許皆伝: 奥義のたび倍率+1。放っても残る
+  let G = wearing(["kaiden"]); G.p[0].u = 99; const was = M.mul(G); run(M.ult(G, 0)); assert.equal(M.mul(G) - was, 1); assert.equal(G.keep.kaiden, 1);
+  // 毒: 番の終わりに敵の命が減り、半分に薄まる。毒沼なら薄まらない
+  for (const [ch, left] of [[["mushi"], (v) => Math.floor(v / 2)], [["mushi", "numa"], (v) => v]]) { G = wearing(ch); const v = G.foes[0].ven, hp = G.foes[0].life; assert.ok(v > 0); G.aim = {}; const E = run(M.close(G)); assert.equal(E.find((q) => q.t === "harm" && q.by === "ven").n, v); assert.ok(hp - G.foes[0].life >= v); assert.ok(G.foes[0].ven >= left(v)); }
+  // 不動明王: いちばん重い狙いを1つ受けない
+  G = lay(wearing(["fudo"]), { field: [4, 12], aim: { 4: [7], 12: [20] } }); const two = M.due(G); assert.equal(two, 7); const hp = G.life; run(M.close(G)); assert.equal(hp - G.life, 7);
+  // 早駆け: 1枚多く出せて手札は2枚少ない
+  const [a, b] = [wearing([]), wearing(["hayagake"])]; assert.equal(b.p[0].left - a.p[0].left, 1); assert.equal(M.room(a, 0) - M.room(b, 0), 2);
+  // 恋文: 短冊3枚以上で放つ時だけ
+  for (const [cap, n] of [[[1, 5, 9], 3], [[1, 5], 0]]) { G = lay(wearing(["fumi"]), { cap }); G.life = 30; run(M.loose(G)); assert.equal(G.life, 30 + n); }
+  // 見通しの写しで遊んでも元の戦いは変わらない
+  G = wearing(["numa", "mushi", "kaiden", "kakushi"], ["tsuru", "soroban"]); const keep = JSON.stringify([G.keep, G.foes, G.cnt, G.tmp, [...G.rel], G.life]), Z = M.clone(G); for (let t = 0; t < 6 && !Z.over; t++) { const c = Z.p[0].hand[0]; if (c === undefined || !M.playable(Z, 0)) break; const A = M.catches(Z, c, 0, true); run(M.play(Z, 0, c, A[0]?.[0] ?? null)); } run(M.close(Z)); assert.equal(JSON.stringify([G.keep, G.foes, G.cnt, G.tmp, [...G.rel], G.life]), keep);
+});
+test("秘宝: 40種。兜、注連縄、折り鶴、御神木、人魂提灯、砂時計、草鞋、薬籠", () => {
+  assert.equal(Object.keys(M.RELIC).length, 40); assert.ok(Object.values(M.RELIC).every((q) => q.g.length === 1 && q.t && q.n));
+  const due = (rel) => { const G = lay(wearing([], rel), { field: [4], aim: { 4: [20] } }); return M.due(G); }; assert.equal(due(["kabuto"]), due([]) / 2); { const G = wearing([], ["nawa"]); assert.equal(M.fury(G), 0); assert.ok(M.fury(wearing([])) > 0); }
+  let G = lay(wearing([], ["tsuru"]), { field: [4], aim: { 4: [500] } }); run(M.close(G)); assert.ok(!G.over && G.life >= 15 && !G.rel.has("tsuru")); G = lay(wearing([]), { field: [4], aim: { 4: [500] } }); run(M.close(G)); assert.equal(G.over.win, 0);
+  assert.equal(wearing(["toishi"], ["sakaki"]).p[0].lv.toishi, 2); assert.equal(wearing([], ["hito"]).foes[0].life, 6750);
+  G = wearing([], ["suna"]); const m = M.mul(G); for (let t = 0; t < 3; t++) { G.aim = {}; run(M.close(G)); } assert.equal(M.mul(G) - m, 1);
+  const T = R.start(1); T.p[0].id = "oni"; const n = R.nap(T); R.hold(T, "yakuro"); assert.ok(R.nap(T) > n * 1.4);
 });

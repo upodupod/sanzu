@@ -11,7 +11,7 @@ export const rest = (T) => (T.deep >= 3 ? REST / 2 : REST) + (law(T.day).heal ||
 export const LEADERS = Object.keys(LIKE);
 // 地図のマス。m: 印の1字
 export const NODE = {
-  foe: { n: "敵", m: "戦", t: "勝てばお守り2つと札効果", c: "#ee1230" }, hard: { n: "強敵", m: "強", t: "命も数字も多い 勝てば秘宝もつく", c: "#ff3b52" }, boss: { n: "層の主", m: "主", t: "討てば秘宝を選んで次の層へ 命も戻る", c: "#ffd21f" },
+  foe: { n: "敵", m: "戦", t: "勝てばお守り2つ", c: "#ee1230" }, hard: { n: "強敵", m: "強", t: "命も数字も多い 勝てば秘宝と札効果もつく", c: "#ff3b52" }, boss: { n: "層の主", m: "主", t: "討てば秘宝を選んで次の層へ 命も戻る", c: "#ffd21f" },
   fire: { n: "焚き火", m: "火", t: "休んで命を戻すか お守りを鍛える", c: "#ff7a1a" }, shop: { n: "闇市", m: "市", t: "命を払ってお守りか秘宝を買う", c: "#b98aff" }, event: { n: "怪しい気配", m: "？", t: "何が出るかは行ってから", c: "#19e0a8" }, chest: { n: "宝箱", m: "宝", t: "秘宝を1つもらえる", c: "#ffd21f" },
 };
 // マスの一言。ごほうびと主の先は層で変わる
@@ -69,22 +69,22 @@ export function beast(T, s, q) {
 // 今日の決まりで始めから持っている物。r(k): k 番目の物を引く乱数
 export function boon(T, r) { const D = law(T.day); for (let n = 0; n < (D.rel || 0); n++) hold(T, relics(T, r(n), 1)[0]); if (D.gem) for (const i of alive(T)) { const c = topOne(T, i, r(10 + i)); T.p[i].ch.push(c); if (CHARM[c].v) T.p[i].lv[c] = 1; } }
 // 焚き火で1人が休んだ時に戻る命
-export const nap = (T) => Math.round((T.max * (T.deep >= 5 ? NAP / 1.5 : NAP)) / (solo(T) ? 1 : 2));
+export const nap = (T) => Math.round((T.max * (T.deep >= 5 ? NAP / 1.5 : NAP) * (T.rel.includes("yakuro") ? 1.5 : 1)) / (solo(T) ? 1 : 2));
 
 /* ---- ごほうび ---- */
-const bagOf = (T, i, s) => { const p = T.p[i]; return { me: p.id, ch: p.ch, lv: p.lv, g: p.g, mk: T.mk, s: Math.min(5, s), co: 1 }; };
-// お守りの並びと札の並びを、引き直しの分まで先に決めておく。二の層からは強敵と主だけが2つと札効果をくれる
+const bagOf = (T, i, s, top) => { const p = T.p[i]; return { top, me: p.id, ch: p.ch, lv: p.lv, g: p.g, mk: T.mk, s: Math.min(5, s), co: 1 }; };
+// お守りの並びと札の並びを、引き直しの分まで先に決めておく。札効果と極は強敵と主から。一の層はふつうの敵でもお守り2つ
 export function gifts(T, i, r) {
-  const first = !T.down, B = bagOf(T, i, stage(far(T))), ch = []; for (let n = 0; n < 2; n++) ch.push(charms(B, r, [], [...NO, ...ch.flat()]));
-  const rich = !T.fl || T.foe?.hard || BOSS.includes(T.foe?.id), mk = rich && (!first || early(B.me)) ? [0, 1].map(() => inks(T, i, r)).filter((L) => L.length) : [];
+  const first = !T.down, big = !!T.foe?.hard || BOSS.includes(T.foe?.id), B = bagOf(T, i, stage(far(T)), !first && big), ch = []; for (let n = 0; n < 2; n++) ch.push(charms(B, r, [], [...NO, ...ch.flat()]));
+  const rich = !T.fl || big, mk = (first ? early(B.me) : big) ? [0, 1].map(() => inks(T, i, r)).filter((L) => L.length) : [];
   return { ch, n: (first ? (early(B.me) ? 2 : 3) : rich ? 2 : 1) + (!first && T.rel.includes("kama") ? 1 : 0), mk: mk.length ? mk : null, got: null };
 }
 const spare = (T, r = Math.random) => shuffle(Array.from({ length: 12 }, (_, m) => [0, 1, 2, 3].map((k) => m * 4 + k).filter((c) => KIND[c] === KASU && !T.cut.includes(c) && !T.mk[c])).filter((L) => L.length > 1), r);
-// 札効果2つと、カス2枚の間引き。夜泣き硯があれば札が1枚多い。空いた札が減ってきたら並の札効果の上から塗りかえる(o: その枚数)
+// 札効果2つと、カス2枚の間引き。2人の時は2人とも選ぶので、札が1枚ずつ少ない。夜泣き硯があれば札が1枚多い。空いた札が減ってきたら並の札効果の上から塗りかえる(o: その枚数)
 export function inks(T, i, r) {
   const more = (k, C) => { const L = T.rel.includes("suzuri") ? shuffle(Array.from({ length: 48 }, (_, c) => c).filter((c) => !T.mk[c] && !C.includes(c) && !T.cut.includes(c) && MARK[k].ok(c)), r).slice(0, 1) : []; return [...C, ...L].sort((a, b) => a - b); };
   const bare = 48 - new Set([...Object.keys(T.mk).map(Number), ...T.cut]).size, mk = bare > 14 ? T.mk : Object.fromEntries(Object.entries(T.mk).filter(([, k]) => MARK[k].r > 1));
-  const L = marks({ me: T.p[i].id, mk, s: stage(far(T)) }, r).map((q) => ({ k: q.k, C: q.C.filter((c) => !T.cut.includes(c) && T.mk[c] !== q.k) })).filter((q) => q.C.length).map((q) => { const C = more(q.k, q.C), o = C.filter((c) => T.mk[c]).length; return { k: q.k, C, ...(o && { o }) }; }), S = spare(T, r)[0]; return S && T.cut.length < 10 ? [...L.slice(0, 2), { k: "nuku", C: S.slice(0, 2) }] : L;
+  const L = marks({ me: T.p[i].id, mk, s: stage(far(T)) }, r).map((q) => ({ k: q.k, C: q.C.filter((c) => !T.cut.includes(c) && T.mk[c] !== q.k).slice(0, solo(T) ? 9 : Math.max(1, q.C.length - 1)) })).filter((q) => q.C.length).map((q) => { const C = more(q.k, q.C), o = C.filter((c) => T.mk[c]).length; return { k: q.k, C, ...(o && { o }) }; }), S = spare(T, r)[0]; return S && T.cut.length < 10 ? [...L.slice(0, 2), { k: "nuku", C: S.slice(0, 2) }] : L;
 }
 export const wares = (T, i, r) => charms(bagOf(T, i, 5), r, [], NO).sort((a, b) => CHARM[b].r - CHARM[a].r).slice(0, 3);
 export const trains = (p) => p.ch.filter((c) => CHARM[c].v && (p.lv[c] || 1) < TOP); // まだ鍛えられるお守り

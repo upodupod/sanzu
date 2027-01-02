@@ -16,9 +16,11 @@ export const HELL = [
   { m: "磨", n: "磨かれた加護", t: "相手のお守りのレベル+1", set: { keen: 1 } },
   { m: "倍", n: "地獄の主", t: "最後の相手の倍率+1", set: { edge: 1 } },
 ], DEPTH = HELL.length;
-const keys = Object.keys(CHARM), pick = (L, r) => L[Math.floor(r() * L.length)];
-export function rare(r, s, lux) { const v = r(), k3 = lux ? 0.42 : [0, 0.04, 0.08, 0.13, 0.18, 0.2][s], k2 = [0.25, 0.32, 0.4, 0.45, 0.5, 0.5][s]; return v < k3 ? 3 : v < k3 + k2 ? 2 : 1; }
-const draw = (L, r, s, lux) => { for (let n = 0; n < 40 && L.length; n++) { const k = rare(r, s, lux), M = L.filter((c) => CHARM[c].r === k); if (M.length) return pick(M, r); } return pick(L, r); };
+const pools = {}, keysOf = (co) => { const all = Object.keys(CHARM), q = pools[co ? 1 : 0]; return q?.n === all.length ? q.L : (pools[co ? 1 : 0] = { n: all.length, L: all.filter((c) => co || !CHARM[c].co) }).L; }; // co: 道連れだけのお守りも含める
+const pick = (L, r) => L[Math.floor(r() * L.length)];
+export function rare(r, s, lux, co) { const v = r(), k3 = co ? CO3[s] : lux ? 0.42 : [0, 0.04, 0.08, 0.13, 0.18, 0.2][s], k2 = [0.25, 0.32, 0.4, 0.45, 0.5, 0.5][s]; return v < k3 ? 3 : v < k3 + k2 ? 2 : 1; }
+const CO3 = [0.1, 0.18, 0.24, 0.3, 0.3, 0.3]; // 道連れで極が並ぶ割合。段ごと
+const draw = (L, r, s, lux, co) => { for (let n = 0; n < 40 && L.length; n++) { const k = rare(r, s, lux, co), M = L.filter((c) => CHARM[c].r === k); if (M.length) return pick(M, r); } return pick(L, r); };
 // その人に出る専用。異形はどのクラスでも。彫り師の専用は札効果を持っている人だけ
 const common = (c) => !CHARM[c].k;
 export const only = (T) => { const k = classOf(T.me), ink = k === "hori" || Object.keys(T.mk || {}).length > 0; return (c) => { const q = CHARM[c].k; return !!q && (q === k || (k === "igyo" && (q !== "hori" || ink))); }; };
@@ -27,17 +29,18 @@ export const take = (T) => (T.ch.length > (T.gem || 0) || early(T.me) ? 2 : 3) +
 // もらえるお守りの並び。専用3つと共通2つ。3回に1回ほど、そのうち1つがレベルのないお守りになる
 // 育てられるお守りを持っていれば、1つは必ず並ぶ。from: 倒した相手のお守り(1人用だけ)。not: 引き直しの前に並んだもの
 export const RARE = 0.35;
+// T.co: 道連れの並び。専用2つと共通3つ。T.top: 極を必ず1つ混ぜる
 export function charms(T, r, from = [], not = []) {
-  const have = new Set(T.ch), lv = T.lv || {}, no = new Set(not), full = (c) => have.has(c) && (!CHARM[c].v || (lv[c] || 1) >= TOP), mine = only(T), out = [], n = (T.me === "moku" && !T.co ? 6 : 5) + (T.more || 0) - (T.less || 0);
-  const put = (c) => { if (c) { no.add(c); out.push(c); } return !!c; }, one = (ok) => put(draw(keys.filter((c) => !no.has(c) && !full(c) && ok(c)), r, T.s, T.lux)), grow = (ok) => (c) => !!CHARM[c].v && ok(c);
-  put(pick(from.filter((c) => !full(c) && !no.has(c)), r)); if (r() < RARE) { const own = r() < 0.65; one((c) => !CHARM[c].v && (own ? mine(c) : common(c))); }
+  const keys = keysOf(T.co), own_ = T.co ? 2 : 3, have = new Set(T.ch), lv = T.lv || {}, no = new Set(not), full = (c) => have.has(c) && (!CHARM[c].v || (lv[c] || 1) >= TOP), mine = only(T), out = [], n = (T.me === "moku" && !T.co ? 6 : 5) + (T.more || 0) - (T.less || 0);
+  const put = (c) => { if (c) { no.add(c); out.push(c); } return !!c; }, one = (ok) => put(draw(keys.filter((c) => !no.has(c) && !full(c) && ok(c)), r, T.s, T.lux, T.co)), grow = (ok) => (c) => !!CHARM[c].v && ok(c);
+  put(pick(from.filter((c) => !full(c) && !no.has(c)), r)); if (T.top) put(pick(keys.filter((c) => CHARM[c].r === 3 && !no.has(c) && !full(c) && (mine(c) || common(c))), r)); else if (r() < (T.co ? 0.5 : RARE)) { const own = r() < 0.65; one((c) => !CHARM[c].v && (own ? mine(c) : common(c))); }
   if (!out.some((c) => have.has(c))) put(pick(T.ch.filter((c) => !full(c) && !no.has(c)), r));
-  while (out.length < n && ((out.filter(mine).length < 3 && one(grow(mine))) || one(grow(common)) || one(grow(mine)) || one(() => true))); return shuffle(out, r);
+  while (out.length < n && ((out.filter(mine).length < own_ && one(grow(mine))) || one(grow(common)) || one(grow(mine)) || one(() => true))); return shuffle(out, r);
 }
 // 1人用の相手。専用と好きな系統を混ぜて持つ。彫り師は札効果つき、玉藻と百目は2つ引いてレア度の高いほうを持ってくる
 const INK = { kaji: "rai", biwa: "yakuso" }, BRAND = ["rai", "yakuso", "haku"]; // BRAND: 地獄でほかのリーダーが持つ札効果
 export function foe(id, s, lv, r, T = {}) { // T: 今日の決まりと地獄の決まり(相手のお守りの数とレベル、命、札効果)
-  const S = STAGE[s], N = S.n + (T.foe || 0), ch = new Set(), mine = only({ me: id }), get = (ok) => draw(keys.filter((c) => !ch.has(c) && ok(c)), r, s), one = () => get(r() < 0.5 ? mine : ch.size < 2 || r() < 0.5 ? (c) => CHARM[c].f === LIKE[id] : common) || get(common); while (ch.size < N) { const L = [one(), ...(id === "kitsune" || id === "moku" ? [one()] : [])]; ch.add(L[1] && CHARM[L[1]].r > CHARM[L[0]].r ? L[1] : L[0]); }
+  const keys = keysOf(0), S = STAGE[s], N = S.n + (T.foe || 0), ch = new Set(), mine = only({ me: id }), get = (ok) => draw(keys.filter((c) => !ch.has(c) && ok(c)), r, s), one = () => get(r() < 0.5 ? mine : ch.size < 2 || r() < 0.5 ? (c) => CHARM[c].f === LIKE[id] : common) || get(common); while (ch.size < N) { const L = [one(), ...(id === "kitsune" || id === "moku" ? [one()] : [])]; ch.add(L[1] && CHARM[L[1]].r > CHARM[L[0]].r ? L[1] : L[0]); }
   return { id, life: Math.round(S.hp * LEVEL[lv].hp * (T.cut || 1) * (T.hard || 1)), sk: Math.min(1, Math.max(0.25, S.sk + LEVEL[lv].sk)), bo: S.bo, ch: [...ch], lv: Object.fromEntries([...ch].filter((c) => CHARM[c].v).map((c) => [c, Math.min(TOP, S.lv + (T.keen || 0))])), mk: INK[id] || T.ink ? Object.fromEntries(shuffle(Array.from({ length: 48 }, (_, c) => c), r).slice(0, (INK[id] ? 3 : 1) + s).map((c) => [c, INK[id] || BRAND[(s + c) % BRAND.length]])) : {} };
 }
 export const gates = (T, r) => { const L = shuffle(Object.keys(LIKE).filter((k) => k !== T.me && !T.met.includes(k)), r), a = L[0], b = L.find((k) => classOf(k) !== classOf(a)) || L[1]; return [a, b].map((k) => foe(k, T.s, T.lvl, r, T)); };

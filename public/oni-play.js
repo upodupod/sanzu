@@ -247,7 +247,7 @@ export const oni = (io) => ({
   over: (m) => new Promise((ok) => { Q.push({ ...m, t: "over", ok }); bell?.(); }), // 最後の一撃を見せ終えたら結果を出す
   // 部屋から見る一覧。charms はお守り、list は役
   async book(k) { host.dataset.book = 1; await fonts(); if (!host.dataset.book || S.on) return; size(); host.hidden = false; V.over.textContent = ""; V[k](null); }, unbook,
-  kinds: Object.keys(CHARM).length, early: () => !S.G, front: () => alone(home), fold: () => { const e = V.over.lastElementChild; if (!e?.matches(".ref")) return false; V.shut(e); return true; },
+  kinds: Object.keys(CHARM).filter((c) => !CHARM[c].co).length, early: () => !S.G, front: () => alone(home), fold: () => { const e = V.over.lastElementChild; if (!e?.matches(".ref")) return false; V.shut(e); return true; },
   hint() { const d = D_.today(), r = P.drun?.day === d ? P.drun : null; return P.run ? `続き ${T_.nth(P.run)}人目` : !P.seen ? "" : r ? `今日の続き ${T_.nth(r)}人目` : P.day?.d === d ? `今日の記録 ${P.day.got}人抜き` : "今日の6人抜き 未挑戦"; }, // ロビーのボタンに添える一言
   saved: () => (lane === "drun" && P.drun && P.drun.day !== D_.today() ? "日付が変わった。続きは残らない" : P[lane] ? `${T_.nth(P[lane])}人目の${P[lane].loot ? "前" : "最初"}から再開できる` : "ここまでの分は残らない"),
   stop: halt, resume() {}, solo: alone,

@@ -1,5 +1,5 @@
 // 鬼札の、重ねて出す画面: 入口、リーダー選び、相手選び、こいこい、結果、お守り選び、役の一覧
-import { COMMON, CLASS, GROUND, HOME, TOP, bet, classOf, echo, facing, CHARM, KIND, KN, MARK, TRAIT, def, grown, lvOf, nameOf, oddOf, num, reach, road, say, worth } from "./oni-core.js";
+import { COMMON, FRESH, CLASS, GROUND, HOME, TOP, bet, classOf, echo, facing, CHARM, KIND, KN, MARK, TRAIT, def, grown, lvOf, nameOf, oddOf, num, reach, road, say, worth } from "./oni-core.js";
 import { HELL, LEVEL, nth } from "./oni-trip.js";
 import { RULE, daily, today } from "./oni-day.js";
 import { CAST } from "./cast.js";
@@ -100,11 +100,11 @@ export function list(G, me = 0) {
 let seen = ""; // 最後に見ていたところ。空は共通
 const CLANS = Object.keys(CLASS).filter((k) => k !== "igyo");
 export function charms(G, id = G?.p[0].id) {
-  const e = open("", true), p = el("div", "pan"), s = el("div", "scr"), F = el("div", "fams"), A = Object.keys(CHARM), me = G?.p[0], note = el("p", "tx dim"); if (id) { const k = classOf(id); seen = CLANS.includes(k) ? k : ""; }
+  const e = open("", true), p = el("div", "pan"), s = el("div", "scr"), F = el("div", "fams"), A = Object.keys(CHARM).filter((c) => S.co || !CHARM[c].co), me = G?.p[0], note = el("p", "tx dim"); if (id) { const k = classOf(id); seen = CLANS.includes(k) ? k : ""; }
   const row = (c) => { const q = CHARM[c], lv = me ? lvOf(me, c) : 0, d = el("div", "ln"); d.append(ofu(c, "span"), el("div", "", `<b>${q.n}${rank(q.r, "s")}${lv ? `<span class="tagw">${q.v ? "Lv" + lv : "持っている"}</span>` : ""}${lone(q)}</b><p>${q.v ? steps(c, lv) : q.t}</p>${fee(q)}`)); return d; };
   p.style.maxHeight = "94%"; s.style.flex = "1"; const draw = () => {
     const L = A.filter((c) => (CHARM[c].k || "") === seen); note.textContent = seen ? `${Object.keys(TRAIT).filter((id) => classOf(id) === seen).map((id) => TRAIT[id].n).join("・")}の専用　${CLASS[seen].t}` : `誰でも引ける${L.length}種　数字はレベル1/2/3`; s.textContent = ""; s.scrollTop = 0;
-    for (const [n, ok] of seen ? [["レベルあり <small>数字はレベル1/2/3</small>", (q) => q.v], ["レベルなし <small>1回で完成</small>", (q) => !q.v]] : COMMON.map((f) => [f, (q) => q.f === f])) s.append(el("h3", "sec", n), ...L.filter((c) => ok(CHARM[c])).sort((a, b) => CHARM[a].r - CHARM[b].r).map(row));
+    for (const [n, ok] of seen ? [["レベルあり <small>数字はレベル1/2/3</small>", (q) => q.v], ["レベルなし <small>1回で完成</small>", (q) => !q.v]] : (S.co ? [...COMMON, ...FRESH] : COMMON).map((f) => [f, (q) => q.f === f])) s.append(el("h3", "sec", n), ...L.filter((c) => ok(CHARM[c])).sort((a, b) => CHARM[a].r - CHARM[b].r).map(row));
   };
   for (const k of ["", ...CLANS]) { const b = el("button", k === seen ? "on" : "", k ? CLASS[k].n : "共通"); b.style.setProperty("--c", CC[k] || GOLD); tap(b, () => { seen = k; sfx("tick"); [...F.children].forEach((x) => x.classList.toggle("on", x === b)); draw(); }); F.append(b); }
   draw(); const b = el("button", "btn", "とじる"); tap(b, () => { sfx("tick"); shut(e); }); p.append(el("h2", "", "お守り一覧"), F, note, s, b); e.append(p); sfx("pick");
