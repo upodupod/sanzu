@@ -10,21 +10,21 @@ ODD.splice(0, 9, ...Object.values(KA)); // 変わり札の名前と効きめを�
 export const LIFE = 60; // 最初の命
 export const KD = { 1: "カス", 2: "短冊", 4: "タネ", 8: "光" };
 // hand と plays は [1人の時, 2人の時]。cut: 1連めの斬り、mon: 1文の重さ、kn と kv: こいこい1回で増える狙いの枚数と数字、reach: 手札で取れる札を狙う割合
-export const C = { hand: [7, 6], plays: [2, 1], field: 8, least: 6, cut: 2, mon: 3, peek: 1, reach: 0.85, kn: 1, kv: 2, bar: 1.5 };
+export const C = { hand: [7, 6], plays: [2, 1], field: 8, least: 6, cut: 2, mon: 3, peek: 1, reach: 0.85, kn: 1, kv: 2, bar: 1.5, more: 2 };
 // この遊びでのお守りの文と数字。書いていないものは対戦と同じ。NO はここでは出ないもの
 export const NO = ["miyage", "yokodori", "nozoki"];
 const YK = { chiri: 2, fuki: 2, tanza: 2, kemono: 2, kasa: 2, hashigo: 2, sakana: 1.5, kusa: 1.5, shiki: 6 }; // 役のお守り。役の計算は対戦と共通なので、数字はレベルに掛けて上げる
 export const CO = {
   ...Object.fromEntries(Object.keys(YK).map((k) => [k, { v: CHARM[k].v * YK[k] }])),
-  migawari: { t: "命が尽きる一撃を1度だけ命20で耐える" }, kareki: { t: "取ったカス1枚ごとに敵ぜんぶに2" }, gomi: { t: "カス役で放てば倍率+3" }, obi: { t: "どの短冊4枚でも赤短 赤短で放てば倍率+1", b: "戦いの始めに命-1" }, bake: { t: "猪鹿蝶が2枚で完成 +2文 放てば倍率+1" }, kiba: { v: 5, t: "猪・鹿・蝶を取るたび敵ぜんぶに#" }, iwato: { own: 1, t: "戦いの始めと放つたび 手札に光が1枚増える", b: "戦いの始めに命-1" }, joren: { own: 1, t: "戦いの始めと放つたび 手札に盃が1枚増える", b: "戦いの始めに命-1" }, shuten: { t: "酒の役1つにつき倍率+2" }, nekoso: { t: "場に同じ月が2枚 どちらも取る" },
+  migawari: { t: "命が尽きる一撃を1度だけ命20で耐える" }, kareki: { t: "取ったカス1枚ごとに敵ぜんぶに2" }, gomi: { t: "カス役で放てば倍率+3" }, obi: { t: "どの短冊4枚でも赤短 赤短で放てば倍率+1", b: "戦いの始めに命-1" }, bake: { t: "猪鹿蝶が2枚で完成 +2文 放てば倍率+1" }, kiba: { v: 5, t: "猪・鹿・蝶を取るたび敵ぜんぶに#" }, kagari: { v: 4, t: "手札で光を取れば 山札をもう1枚と敵ぜんぶに#" }, iwato: { own: 1, t: "戦いの始めと放つたび 手札に光が1枚増える", b: "戦いの始めに命-1" }, joren: { own: 1, t: "戦いの始めと放つたび 手札に盃が1枚増える", b: "戦いの始めに命-1" }, shuten: { t: "酒の役1つにつき倍率+2" }, nekoso: { t: "場に同じ月が2枚 どちらも取る" },
   yaku: { v: 1, t: "受ける数字が1枚につき-#" }, onsen: { v: 2, t: "命が半分以下の番の始めに命+#" },
-  goraiko: { v: 1, t: "光を取ってこいこいするたび倍率+#" }, chohatsu: { v: 8, t: "こいこいするたび敵ぜんぶに#" }, kuse: { v: 4, t: "こいこいしてから放つたび この先ずっと+#文 8回まで" }, mikiri: { v: 3, t: "こいこいした番は受ける数字が1枚につき-#" }, haisui: { v: 9, t: "命が半分以下なら+#文" }, gekirin: { v: 1, t: "命が減ったら 次に放つまで倍率+#" }, nami: { v: 1, t: "こいこいの次の番 山札をもう#枚" }, shunen: { t: "命が4割以下なら倍率+3" }, tsuna: { t: "こいこいするたび命+3" }, abura: { t: "こいこい1回で倍率+2", b: "こいこいするたび命-1" }, shichi: { t: "こいこいするたび 取ったカス3枚ごとに倍率+1" }, mie: { t: "こいこいするたび いまの放つ力の半分を敵ぜんぶに" },
+  goraiko: { v: 1, t: "光を取ってこいこいするたび倍率+#" }, chohatsu: { v: 8, t: "こいこいするたび敵ぜんぶに#" }, kuse: { v: 4, t: "こいこいしてから放つたび この先ずっと+#文 8回まで" }, mikiri: { v: 3, t: "こいこいした番は受ける数字が1枚につき-#" }, haisui: { v: 9, t: "命が半分以下なら+#文" }, gekirin: { v: 1, t: "命が減ったら 次に放つまで倍率+#" }, nami: { v: 4, t: "こいこいの次の番 山札をもう1枚 斬りも+#" }, shunen: { t: "命が4割以下なら倍率+3" }, tsuna: { t: "こいこいするたび命+3" }, abura: { t: "こいこい1回で倍率+2", b: "こいこいするたび命-1" }, shichi: { t: "こいこいするたび 取ったカス3枚ごとに倍率+1" }, mie: { t: "こいこいするたび いまの放つ力の半分を敵ぜんぶに" },
   ana: { v: 8, t: "狙いをぜんぶ消した番 敵ぜんぶに#" }, dokuhai: { v: 12, t: "盃を取るたび敵ぜんぶに#" }, shichu: { v: 6, t: "光を取るたび敵ぜんぶに#" }, kaeri: { v: 3, t: "取り返した数字に+#" }, urami: { v: 2, t: "命が減った番ごとに この先ずっと+#文 8回まで" }, tatari: { v: 1, t: "狙われた札を取り返すたび+#文 次に放つまで" }, juso: { v: 3, t: "番の終わりに敵ぜんぶに#" }, shoki: { t: "短冊で封じるたび敵ぜんぶに6" }, sakasa: { t: "狙いをぜんぶ消したら 次に放つまで倍率+1" }, sasoi: { t: "狙われた札を4枚取り返せば 次に放つまで倍率+2" }, kodoku: { t: "斬りで与えた痛みの半分を 次に放つ力に足す" }, kagami: { t: "命が減った番ごとに 敵ぜんぶの命を上限の5%削る" },
   kachi: { v: 2, t: "放つたび命+#" }, ochiba: { t: "カスとカスを合わせて取るたび命+#" }, oki: { v: 1, t: "命が減った次の番の始めに命+#" }, takami: { v: 1, t: "命が半分より多ければ受ける数字が1枚につき-#" }, michi: { v: 5, t: "命が8割以上なら+#文" }, uke: { v: 4, t: "命が減ったら 次に放つまで+#文" }, nenrin: { v: 2, t: "放つたび この先ずっと+#文 8回まで" }, mino: { t: "短冊で封じるたび命+3" }, waki: { t: "命が戻ったら 次に放つまで+5文 満タンでも数える" }, niou: { t: "受ける数字が3割減る", b: "放つ時-2文" }, mukizu: { t: "命が9割以上なら倍率+2" },
   sente: { v: 5, t: "番の1連めの斬りに+#" }, mekuri: { t: "山札の札で取るたび+#文 次に放つまで" }, nidomi: { t: "山札の札で取れなければもう1枚 次に放つまでに#回" }, senri: { v: 2, t: "山札の次の札がもう#枚見える" }, kenbun: { v: 2, t: "初めての役で放つたび この先ずっと+#文 8回まで" }, okifuda: { t: "札を場へ置くたび+#文 次に放つまで" }, oni: { own: 1, t: "戦いの始めと放つたび どの月とも合う鬼札が手札に来る" }, futokoro: { own: 1 }, ushi: { b: "戦いの始めに命-3" }, denko: { t: "3連した番ごとに倍率+1 次に放つまで" },
   naire: { v: 2 }, gofu: { v: 2 }, sumi: { v: 8, t: "札効果の札を4枚取るごとに敵ぜんぶに#" }, kokuin: { own: 1, t: "戦いの始めと放つたび 手札に札効果の札が#枚増える" }, zuan: { v: 6 }, awase: { v: 3, t: "札効果の札を一度に2枚取るたび+#文 次に放つまで" }, kyomon: { t: "札効果の札を4枚持っていれば受ける数字が半分" }, mangetsu: { own: 2, t: "同じ月4枚で「月揃い」2文と倍率+2" }, utsushi: { t: "札効果の札を取るたび 同じ月の残りの札にも同じ効果 次に放つまで" }, sumizome: { b: "戦いの始めに命-1" }, soshin: { t: "札効果の札を6枚持っていれば倍率+2" },
 };
-const MK = { haku: { w: "放つ時", t: "取って放てば+3文" }, rai: { s: "敵ぜんぶに3", t: "取るたび敵ぜんぶに3" }, bai: { w: "放つ時", t: "取って放てば倍率+1" }, yakuso: { s: "命+2", t: "取るたび命+2" } };
+const MK = { haku: { w: "放つ時", t: "取って放てば+3文" }, rai: { s: "敵ぜんぶに3", t: "取るたび敵ぜんぶに3" }, bai: { w: "放つ時", t: "取って放てば倍率+1" }, yakuso: { s: "命+2", t: "取るたび命+2" }, yobi: { w: "手札で取った時", s: "もう1枚", t: "手札で取るたび山札をもう1枚めくる" } }; // 呼び水はめくれた札では続かない。連鎖で山札が1番で尽きるのを防ぐ
 // 画面に出す文を、この遊びのものに着せ替える。もう一度呼んだら元に戻る。計算には使わない
 let kept = null; export const dressed = () => !!kept;
 export function wear(on) {
@@ -99,7 +99,7 @@ export const floorOf = (f) => (f.seg > 1 ? Math.round((f.max * (f.seg - 1)) / FO
 export const blow = (G, f, n, cut) => { if (f.life <= 0 || n <= 0) return 0; let d = cut && f.bone ? Math.max(0, n - f.bone) : n; if (f.wall) d = Math.ceil(d / 2); return Math.min(d, f.life - floorOf(f)); };
 export const undying = (G, f) => G.deep >= 10 && LASTS.includes(f.id) && !f.risen;
 // 連の斬り。n: 何連めか
-export const edge = (G, n) => (C.cut * n + (n === 1 ? num(G, "sente") : 0)) * mul(G);
+export const edge = (G, n) => (C.cut * n + (n === 1 ? num(G, "sente") : 0) + (G.wave ? num(G, "nami") : 0)) * mul(G);
 // 取り返した数字が敵に返る分
 export const back = (G, a) => Math.round((a.v + num(G, "kaeri")) * (G.rel.has("kawara") ? 1.5 : 1)) * mul(G);
 // 狙いを1枚残した時に減る命
@@ -140,8 +140,8 @@ function* seize(G, i, L, by) {
   yield* harm(G, to?.life > 0 ? to : mark(G, i), n, "cut"); if (G.over) return 0; if (G.chain === 3 && G.ch.has("denko")) { lift(G, "denko", 1); yield* up(G, "denko", "倍率+1"); }
   // 札効果とお守り
   const has = (b) => L.filter((c) => bits(c, u) & b).length, step = (k) => Math.floor((had + my) / k) - Math.floor(had / k), kk = has(KASU), hits = (k, m) => m && G.ch.has(k); let more = 0;
-  for (const q of L) { const m = mkOf(u, q); if (m === "rai") { yield* wave(G, 3 * mul(G), "rai", q); if (G.over) return 0; } if (m === "yakuso") yield* mend(G, 2, m, q); if (m === "yobi") { more++; yield { t: "fx", fx: [tag(i, m, "もう1枚めくる")], c: q }; } }
-  if (by === "hand" && hits("kagari", has(HIKARI))) { const k = num(G, "kagari"); more += k; yield* up(G, "kagari", `もう${k}枚めくる`); }
+  for (const q of L) { const m = mkOf(u, q); if (m === "rai") { yield* wave(G, 3 * mul(G), "rai", q); if (G.over) return 0; } if (m === "yakuso") yield* mend(G, 2, m, q); if (m === "yobi" && by === "hand" && extra(G, 1)) { more++; yield { t: "fx", fx: [tag(i, m, "もう1枚めくる")], c: q }; } }
+  if (by === "hand" && hits("kagari", has(HIKARI))) { if (extra(G, 1)) { more++; yield* up(G, "kagari", "もう1枚めくる"); } yield* zap(G, "kagari", num(G, "kagari"), L[0]); if (G.over) return 0; }
   if (hits("ochiba", kk > 1)) { yield* up(G, "ochiba", "命+" + num(G, "ochiba")); yield* mend(G, num(G, "ochiba"), "ochiba", L[0]); } if (hits("gofu", step(3))) { yield* up(G, "gofu", "命+" + step(3) * num(G, "gofu")); yield* mend(G, step(3) * num(G, "gofu"), "gofu", L[0]); } if (hits("awase", my > 1)) { G.st.pair++; yield* up(G, "awase", `+${num(G, "awase")}文`); }
   for (const [k, v] of [["kiba", L.filter((q) => ISC.includes(q)).length * num(G, "kiba")], ["kareki", G.ch.has("kareki") ? kk * 2 : 0], ["sumi", step(4) * num(G, "sumi")], ["dokuhai", L.includes(CUP) ? num(G, "dokuhai") : 0], ["shichu", L.filter((q) => KIND[q] === HIKARI).length * num(G, "shichu")]]) if (v && G.ch.has(k)) { yield* zap(G, k, v, L[0]); if (G.over) return 0; }
   return more;
@@ -163,27 +163,29 @@ function* drop(G, i, c, by, f, pick) {
 // 奥義に要る札が山に足りない時。流れた札を切って山の下に足す
 function* brim(G) { if (G.blind || !G.out.some((c) => c < 48)) return; G.deck.push(...shuffle(G.out.filter((c) => c < 48), G.r)); G.out = []; yield { t: "mix" }; }
 function* remix(G) { if (!G.out.length) return; G.deck = shuffle(G.out.filter((c) => c < 48), G.r); G.out = []; yield { t: "mix" }; }
+// 手札1枚で増えるめくりの残り。お守りと札効果を合わせて C.more 枚まで
+const extra = (G, n) => { const v = Math.min(n, G.ex || 0); G.ex -= v; return v; };
 // 山札を n 枚めくる
 function* flip(G, i, n, pick) {
   while (n-- > 0 && !G.over) { if (!G.deck.length) { if (G.blind) return; yield* remix(G); if (!G.deck.length) return; } const c = G.deck.shift(); yield { t: "draw", i, c }; if (c >= 48) { yield* spell(G, i, c, pick); if (kaOf(c) !== "nise") n++; continue; }
-    const m = yield* drop(G, i, c, "deck", null, pick); if (G.over) return; if (m >= 0) { n += m; if (G.ch.has("mekuri")) { G.st.flip++; yield* up(G, "mekuri", `+${num(G, "mekuri")}文`, c); } } else if ((G.st.nd || 0) < num(G, "nidomi")) { G.st.nd = (G.st.nd || 0) + 1; n++; yield* up(G, "nidomi", "もう1枚めくる"); } }
+    const m = yield* drop(G, i, c, "deck", null, pick); if (G.over) return; if (m >= 0) { n += m; if (G.ch.has("mekuri")) { G.st.flip++; yield* up(G, "mekuri", `+${num(G, "mekuri")}文`, c); } } else if ((G.st.nd || 0) < num(G, "nidomi") && extra(G, 1)) { G.st.nd = (G.st.nd || 0) + 1; n++; yield* up(G, "nidomi", "もう1枚めくる"); } }
 }
 // 手札を1枚。f: 取る場札。seal: 短冊で f の狙いを封じる。pick: 下見と打ち手が、選ぶ札をその場で答える
 export function* play(G, i, c, f, seal, pick) {
-  const p = G.p[i], hot = G.aim[c]; p.hand = p.hand.filter((q) => q !== c); p.left--; yield { t: "play", i, c, f, ...(seal && { seal: 1 }) }; let n = 1, got = true;
+  const p = G.p[i], hot = G.aim[c]; G.ex = C.more; p.hand = p.hand.filter((q) => q !== c); p.left--; yield { t: "play", i, c, f, ...(seal && { seal: 1 }) }; let n = 1, got = true;
   // 読まれた手札、狙われた手札
   if (read(G, c) && !G.hush) { const v = G.read.v, L = left(G); for (const k of L) G.aim[k].v += v; yield { t: "read", i, c, v, L }; } if (hot) { const o = G.foes[hot.f], v = back(G, hot); free(G, c); yield* harm(G, o, v, "back", c); if (G.over) return; }
   if (c >= 48) yield* spell(G, i, c, pick);
   else if (seal) { const a = G.aim[f]; free(G, f); G.out.push(c); G.tn.seal = 1; yield { t: "seal", i, c, to: f, f: a.f, v: a.v }; if (G.ch.has("mino")) { yield* up(G, "mino", "命+3"); yield* mend(G, 3, "mino", c); } if (G.ch.has("shoki")) yield* zap(G, "shoki", 6, f); }
   else { const m = yield* drop(G, i, c, "hand", f, pick); got = m >= 0; if (got) { n += m; G.tn.got = (G.tn.got || 0) + 1; } }
-  if (G.over) return; const X = [...(G.ch.has("ushi") && !G.tn.ushi ? ["ushi"] : []), ...(G.wave && !G.tn.nami ? ["nami"] : []), ...(!got && G.ch.has("hiroi") ? ["hiroi"] : [])]; for (const k of X) { G.tn[k] = 1; n += k === "nami" ? num(G, "nami") : 1; } if (X.length) yield { t: "fx", fx: X.map((k) => tag(owner(G, k), k, `もう${k === "nami" ? num(G, "nami") : 1}枚めくる`)) };
+  if (G.over) return; const X = [...(G.ch.has("ushi") && !G.tn.ushi ? ["ushi"] : []), ...(G.wave && !G.tn.nami ? ["nami"] : []), ...(!got && G.ch.has("hiroi") ? ["hiroi"] : [])].filter(() => extra(G, 1)); for (const k of X) { G.tn[k] = 1; n++; } if (X.length) yield { t: "fx", fx: X.map((k) => tag(owner(G, k), k, "もう1枚めくる")) };
   yield* flip(G, i, n, pick); if (!G.over) yield* cry(G, i);
 }
 function* cry(G, i) { const y = yaku(us(G)); if (y.sum > G.held) yield { t: "yaku", i, L: y.L, sum: y.sum }; G.held = y.sum; }
 // 変わり札が効く。使えばその戦いではもう出ない
 function* spell(G, i, c, pick) {
   const k = kaOf(c), q = { t: "ka", i, c, k, v: 0 }; if (k === "fuku") { lift(G, "fuku", 1); q.v = 1; } if (k === "bin") { q.v = mul(G) > 1 ? 1 : 0; if (q.v) lift(G, "bin", -1); } if (k === "akumu") { q.v = lose(G, 3); G.hurt += q.v; if (q.v) scar(G, (q.fx = [])); } const L = k === "ten" ? top(G.field.filter((x) => G.aim[x]?.x !== "saka"), 3) : []; q.v ||= L.length; yield q;
-  if (k === "kusu") yield* mend(G, 6, k, c); if (k === "onibi") for (const f of alive(G)) yield* harm(G, f, Math.ceil(f.max * 0.05), k); if (k === "kaze") { const W = left(G); for (const x of W) free(G, x); yield { t: "calm", L: W, by: k }; } let n = 0; for (const x of L) { if (G.over) return; n += yield* seize(G, i, [x], "ka"); } if (n && !G.over) yield* flip(G, i, n, pick);
+  if (k === "kusu") yield* mend(G, 6, k, c); if (k === "onibi") for (const f of alive(G)) yield* harm(G, f, Math.ceil(f.max * 0.05), k); if (k === "kaze") { const W = left(G); for (const x of W) free(G, x); yield { t: "calm", L: W, by: k }; } for (const x of L) { if (G.over) return; yield* seize(G, i, [x], "ka"); }
 }
 // 放つ。敵ぜんぶに同じだけ。残った狙いはこのあと受ける
 export function* loose(G) {
@@ -194,7 +196,7 @@ export function* loose(G) {
 }
 // こいこい。倍率を上げて続ける。次の番から狙いが増える
 export function* hold(G) {
-  const y = score(G), fx = [], ups = (k, n) => { if (n && G.ch.has(k)) { lift(G, k, n); fx.push(tag(owner(G, k), k, "倍率+" + n)); } }; note(G, y); G.koi++; G.mult++; G.koied = 1; G.wave = num(G, "nami") ? 2 : 0;
+  const y = score(G), fx = [], ups = (k, n) => { if (n && G.ch.has(k)) { lift(G, k, n); fx.push(tag(owner(G, k), k, "倍率+" + n)); } }; note(G, y); G.koi++; G.mult++; G.koied = 1; G.wave = G.ch.has("nami") ? 2 : 0;
   ups("abura", 1); if (G.ch.has("abura")) { const v = lose(G, 1); if (v) fx.push(tag(owner(G, "abura"), "abura", "命-" + v, 1)); } if (y.nl) ups("goraiko", num(G, "goraiko")); ups("shichi", Math.floor(y.nk / 3)); yield { t: "koi", m: mul(G), fx };
   if (G.ch.has("tsuna")) { yield* up(G, "tsuna", "命+3"); yield* mend(G, 3, "tsuna"); } if (G.ch.has("mie")) { const v = Math.ceil(y.dmg / 2); yield* up(G, "mie", "敵ぜんぶに" + v); yield* wave(G, v, "mie"); } if (!G.over) yield* zap(G, "chohatsu", num(G, "chohatsu")); if (!G.over) yield* close(G);
 }
@@ -266,10 +268,10 @@ export function* ult(G, i, pick) {
   const trade = (from, M) => { const B = shuffle(G.deck.filter((c) => c < 48 && KIND[c] > KASU), r).sort((x, y) => (M.has(month(y)) ? 10 : 0) + best(y) - (M.has(month(x)) ? 10 : 0) - best(x)), L = from.filter((c) => KIND[c] === KASU), N = []; for (const c of B) { if (N.length === L.length) break; const F = [...G.field.filter((x) => !L.includes(x)), ...N]; if (id === "kitsune" && F.filter((x) => month(x) === month(c)).length > 2) continue; N.push(c); } L.length = N.length; N.forEach((c, k) => { G.deck.splice(G.deck.indexOf(c), 1, L[k]); if (G.aim[L[k]]) { G.aim[c] = G.aim[L[k]]; free(G, L[k]); } }); q.L = L; q.N = N; };
   if (id === "kitsune") { trade(G.field, months(on(G).flatMap((j) => G.p[j].hand))); G.field = [...G.field.filter((c) => !q.L.includes(c)), ...q.N]; } if (id === "kubi") { trade(p.hand, months(G.field)); p.hand = [...p.hand.filter((c) => !q.L.includes(c)), ...q.N].sort((x, y) => x - y); }
   const u = us(G), paint = (L, f) => { q.ink = {}; L.forEach((c, k) => (G.tmp[c] = q.ink[c] = f(k))); }; if (id === "kaji") paint(on(G).flatMap((j) => G.p[j].hand).filter((c) => c < 48 && !mkOf(u, c)), () => "haku"); if (id === "nue") { const ok = (L) => shuffle(L.filter((c) => KIND[c] === KASU && !mkOf(u, c)), r); paint([...ok(G.cap), ...ok(p.hand), ...ok(G.field)].slice(0, 14), (k) => (k % 2 ? "kage" : "musubi")); }
-  let more = 0; yield q; if (id === "hebi") for (const f of alive(G)) yield* harm(G, f, Math.ceil(f.max * 0.15), "hebi"); if (id === "kapa") { G.doku = 0; yield* mend(G, 12, "kapa"); } if (id === "biwa") yield* mend(G, 8, "biwa");
-  if (id === "kumo") for (let n = 0; n < ULT.kumo.ask && G.field.length && !G.over; n++) { const H = [...G.field], c = H.length < 2 ? H[0] : pick ? pick(H.map((x) => [x]), -1) : yield { ask: "pick", i, c: -1, n, h: H }; more += yield* seize(G, i, [H.includes(c) ? c : H[0]], "ult"); }
-  if (id === "moku") for (let n = 0; n < 3 && !G.over; n++) { const seek = () => G.deck.findIndex((d) => d < 48 && catches(G, d, i, false).length); let k = seek(); if (k < 0) { yield* brim(G); k = seek(); } if (k < 0) break; const d = G.deck.splice(k, 1)[0]; yield { t: "draw", i, c: d }; more += Math.max(0, yield* drop(G, i, d, "ult", null, pick)); }
-  if (more && !G.over) yield* flip(G, i, more, pick); if (!G.over) { p.u = Math.min(p.u, Math.floor(need(G, i) / 3)); yield* cry(G, i); }
+  yield q; if (id === "hebi") for (const f of alive(G)) yield* harm(G, f, Math.ceil(f.max * 0.15), "hebi"); if (id === "kapa") { G.doku = 0; yield* mend(G, 12, "kapa"); } if (id === "biwa") yield* mend(G, 8, "biwa");
+  if (id === "kumo") for (let n = 0; n < ULT.kumo.ask && G.field.length && !G.over; n++) { const H = [...G.field], c = H.length < 2 ? H[0] : pick ? pick(H.map((x) => [x]), -1) : yield { ask: "pick", i, c: -1, n, h: H }; yield* seize(G, i, [H.includes(c) ? c : H[0]], "ult"); }
+  if (id === "moku") for (let n = 0; n < 3 && !G.over; n++) { const seek = () => G.deck.findIndex((d) => d < 48 && catches(G, d, i, false).length); let k = seek(); if (k < 0) { yield* brim(G); k = seek(); } if (k < 0) break; const d = G.deck.splice(k, 1)[0]; yield { t: "draw", i, c: d }; yield* drop(G, i, d, "ult", null, pick); }
+  if (!G.over) { p.u = Math.min(p.u, Math.floor(need(G, i) / 3)); yield* cry(G, i); }
 }
 // 手札を1枚、相棒へ。1番に1回。風呂敷があれば3回
 export const canPass = (G, i) => !alone(G) && !G.over && G.p[i].gave < (G.rel.has("furoshiki") ? 3 : 1) && G.p[i].hand.length > 1 && !ready(G);
@@ -289,5 +291,5 @@ export function states(G) {
 
 /* ---- 敵の強さ ---- */
 // 1人の時の数。PACE: 層ごとの並び。hp: 1組の命の合計、up: 1段ごとの伸び、at: 数字の倍率、more: 1段ごとの増え方。CHIEF: 層の主、HARD: 強敵、DUO: 2人の時、ease: 1丁ごとの手かげん
-export const PACE = [{ hp: 160, up: 1.07, at: 0.87, more: 0.03 }, { hp: 720, up: 1.06, at: 1.4, more: 0.03 }, { hp: 2400, up: 1.05, at: 1.95, more: 0.03 }], CHIEF = [{ hp: 560, at: 1.03 }, { hp: 2400, at: 1.65 }, { hp: 7200, at: 2.1 }];
-export const HARD = { hp: 1.35, at: 1.2 }, DUO = { hp: [2, 3.2, 3.5], at: [1.18, 1.38, 1.44] }, HEADS = [1, 0.7, 0.56]; // HEADS: 何体組かで1体の命が合計の何割か。放つ力は全員に届くので合計は多め
+export const PACE = [{ hp: 172, up: 1.07, at: 1, more: 0.035 }, { hp: 860, up: 1.06, at: 1.54, more: 0.035 }, { hp: 2900, up: 1.05, at: 2.15, more: 0.035 }], CHIEF = [{ hp: 600, at: 1.18 }, { hp: 2880, at: 1.82 }, { hp: 8600, at: 2.3 }];
+export const HARD = { hp: 1.35, at: 1.2 }, DUO = { hp: [2.2, 3.5, 3.85], at: [1.28, 1.52, 1.58] }, HEADS = [1, 0.7, 0.56]; // HEADS: 何体組かで1体の命が合計の何割か。放つ力は全員に届くので合計は多め

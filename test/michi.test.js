@@ -262,9 +262,9 @@ test("道連れ: 放つ時だけの倍率は斬りに掛けない。毒と痛み
   // 毒だけの番も、悪夢札も「命が減った」に数える
   const U = lay(start(1), { dry: false }); U.p[0].ch = new Set(["urami", "uke"]); M.tie(U); U.doku = 1; run(M.close(U)); assert.equal(U.p[0].g.urami, 1); const N = lay(start(1), { dry: false }), a = 48 + Object.keys(M.KA).indexOf("akumu") * 8; N.p[0].hand = [a]; N.p[0].left = 1; run(M.play(N, 0, a)); assert.equal(N.life, 57); assert.ok(N.hurt >= 3 && N.st.cut);
 });
-test("道連れ: 山札が薄くても奥義は書いてある通り。呼び水はどう取ってもめくる。罪は毎番変わる", () => {
+test("道連れ: 山札が薄くても奥義は書いてある通り。呼び水は手札で取った時だけ。罪は毎番変わる", () => {
   const thin = (id, o) => { const G = lay(start(1), { ...o, dry: false }); G.p[0].id = id; G.p[0].u = 99; G.p[0].left = 1; G.out = G.deck; G.deck = []; return G; }; let G = thin("tengu", { hand: [5] }); run(M.ult(G, 0)); assert.equal(G.p[0].hand.length, 3); G = thin("kitsune", { hand: [5], field: [1, 9, 13] }); run(M.ult(G, 0)); assert.ok(G.field.every((c) => CO.KIND[c] > 1)); G = thin("moku", { hand: [5], field: [1, 9, 13] }); G.deck = [47]; G.out = G.out.filter((c) => c !== 47); run(M.ult(G, 0)); assert.ok(G.cap.length >= 4); assert.equal(new Set(flat(G)).size, 48);
-  G = lay(start(1), { hand: [5], field: [1, 9, 13], dry: false }); G.p[0].id = "kumo"; G.p[0].u = 99; G.tmp = { 1: "yobi" }; G.deck = [47, ...G.deck.filter((c) => c !== 47)]; assert.ok(kinds(run(M.ult(G, 0))).includes("draw"));
+  G = lay(start(1), { hand: [5], field: [1, 9, 13], dry: false }); G.p[0].id = "kumo"; G.p[0].u = 99; G.tmp = { 1: "yobi" }; G.deck = [47, ...G.deck.filter((c) => c !== 47)]; assert.ok(!kinds(run(M.ult(G, 0))).includes("draw"));
   const E = start(1, "enma"); let was = 0; for (let t = 0; t < 40; t++) { run(M.plan(E)); assert.notEqual(E.sin.k, was); was = E.sin.k; }
   const T = R.start(1, 0); T.rel = ["neko"]; T.life = 20; T.p[0].id = "oni"; const n = R.descend(T, rng(1)); assert.equal(T.life, T.max); assert.equal(n, T.max - 20); const D = R.start(1, 3); D.rel = ["neko"]; D.p[0].id = "oni"; D.life = 20; R.descend(D, rng(1)); assert.equal(D.life, 20 + Math.round((D.max - 20) / 2) + 8);
 });
@@ -279,4 +279,12 @@ test("道連れ: 「自分だけ」の印は持った人の手札だけが変わ
   const look = (k) => { const T = R.start(2); T.p[0].id = "oni"; T.p[1].id = "hebi"; T.mk = { 0: "haku", 8: "haku", 16: "haku" }; if (k) { T.p[0].ch = [k]; T.p[0].lv = { [k]: 1 }; } const G = M.battle(T, R.beast(T, 1, { k: "foe", id: M.FLOOR[0].foe[0] }), rng(5)); run(M.open(G, true)); return [G.p[0].hand.length + (G.p[0].hand.includes(CO.WILD) ? 1 : 0), G.p[1].hand.length]; };
   const [mine, his] = look(), own = []; for (const k of Object.keys(CO.CHARM).filter((k) => !M.NO.includes(k))) { const [a, b] = look(k); assert.equal(b, his, k); if (a !== mine) own.push(k); }
   assert.deepEqual(own.sort(), Object.keys(M.CO).filter((k) => M.CO[k].own).sort()); assert.ok(own.includes("mangetsu") && M.CO.mangetsu.own === 2);
+});
+test("道連れ: お守りと札効果で増えるめくりは手札1枚につき2枚まで。山札は1番で尽きない", () => {
+  const ready = (ch, lv = {}) => { const G = lay(start(2), { hand: [0], field: [1, 9, 13, 21], dry: false }); G.p[0].ch = new Set(ch); G.p[1].ch = new Set(ch); for (const p of G.p) Object.assign(p.lv, lv); M.tie(G); G.p[0].left = 1; return G; }, draws = (L) => L.filter((q) => q.t === "draw" && q.c < 48).length;
+  // 1枚も増えなければ1枚。呼び水は手札で取れば1枚増えて、めくれた札では続かない
+  let G = ready([]); assert.equal(draws(run(M.play(G, 0, 0, 1))), 1); G = ready([]); G.tmp = Object.fromEntries([...Array(48).keys()].filter((c) => c > 3).map((c) => [c, "yobi"])); assert.equal(draws(run(M.play(G, 0, 0, 1))), 1); G = ready([]); G.tmp = { 1: "yobi" }; assert.equal(draws(run(M.play(G, 0, 0, 1))), 2);
+  // ぜんぶ重ねても3枚。レベルを上げた篝火と波に乗るはめくる枚数でなく痛みが増える
+  const all = ["kagari", "nidomi", "ushi", "nami", "hiroi"], top = Object.fromEntries(all.map((k) => [k, 3])); for (let s = 0; s < 30; s++) { G = ready(all, top); G.wave = 1; G.tmp = { 0: "yobi", 1: "yobi" }; G.deck = [...G.deck.slice(s % 20), ...G.deck.slice(0, s % 20)]; assert.ok(draws(run(M.play(G, 0, 0, 1))) <= 3); }
+  const hurt = (lv) => { G = ready(["kagari"], { kagari: lv }); G.deck = [40, 36, ...G.deck.filter((c) => c !== 40 && c !== 36)]; return run(M.play(G, 0, 0, 1)).filter((q) => q.t === "harm" && q.by === "kagari").reduce((a, q) => a + q.n, 0); }; assert.ok(hurt(3) > hurt(1) && hurt(1) > 0); G = ready(["nami"]); const calm = M.edge(G, 1); G.wave = 1; assert.ok(M.edge(G, 1) > calm);
 });
