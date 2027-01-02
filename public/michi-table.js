@@ -89,8 +89,8 @@ export const heart = (i) => (i === 0 ? meAt() : i === 2 ? seatAt(2) : foeAt(Math
 function labels() { const G = core(), e = q(".lab"), p = M.us(G), ct = { 8: 0, 4: 0, 2: 0, 1: 0 }; e.textContent = ""; for (const c of G.cap) for (const b of [8, 4, 2, 1]) if (bits(c, p) & b) ct[b] += b === 8 ? 1 : wt(c, p); for (const [b, n] of [[8, "光"], [4, "タネ"], [2, "短冊"], [1, "カス"]]) { const [x, y] = L.g[0][b], s = el("span", ct[b] ? "go" : "", [...n].join("<br>") + `<b${ct[b] > 9 ? " class=w" : ""}>${ct[b]}</b>`); s.style.cssText = `left:${x}px;top:${y + (b === 8 ? 5 : 0) * L.u}px;width:${16 * L.u}px`; e.append(s); } }
 
 /* ---- 数字 ---- */
-function roll(e, v, tail = "") { const from = +(e.dataset.v ?? v); e.dataset.v = v; const say = (n) => (e.innerHTML = n + tail); if (from === v) return say(v); const t0 = performance.now(), f = (t) => { if (+e.dataset.v !== v) return; const k = Math.min(1, (t - t0) / 320); say(Math.round(from + (v - from) * k)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); e.animate([{ transform: "scale(1.5)" }, { transform: "none" }], 300); }
-const ghost = (e, v, d, max) => { const n = Math.min(v, Math.max(0, d)), g = $("u", e); g.style.left = ((v - n) / max) * 100 + "%"; g.style.width = (n / max) * 100 + "%"; };
+export function roll(e, v, tail = "") { const from = +(e.dataset.v ?? v); e.dataset.v = v; const say = (n) => (e.innerHTML = n + tail); if (from === v) return say(v); const t0 = performance.now(), f = (t) => { if (+e.dataset.v !== v) return; const k = Math.min(1, (t - t0) / 320); say(Math.round(from + (v - from) * k)); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); e.animate([{ transform: "scale(1.5)" }, { transform: "none" }], 300); }
+export const ghost = (e, v, d, max) => { const n = Math.min(v, Math.max(0, d)), g = $("u", e); g.style.left = ((v - n) / max) * 100 + "%"; g.style.width = (n / max) * 100 + "%"; };
 const ST = { think: "考え中", done: "出した", pick: "選んでいる", talk: "相談中" };
 // see: いま選んでいる札や板で減る分 {H: 敵ごと, due: 番の終わりに受ける分}。o: {state 相棒の様子, pass 渡せる, on 自分の番}
 export function hud(G, see, o = {}) {
@@ -145,7 +145,7 @@ export function wishBox(G, c, acts) {
 const callBox = () => sheetBox("say", L.lx + 70 * L.u, L.me.y - 178 * L.u, (e) => CALL.forEach((s, n) => { const b = el("button", "", s); tap(b, () => { send({ t: "yell", n }); bubble(s, 0); sfx("call", { vol: 0.4 }); shutBox(); }); e.append(b); }));
 // 長押しで決まるボタン。短く押した時は説明だけ
 const HOLD = 620;
-function press(b, ready, fire, info) {
+export function press(b, ready, fire, info) {
   let t = 0, done = 0; const end = () => { clearTimeout(t); t = 0; b.classList.remove("press"); };
   b.addEventListener("pointerdown", (e) => { done = 0; end(); if (e.button > 0 || !ready()) return; b.classList.add("press"); sfx("lift", { vol: 0.6 }); t = setTimeout(() => { end(); done = 1; buzz(30); shutBox(); fire(); }, HOLD); });
   for (const k of ["pointerup", "pointercancel", "pointerleave"]) b.addEventListener(k, end); b.addEventListener("contextmenu", (e) => e.preventDefault()); tap(b, () => { if (done) done = 0; else info(); });

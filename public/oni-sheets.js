@@ -27,7 +27,7 @@ export const clear = () => { for (const c of over.querySelectorAll("canvas")) if
 const tap = (e, f) => e.addEventListener("click", (v) => { v.stopPropagation(); f(v); });
 // 重ねた画面を開いたまま、台・2人の強化・役の進みを見る。left は残り秒を返すもの
 function peek(e, left) { const b = el("button", "btn back", "もどる"), id = setInterval(() => { if (!b.isConnected) return clearInterval(id); const n = Math.ceil(left?.() ?? 99); b.innerHTML = "もどる" + (n < 16 ? `<small>あと${Math.max(0, n)}秒</small>` : ""); }, 500); tap(b, () => { sfx("tick"); e.classList.remove("peek"); b.remove(); }); e.append(b); e.classList.add("peek"); sfx("pick"); }
-export function tools(e, G, left) { const r = el("div", "tools"), add = (n, s, f) => { const b = el("button", "btn k", `${n}<small>${s}</small>`); tap(b, f); r.append(b); }; if (G.field?.length || G.p.some((p) => p.cap.length)) add("台", "いまの場", () => peek(e, left)); add("強化", G.co ? (G.p[2] ? "自分と相棒" : "持ち物") : G.p[1] ? "自分と相手" : "持ち物", () => kit(G)); if (G.p[1] && !G.rest) add("役", "一覧", () => list(G)); if (G.story?.length) add("ログ", "起きたこと", () => log(G)); if (S.co?.map && G.rest) add("地図", "この先", () => S.co.map()); else add("お守り", "一覧", () => charms(G)); return r; }
+export function tools(e, G, left) { if (typeof G === "function") return G(e); const r = el("div", "tools"), add = (n, s, f) => { const b = el("button", "btn k", `${n}<small>${s}</small>`); tap(b, f); r.append(b); }; if (G.field?.length || G.p.some((p) => p.cap.length)) add("台", "いまの場", () => peek(e, left)); add("強化", G.co ? (G.p[2] ? "自分と相棒" : "持ち物") : G.p[1] ? "自分と相手" : "持ち物", () => kit(G)); if (G.p[1] && !G.rest) add("役", "一覧", () => list(G)); if (G.story?.length) add("ログ", "起きたこと", () => log(G)); if (S.co?.map && G.rest) add("地図", "この先", () => S.co.map()); else add("お守り", "一覧", () => charms(G)); return r; }
 // リーダーの持ち味の横に、お守り一覧のボタン。選んでいるリーダーのクラスから開く
 const beside = (tr, id) => { const r = el("div", "beside"), b = el("button", "btn w", "お守り<small>一覧</small>"); tap(b, () => charms(null, id())); r.append(tr, b); return r; };
 // 動くリーダーの絵。画面から外れたら止まる
@@ -69,10 +69,10 @@ function resume(T, go) {
   r.append(b, a); p.append(el("h2", "", "今日の6人抜き"), el("p", "tx", `いま${nth(T)}人目。記録は良い方が残る`), r, c); e.append(p);
 }
 // 2台対戦のリーダー選び
-export function lead(P, left, go1 = "これで勝負", hold = "相手を待っている") {
+export function lead(P, left, go1 = "これで勝負", hold = "相手を待っている", say) { // say: 持ち味の代わりに出す文(id → 文)
   return new Promise((ok) => {
-    const e = open("front"), a = el("div", "pan"), b = el("div", "pan"); let me = P.me; const M = stand(e, me), nm = el("div", "logo n"), call = (id) => { nm.textContent = CAST[id].name; nm.style.setProperty("--n", [...CAST[id].name].length); }, tr = el("p", "tx trait"), says = stack(tr, traits(), me); call(me); a.append(nm); e.append(a);
-    b.append(el("h2", "", "リーダーを選べ"), faces(me, (id) => { me = id; call(id); says(id); M.show(id); M.act("atk"); }), beside(tr, () => me));
+    const e = open("front"), a = el("div", "pan"), b = el("div", "pan"); let me = P.me; const M = stand(e, me), nm = el("div", "logo n"), call = (id) => { nm.textContent = CAST[id].name; nm.style.setProperty("--n", [...CAST[id].name].length); }, tr = el("p", "tx trait"), says = stack(tr, say ? Object.fromEntries(Object.keys(CAST).map((id) => [id, say(id)])) : traits(), me); call(me); a.append(nm); e.append(a);
+    b.append(el("h2", "", "リーダーを選べ"), faces(me, (id) => { me = id; call(id); says(id); M.show(id); M.act("atk"); }), say ? tr : beside(tr, () => me));
     const go = el("button", "btn", go1); go.style.minHeight = "66px"; const T0 = performance.now(), id = setInterval(() => { const n = Math.ceil(left - (performance.now() - T0) / 1000); if (!go.isConnected) return clearInterval(id); if (go.disabled && n < 1e3) go.innerHTML = hold + "<small>あと" + Math.max(0, n) + "秒</small>"; if (n < 16 && !go.disabled) go.innerHTML = go1 + "<small>あと" + Math.max(0, n) + "秒</small>"; if (n < 3 && !go.disabled) go.click(); }, 500);
     tap(go, () => { if (go.disabled) return; go.disabled = true; go.textContent = hold; sfx("lock"); M.act("ult"); P.me = me; ok(me); }); b.append(go); e.append(b);
   });

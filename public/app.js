@@ -8,6 +8,7 @@ import * as snd from "./sound.js";
 import { tama, SIZES, STAGES } from "./tama.js";
 import { oni } from "./oni-play.js";
 import { michi } from "./michi.js";
+import { kumi } from "./kumi.js";
 import { GROUND, thumb } from "./oni-stage.js";
 import * as how from "./howto.js";
 import { plate } from "./qr.js";
@@ -26,15 +27,16 @@ const store = (s, k, v) => { try { return v === undefined ? s.getItem(k) : s.set
 const GAMES = [
   { id: "tama", el: "play", name: "魂撃ち", desc: "動き回って撃ち合う。1戦ごとに強くなる。", solo: "今日の魂撃ち" },
   { id: "oni", el: "oni", name: "鬼札", desc: "花札で命を削り合う。1局ごとにお守りで育つ。", max: 2, solo: "1人で6人抜き" },
-  { id: "michi", el: "oni", name: "道連れ", desc: "2人で組んで花札で妖怪をたおす旅。1人でも行ける。", max: 2, co: 1, note: "協力 試作" },
+  { id: "michi", el: "oni", name: "道連れ", desc: "2人で組んで花札で妖怪をたおす旅。1人でも行ける。", max: 2, co: 1, deep: 1, note: "協力 試作" },
+  { id: "kumi", el: "oni", name: "道連れ 山札組", desc: "勝つたび札をもらい山札を組む旅。まだ一の層だけ。", max: 2, co: 1, note: "新しい試作" },
 ];
 
-tend($("games")); const sign = (q) => [q.id, q.co ? 352 : 176, q.co ? 84 : innerHeight < 500 ? 76 : 140]; // 看板の大きさ。横向きのスマホでは平たい
+tend($("games")); const sign = (q) => [q.id, 176, q.co ? 84 : innerHeight < 500 ? 76 : 140]; // 看板の大きさ。横向きのスマホでは平たい
 let ws, code = null, room = { players: [], cast: [], you: 0, seat: -1, phase: "lobby" }, tries = 0, pick = GAMES.find((q) => q.id === store(localStorage, "sanzu-pick"))?.id || "tama", screen = "", lock;
 const id = store(sessionStorage, "sanzu-id") || Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, "0")).join("");
 store(sessionStorage, "sanzu-id", id);
 const send = (o) => ws?.readyState === 1 && ws.send(JSON.stringify(o));
-const io = { send, room: () => room, again: () => { const s = ws; if (code) { connect(code); s?.close(); } }, live: () => ws?.readyState === 1 && !room.paused, reborn: (wait = 90000) => { const t = Date.now(); if (t - (+store(sessionStorage, "sanzu-fall") || 0) < wait || navigator.onLine === false) return false; store(sessionStorage, "sanzu-fall", t); location.reload(); return true; } }, mods = { tama: tama(io), oni: oni(io), michi: michi(io) }, kit = (id) => (id === "michi" ? ["oni", "michi"] : id); // kit: 効果音の束
+const io = { send, room: () => room, again: () => { const s = ws; if (code) { connect(code); s?.close(); } }, live: () => ws?.readyState === 1 && !room.paused, reborn: (wait = 90000) => { const t = Date.now(); if (t - (+store(sessionStorage, "sanzu-fall") || 0) < wait || navigator.onLine === false) return false; store(sessionStorage, "sanzu-fall", t); location.reload(); return true; } }, mods = { tama: tama(io), oni: oni(io), michi: michi(io), kumi: kumi(io) }, trip = (id) => id === "michi" || id === "kumi", kit = (id) => (trip(id) ? ["oni", "michi"] : id); // kit: 効果音の束
 let now = null, solo = 0, fresh = false; // 遊んでいるゲーム。solo: 1人用で遊んでいる間の、部屋の人数。fresh: 新しい試合。つなぎ直しと違い、前の試合の絵を片づけてから始める
 const inGame = () => screen && screen !== "home" && screen !== "lobby";
 
@@ -108,7 +110,7 @@ function on(m) {
   else if (m.t === "teach") { fresh = true; if (solo) { alone(0); show("lobby"); } snd.ready("select"); snd.pack(kit(m.game)); $("result").hidden = true; const old = store(localStorage, `sanzu-how-${m.game}`); if (old) send({ t: "ok" }); teach(m.game, old ? "wait" : "go"); }
   else if (m.t === "begin") { alone(0); shutHow(); const q = GAMES.find((x) => x.id === m.game); if (now !== m.game) mods[now]?.stop(); now = pick = m.game; if (fresh) { fresh = false; purge(true); } snd.pack(kit(now)); $("result").hidden = $("bye").hidden = true; show(q.el); $("exit").hidden = false; mods[now].begin(m); }
   else if (m.t === "news") news(`${m.name}が抜けた`, m.cpu ? "続きはCPUが代わる" : "");
-  else if (m.t === "oops") news("エラーが起きた", m.back === "michi" ? "直前の地図からやり直し" : m.back ? "この局の頭からやり直し" : "部屋に戻った");
+  else if (m.t === "oops") news("エラーが起きた", trip(m.back) ? "直前の地図からやり直し" : m.back ? "この局の頭からやり直し" : "部屋に戻った");
   else if (m.t === "s") mods[now]?.snap(m);
   else if (m.t === "over" && now) { $("exit").hidden = $("bye").hidden = true; const g = now, p = mods[g].over(m), fin = () => now === g && room.phase === "over" && result(m); p?.then ? p.then(fin) : fin(); } // 最後の一撃を見せ終わるまで待つゲームもある
 }
@@ -116,7 +118,7 @@ let crowd = 0, low = false; // low: 「鬼」を選んだ直後。段を選ぶ�
 function render() {
   { const n = room.players.filter((p) => !p.cpu).length; if (n > crowd) $("call").hidden = true; crowd = n; } // 誰か来たら、呼ぶ札を閉じる
   const gone = room.cast.filter((p) => !p.on).map((p) => p.name);
-  $("quit").textContent = now === "michi" ? "待たずに1人で続ける" : "待たずに部屋へ戻る"; veil(room.paused && gone.length ? `${gone.join("と")}の接続が切れました\n戻るのを待っています` : "");
+  $("quit").textContent = trip(now) ? "待たずに1人で続ける" : "待たずに部屋へ戻る"; veil(room.paused && gone.length ? `${gone.join("と")}の接続が切れました\n戻るのを待っています` : "");
   if (solo) { const n = room.players.filter((p) => !p.cpu).length; if (n > solo) mods.oni.note(`${room.players.filter((p) => !p.cpu).at(-1).name}が部屋に来た`); solo = Math.max(1, n); return; }
   if (room.phase !== "teach" || room.seat < 0) shutHow();
   if (room.phase !== "lobby" && room.seat >= 0) return;
@@ -131,7 +133,7 @@ function render() {
   $("games").replaceChildren(...GAMES.map((q) => {
     const b = document.createElement("button"), add = (t, s) => b.append(Object.assign(document.createElement(t), { textContent: s })); b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", q.id === pick);
     b.className = "big" + (q.co ? " wide" : ""); b.append(cover(...sign(q))); add("b", q.name); if (q.max) add("i", q.note || `${q.max}人用`); b.onclick = () => { if (pick !== q.id) { snd.wake(); snd.pick(); snd.pack(kit(q.id)); } pick = q.id; store(localStorage, "sanzu-pick", pick); render(); }; return b;
-  }), pile("p", GAMES.map((g) => [g.desc]), GAMES.indexOf(q))); const goal = room.goals[pick]; $("goal").hidden = !goal; $("len").hidden = $("ground").hidden = $("books").hidden = pick !== "oni"; $("stage").hidden = $("size").hidden = pick !== "tama"; $("team").hidden = pick !== "tama"; $("rise").hidden = pick !== "tama" || n !== 4 || !room.duo; $("deep").hidden = !q.co; if (q.co) deeper(); $("wit").hidden = q.co || people === n; $("goalN").textContent = `${goal}${q.unit || "点"}`; const kept = q.co && /lobby|over/.test(room.phase) && mods[pick].saved(people, room.day); $("solo").hidden = !(kept || (q.solo && people < 2)); const tag = kept ? kept.t : q.solo && mods[pick].hint(); $("solo").replaceChildren(kept ? "続きから" : q.solo || "", ...(tag ? [Object.assign(document.createElement("small"), { textContent: tag })] : [])); $("less").disabled = goal <= 1; $("more").disabled = goal >= (q.top || 20);
+  }), pile("p", GAMES.map((g) => [g.desc]), GAMES.indexOf(q))); const goal = room.goals[pick]; $("goal").hidden = !goal; $("len").hidden = $("ground").hidden = $("books").hidden = pick !== "oni"; $("stage").hidden = $("size").hidden = pick !== "tama"; $("team").hidden = pick !== "tama"; $("rise").hidden = pick !== "tama" || n !== 4 || !room.duo; $("deep").hidden = !q.deep; if (q.deep) deeper(); $("wit").hidden = q.co || people === n; $("goalN").textContent = `${goal}${q.unit || "点"}`; const kept = q.co && /lobby|over/.test(room.phase) && mods[pick].saved(people, room.day); $("solo").hidden = !(kept || (q.solo && people < 2)); const tag = kept ? kept.t : q.solo && mods[pick].hint(); $("solo").replaceChildren(kept ? "続きから" : q.solo || "", ...(tag ? [Object.assign(document.createElement("small"), { textContent: tag })] : [])); $("less").disabled = goal <= 1; $("more").disabled = goal >= (q.top || 20);
   seg("stage", [["rand", "ランダム"], ...Object.entries(STAGES).map(([k, s]) => [k, s.name])], room.stage); seg("size", SIZES.map((s, k) => [k, s.name]), room.size); seg("wit", [[0, "弱い"], [1, "ふつう"], [2, "強い"], ...(pick === "tama" ? [[3, "鬼"]] : [])], pick === "tama" ? room.wit : Math.min(2, room.wit), "wit", (v) => { if (v === 3) low = true; return v === 3 ? { devil: fiend.next() } : {}; });
   { const F = $("fiend"), n = room.devil, [a, b, c, d] = F.children; F.hidden = $("wit").hidden || pick !== "tama" || room.wit !== 3; if (!F.hidden && low) { low = false; setTimeout(() => $("lobby").scrollTo({ top: 1e5, behavior: "smooth" }), 60); } b.textContent = `鬼${n}`; a.disabled = n <= 1; c.disabled = n >= fiend.next(); d.replaceChildren(...pile("div", Array.from({ length: fiend.TOP }, (_, k) => [...fiend.tell(k + 1), ...(k + 1 === fiend.next() && k + 1 < fiend.TOP ? [`勝てば鬼${k + 2}が開く`] : [])]), n - 1).children); } seg("len", [[0, "短い"], [1, "ふつう"], [2, "長い"]], room.len);
   seg("ground", [["rand", "ランダム"], ...Object.entries(GROUND)], room.ground); [...$("ground").children].forEach((b, i) => { const id = Object.keys(GROUND)[i - 1], c = document.createElement("canvas"); c.width = 116; c.height = 100; const g = c.getContext("2d"); if (id) g.drawImage(thumb(id, 58, 50), 0, 0); else Object.keys(GROUND).forEach((k, n) => g.drawImage(thumb(k, 58, 50), 46, 0, 24, 100, n * 23.2, 0, 24, 100)); b.prepend(c); });
@@ -151,7 +153,7 @@ function seg(key, L, now, to = key, more = () => ({})) { $(key).replaceChildren(
 for (const [k, d] of [["less", -1], ["more", 1]]) $(k).onclick = () => { snd.wake(); snd.tick(); send({ t: "set", d, game: pick }); };
 $("start").onclick = () => { snd.wake(); snd.sfx("lock"); if (lone()) send({ t: "cpu", on: true, n: room.players.length }); send({ t: "start", game: pick }); };
 // 1人用。友達が部屋に来たら画面の上で知らせる
-$("solo").onclick = () => { snd.wake(); snd.sfx("lock"); if (pick === "tama") return void send({ t: "start", game: pick, day: today() }); if (pick === "michi") return void send({ t: "start", game: pick, load: mods.michi.saved(room.players.filter((p) => !p.cpu).length, room.day)?.load(room.you) }); snd.pack("oni"); alone(1); show("oni"); mods.oni.solo(() => { alone(0); render(); }); };
+$("solo").onclick = () => { snd.wake(); snd.sfx("lock"); if (pick === "tama") return void send({ t: "start", game: pick, day: today() }); if (trip(pick)) return void send({ t: "start", game: pick, load: mods[pick].saved(room.players.filter((p) => !p.cpu).length, room.day)?.load(room.you) }); snd.pack("oni"); alone(1); show("oni"); mods.oni.solo(() => { alone(0); render(); }); };
 $("books").querySelector("small").textContent = `全${mods.oni.kinds}種`; $("feat").onclick = () => { snd.wake(); mods.oni.book("feats"); }; for (const b of $("books").children) b.onclick = () => { snd.wake(); mods.oni.book(b.dataset.k); };
 // 途中退出。どの画面でも左上の「退出」から。続きがどうなるかを1行で見せて、押し間違いは「続ける」で戻る
 $("exit").onclick = () => {
@@ -172,7 +174,7 @@ let looking = "";
 function teach(id, mode) { looking = mode; if (mode !== "look") $("exit").hidden = false; const q = GAMES.find((x) => x.id === id); $("howName").textContent = q.name; how.open(id, $("how"), room.goals?.[id]); $("howOk").disabled = mode === "wait"; $("howOk").textContent = mode === "wait" ? "ほかの人を待っています" : mode === "go" ? "わかった" : "とじる"; $("howOk").onclick = () => { snd.wake(); snd.item(); if (mode === "look") return shutHow(true); store(localStorage, `sanzu-how-${id}`, "1"); teach(id, "wait"); send({ t: "ok" }); }; }
 function shutHow(all) { if (looking === "look" && !all) return; looking = ""; how.close(); $("how").hidden = true; if (!inGame()) $("exit").hidden = $("bye").hidden = true; }
 $("howTo").onclick = () => teach(pick, "look");
-$("quit").onclick = () => send({ t: now === "michi" ? "alone" : "lobby" });
+$("quit").onclick = () => send({ t: trip(now) ? "alone" : "lobby" });
 let end = null;
 // 勝って新しい色が使えるようになったら、結果の上で見せる
 function gain(k) { const d = $("gain"); d.hidden = !k; if (!k) return; d.replaceChildren(...Object.keys(SKIN).map((id) => faceNode(look(id, k), 52, 48, 0.72, SKIN[id][k].col)), Object.assign(document.createElement("b"), { textContent: "色違い 解放!" }), Object.assign(document.createElement("small"), { textContent: NEED[k + 1] ? `つぎまで あと${NEED[k + 1] - wins()}勝` : "全部そろった" })); snd.sfx("gold", { at: 1.1 }); }

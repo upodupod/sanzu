@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import { Tama } from "./tama.js";
 import { Oni } from "./oni.js";
 import { Michi } from "./michi.js";
+import { Kumi } from "./kumi.js";
 import * as brains from "./brains.js";
 import { STAGES } from "../public/tama-core.js";
 import { GROUND } from "../public/oni-core.js";
@@ -11,7 +12,7 @@ import { WIT } from "../public/tama-day.js";
 import { Thin } from "../public/thin.js";
 
 const BIG = 16384; // 受けとる1通の長さの上限。道連れの「続きから」は持ち物が増えると2000字をこえる
-const MAX = 4, GAMES = { tama: Tama, oni: Oni, michi: Michi }, GOALS = { tama: [7, 9, 11, 20] }, TAG = 15, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)], FLOORS = ["rand", ...Object.keys(GROUND)];
+const MAX = 4, GAMES = { tama: Tama, oni: Oni, michi: Michi, kumi: Kumi }, GOALS = { tama: [7, 9, 11, 20] }, TAG = 15, CPU = ["亡者・壱", "亡者・弐", "亡者・参"], PLACES = ["rand", ...Object.keys(STAGES)], FLOORS = ["rand", ...Object.keys(GROUND)];
 // GOALS: 何点先取か。無いゲームは点数を使わない。[2人, 3人, 4人, 上限]。TAG: 魂撃ちの2対2
 // リンクを貼った時の見出しと絵。絵の場所は https から書かないと読まれない。部屋のリンクには番号をのせる
 const card = (res, { origin, searchParams: q }) => {

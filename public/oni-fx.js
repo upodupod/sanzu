@@ -1,5 +1,5 @@
 // 鬼札の見せ場。役がそろった、こいこい、上がり、とどめ。どれも1秒より短く、次の操作を待たせない
-import { $, L, S, bolt, burst, calm, drawn, el, flash, glance, heart, heroOf, line, place, put, rays, ring, shake, sideOf, spot, wait } from "./oni-table.js";
+import { $, L, S, bolt, burst, calm, drawn, el, flash, glance, heart, heroOf, line, place, put, rays, ring, shake, real, sideOf, spot, wait } from "./oni-table.js";
 import { CHARM, month } from "./oni-core.js";
 import { INK, RED, GOLD, blot, brush } from "./punk.js";
 import { sfx } from "./sound.js";
@@ -8,7 +8,7 @@ import { strike } from "./strike.js";
 const pops = $("#pops"); // i: 0 自分、1 相手(敵)、2 相棒
 // 月の花の色。取った札の花びらが散る
 export const BLOOM = [["#2f9a5c", "#bfe0b0"], ["#ff5a7a", "#fff"], ["#ffb3cb", "#fff", "#ff7fa6"], ["#9a6bff", "#d9c6ff"], ["#4a63ff", "#a9d0ff"], ["#ff4d8d", "#ffd21f"], ["#d63a68", "#7ac06a"], ["#ffe9a8", "#ff8a3c", "#fff"], ["#ffc21f", "#fff27a"], ["#ff6a1a", "#ee1230", "#ffb31a"], ["#7ac06a", "#ffd21f"], ["#a37bff", "#ffd21f"]];
-export const petals = (c, n, v) => { const [x, y] = spot(c); burst(x, y, BLOOM[month(c)], n, v, "petal"); };
+export const petals = (c, n, v) => { const [x, y] = spot(c); burst(x, y, BLOOM[month(real(c))], n, v, "petal"); };
 // クラスごとの光り方。音と粒の形で、どの系統が効いたか分かる
 const AURA = { baku: ["#ff3b52", GOLD, "ember"], noroi: ["#c9a0ff", "#6a3dff", "wisp"], mori: ["#8fc4ff", "#fff", "shard"], meki: ["#8fe0c0", "#fff", "spark"], hori: ["#ffa64d", INK, "ink"] };
 export const tone = (k) => "f_" + (CHARM[k]?.k || "all");

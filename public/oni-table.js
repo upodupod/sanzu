@@ -99,7 +99,8 @@ function lay(g, W, H) {
   for (const [w, k] of [[12, INK], [4, RED]]) { g.beginPath(); g.moveTo(x0, -10); g.lineTo(x1, H + 10); g.lineWidth = w * u; g.strokeStyle = k; g.stroke(); }
 }
 // 札。裏と表の2枚を持つ。表は初めて見せる時に描く。山に積んだままの札のぶんの記憶を使わない
-const coat = (n, c, w) => { const v = face(c, w); n.width = v.width; n.height = v.height; n.getContext("2d").drawImage(v, 0, 0); }, open = (k) => { if (k.up && k.at !== k.w) { k.at = k.w; coat(k.f, k.c, k.w); } };
+export const real = (c) => S.co?.face?.(c) ?? c; // 台の番号から札の絵柄へ。山札を組む遊びでは同じ絵柄が何枚もある
+const coat = (n, c, w) => { const v = face(real(c), w); n.width = v.width; n.height = v.height; n.getContext("2d").drawImage(v, 0, 0); }, open = (k) => { if (k.up && k.at !== k.w) { k.at = k.w; coat(k.f, k.c, k.w); } };
 function dress(k) { k.e.style.width = L.bw + "px"; k.e.style.height = L.bh + "px"; const w = grain(L.bw); if (k.w !== w) { k.w = w; coat(k.b, -1, w); } open(k); }
 // 変わり札は、いるものだけ台に足す。使い終えた札は消す
 export function grow(ids) { const [x, y] = deckAt(); for (const c of ids) if (!K[c]) { K[c] = sheet(c); dress(K[c]); Q.append(K[c].e); put(c, x, y, L.fs, 0, 1, false, 0); } }
@@ -120,6 +121,7 @@ export function cell(i, n) { const u = L.u, col = Math.max(5, Math.ceil(n / 2)),
 export const deckAt = () => [6 * L.u + L.fw / 2, (L.fy0 + L.fy1) / 2];
 export const shows = (G, i, c) => { const p = G.p[i]; const b = bits(c, p); return b & 8 ? 8 : b & 4 ? 4 : b & 2 ? 2 : 1; };
 export function place(G, now) {
+  if (S.co?.board) return S.co.board(now);
   const u = L.u, ms = now ? 0 : undefined, me = G.p[0], foe = G.p[1]; for (let i = 0; i < slots.length; i++) if (slots[i] !== undefined && !G.field.includes(slots[i])) slots[i] = undefined; while (slots.length > 10 && slots[slots.length - 1] === undefined) slots.pop();
   for (const c of G.field) seat(c); const n = Math.max(10, slots.length); G.field.forEach((c) => { const [x, y] = cell(slots.indexOf(c), n); put(c, x, y, L.fs, ((c * 37) % 7) - 3, 5, true, ms); });
   const [dx, dy] = deckAt(); const see3 = G.seen ?? sees(G, 0), sag = S.co ? 0 : (see3 - 1) * 9 * u, gap = S.co && see3 > 1 ? Math.min(19 * u, (dy - L.fh / 2 - L.fy0 + 7 * u) / (see3 - 1)) : 19 * u; // 千里眼。2枚め3枚めは上にずらして数字を見せる
@@ -127,7 +129,7 @@ export function place(G, now) {
   if (K[WILD]) K[WILD].e.classList.toggle("wild", me.ch.has("oni") && me.hand.includes(WILD)); hand(G, now); const see = me.ch.has("nozoki"); S.co?.place?.(G, ms); foe.hand.forEach((c, i) => put(c, L.hh.x + i * Math.min((see ? 13.6 : 11.5) * u, L.hh.w / Math.max(1, foe.hand.length - 1)), L.hh.y, see ? 0.38 : 0.34, (i - (foe.hand.length - 1) / 2) * 1.5, 3 + i, see, ms));
   for (const i of [0, 1]) for (const b of [8, 4, 2, 1]) { const A = G.p[i].cap.filter((c) => shows(G, i, c) === b), [x, y, w, h] = L.g[i][b], s = L.cs || 0.385, mw = L.bw * s, x0 = x + 17 * u + mw / 2, st = Math.min(b === 1 ? 7 * u : 15 * u, (w - 19 * u - mw) / Math.max(1, A.length - 1)); A.forEach((c, k) => put(c, x0 + k * st, y + h / 2, s, 0, 3 + k, true, ms)); }
 }
-export function hand(G, now, sel = G.sel ?? null) { const H = G.p[0].hand, n = H.length, u = L.u, st = Math.min(L.bw * 0.92, (L.W - 8 * u - L.bw) / Math.max(1, n - 1)), x0 = L.W / 2 - (st * (n - 1)) / 2; H.forEach((c, i) => { const up = c === sel ? 22 * u : S.turn === 1 ? -9 * u : K[c].can ? (G.p[2] ? 3 : 7) * u : -3 * u; put(c, x0 + i * st, L.hy - up, c === sel ? 1.12 : 1, 0, c === sel ? 28 : 8 + i, true, now ? 0 : undefined); }); }
+export function hand(G, now, sel = G.sel ?? null) { if (S.co?.board) return S.co.board(now); const H = G.p[0].hand, n = H.length, u = L.u, st = Math.min(L.bw * 0.92, (L.W - 8 * u - L.bw) / Math.max(1, n - 1)), x0 = L.W / 2 - (st * (n - 1)) / 2; H.forEach((c, i) => { const up = c === sel ? 22 * u : S.turn === 1 ? -9 * u : K[c].can ? (G.p[2] ? 3 : 7) * u : -3 * u; put(c, x0 + i * st, L.hy - up, c === sel ? 1.12 : 1, 0, c === sel ? 28 : 8 + i, true, now ? 0 : undefined); }); }
 export const can = (c, v) => { K[c].can = v; K[c].e.classList.toggle("can", !!v); };
 export function clear() { for (const k of K) { if (!k) continue; k.can = false; k.e.className = k.e.className.replace(/ ?\b(can|hand|aim|dim)\b/g, ""); $(".tg", k.e)?.remove(); } }
 // 相手がいま取った札、場に出した札の目印。自分が動くまで残す

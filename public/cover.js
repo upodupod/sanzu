@@ -16,6 +16,8 @@ class Once extends Pen { late = []; glow(...a) { this.late.push([this.g.getTrans
 const hush = () => {}, mute = new Proxy(hush, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : mute), set: () => true, apply: () => mute });
 class Ghost extends Pen { constructor() { super(mute); this.bank = new Map(); } at(x, y, r, fn) { fn(); } }
 for (const k of ["part", "f", "d", "l", "s", "t", "in", "x", "h", "m", "glow", "blaze"]) Ghost.prototype[k] = hush;
+// 花札を1枚ずつ置く。d: 1の長さの画素数
+const cards = (g, d) => (c, x, y, r, W, o = 0) => { const n = node(W * d, W * d * 1.6), e = n.getContext("2d"); e.scale((W * d) / 100, (W * d) / 100); paint(e, c); g.save(); g.translate(x, y); g.rotate(r); g.fillStyle = "rgba(10,0,8,.5)"; g.fillRect(-W / 2 - 2.4, -W * 1.6 - o + 1, W + 2, W * 1.6 + 1.6); g.fillStyle = INK; g.fillRect(-W / 2 - 1, -W * 1.6 - o - 1, W + 2, W * 1.6 + 2); g.drawImage(n, -W / 2, -W * 1.6 - o, W, W * 1.6); g.restore(); };
 // リーダーを決まった形で止めて描く。(x, y) は顔のまんなか、w は白いふちの太さ
 const hero = (g, id, x, y, s, { flip = false, rim = "#fff", w = 1.15, rot = 0, ...pose } = {}) => {
   const A = artOf(id), [ax, ay] = aimOf(id), S = A.ropes(), v = { lean: 0, arm: 0, crouch: 0, head: 0, rage: 1, dx: 0, dy: 0, br: 0.3, mouth: false, ...pose }, G = new Ghost(); for (let i = 0; i < 40; i++) A.draw(G, v, S, 2 + i * 0.034, 0.034);
@@ -55,7 +57,7 @@ const ART = {
     g.fillStyle = round(g, 90, 46, 130, ["#ff3a30", "#b80c22", "#48061c", "#12030e"]); g.fillRect(x0, 0, W, 140); rush(g, 90, 44, "rgba(16,2,12,.6)", { n: 20, r0: 40, w: 0.08, sd: 3 }); tone(g, x0, W, "#12030e", 0.85); tone(g, x0, W, "#12030e", 0.6, 1);
     glow(g, 92, 44, 92, "#ff8a1e", 0.9); g.fillStyle = INK; g.beginPath(); g.arc(92, 44, 60, 0, TAU); g.fill(); g.fillStyle = round(g, 80, 26, 80, ["#fff6c0", "#ffd21f", "#ff8a12"]); g.beginPath(); g.arc(92, 44, 57.6, 0, TAU); g.fill();
     if (W > 200) g.translate(18, -4);
-    const card = (c, x, y, r, W, o = 0) => { const n = node(W * d, W * d * 1.6), e = n.getContext("2d"); e.scale((W * d) / 100, (W * d) / 100); paint(e, c); g.save(); g.translate(x, y); g.rotate(r); g.fillStyle = "rgba(10,0,8,.5)"; g.fillRect(-W / 2 - 2.4, -W * 1.6 - o + 1, W + 2, W * 1.6 + 1.6); g.fillStyle = INK; g.fillRect(-W / 2 - 1, -W * 1.6 - o - 1, W + 2, W * 1.6 + 2); g.drawImage(n, -W / 2, -W * 1.6 - o, W, W * 1.6); g.restore(); };
+    const card = cards(g, d);
     card(20, 13, 40, -0.42, 25); card(4, 158, 62, 0.42, 17); card(16, 34, 6, 0.5, 12);
     yield; hero(g, "oni", 55, 48, 0.76, { arm: 0.6, lean: 1.2, rage: 1, mouth: true });
     for (const [i, c] of [0, 8, 28, 40, 44].entries()) { yield; card(c, 130, 134, -0.46 + i * 0.36, 37, 16); }
@@ -80,12 +82,22 @@ const ART = {
     // 流れてくる灯籠
     for (const [x, y, s] of [[243, 69, 0.7], [229, 78, 1.1]]) { glow(g, x, y, 26 * s, "#ff9a2a", 0.9); k.at(x, y, 0.06, () => { k.s("M-6 -9 L6 -9 L5 4 L-5 4Z", "#ffd27a", { lw: 1.2, sh: 1.6 }); k.d("M-1 -7 L1 -7 L1 2 L-1 2Z", "#fff6d8"); k.f("M-8 4 L8 4 L6 8 L-6 8Z", "#6a2a1c", 1.2); k.f("M-7.4 -11 L7.4 -11 L6 -8.6 L-6 -8.6Z", "#c8142c", 1); }, s); streak(g, x, y + 10 * s, 20 * s, 0.9, 0, "#ffd27a"); }
   },
+  // 山札から札を引く2人。向こうに山の主
+  *kumi(g, x0, w, d) {
+    const card = cards(g, d), k = new Kit(g, null, 1), r = seeded(11), q = g.createLinearGradient(0, 0, 0, 84); [["#12061c", 0], ["#3a0c34", 0.35], ["#a81c3a", 0.62], ["#ff8a3a", 0.74], ["#2a0a16", 0.76], ["#0b0507", 1]].forEach(([c, o]) => q.addColorStop(o, c)); g.fillStyle = q; g.fillRect(0, 0, 352, 84);
+    rush(g, 176, 62, "rgba(255,210,90,.16)", { n: 26, r0: 20, w: 0.05, sd: 5 }); glow(g, 176, 58, 110, "#ff7a1a", 0.7); poly(g, [[0, 63], [0, 44], [34, 30], [70, 46], [112, 26], [150, 50], [206, 48], [246, 24], [286, 44], [322, 30], [352, 42], [352, 63]], "#1c0716");
+    yield; hero(g, "kumo", 117, 40, 0.46, { rage: 0.3 }); yield; hero(g, "tengu", 236, 40, 0.46, { rage: 0.3 });
+    // 札の束と、そこから扇に開く札
+    for (let i = 7; i >= 0; i--) k.at(176 + i * 0.9, 74 - i * 1.5, 0, () => { k.s("M-15 -10 L15 -10 L15 12 L-15 12Z", i ? "#c8142c" : "#e2182e", { lw: 1.2, sh: 1 }); });
+    for (const [i, c] of [[0, 29], [1, 4], [2, 0], [3, 28], [4, 32], [5, 41]]) { yield; card(c, 176, 74, -0.95 + i * 0.38, 50, 13.5); }
+    for (let i = 0; i < 20; i++) { const x = 110 + r() * 132, y = r() * 66, z = 1 + r() ** 2 * 3.4; k.at(x, y, r() * 6, () => k.d("M0 1 C-.8 .4 -.9 -.5 -.35 -1 L0 -.7 L.35 -1 C.9 -.5 .8 .4 0 1Z", i % 3 ? "#ffb3c4" : "#ffe27a"), z, z); }
+  },
 };
 const memo = new Map();
 // 描きかけを返す。横に長い時は、下を切って左右の背景を広げる
 const begin = (id, w, h) => {
   const d = Math.min(3, globalThis.devicePixelRatio || 1), k = [id, w, h, d, document.fonts?.check("20px Fude") ?? 1].join(); let q = memo.get(k); if (q) return q;
-  summon(); const c = node(w * d, h * d), g = c.getContext("2d"), co = id === "michi", s = co ? Math.max(w / 352, h / 84) : w / h > 1.6 ? h / 104 : Math.max(w / 176, h / 140), W = w / s, x0 = co ? 0 : (176 - W) / 2; g.scale(d * s, d * s); g.translate(co ? (W - 352) / 2 : -x0, co ? (h / s - 84) * 0.6 : 0); g.lineJoin = g.lineCap = "round"; q = { c, go: ART[id](g, x0, W, d * s) }; memo.set(k, q); return q;
+  summon(); const c = node(w * d, h * d), g = c.getContext("2d"), co = id === "michi" || id === "kumi", s = co ? Math.max(w / 352, h / 84) : w / h > 1.6 ? h / 104 : Math.max(w / 176, h / 140), W = w / s, x0 = co ? 0 : (176 - W) / 2; g.scale(d * s, d * s); g.translate(co ? (W - 352) / 2 : -x0, co ? (h / s - 84) * 0.6 : 0); g.lineJoin = g.lineCap = "round"; q = { c, go: ART[id](g, x0, W, d * s) }; memo.set(k, q); return q;
 };
 export function cover(id, w, h) { const q = begin(id, w, h); while (!q.go.next().done); const n = node(q.c.width, q.c.height); n.getContext("2d").drawImage(q.c, 0, 0); return n; }
 // 入口にいる間に少しずつ描いておく。手の空いた時だけ進む。L: cover に渡す物の並び

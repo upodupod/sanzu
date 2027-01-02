@@ -22,7 +22,7 @@ import { portrait } from "./cut.js";
 import { give } from "./spare.js";
 
 // 2人の返事の印。割れた時は、くじの札を出す
-const seal2 = (e, pick, two, send, free) => { // free: 別々に選べる
+export const seal2 = (e, pick, two, send, free) => { // free: 別々に選べる
   for (const g of e.querySelectorAll("[data-v]")) { const v = +g.dataset.v; $(".vt", g)?.remove(); g.classList.toggle("sel", pick[0] === v); if (!two && pick[0] !== v) continue; const d = el("div", "vt"); if (pick[0] === v) d.append(el("i", "a", two ? "自分" : "決定")); if (two && pick[1] === v) d.append(el("i", "b", "相棒")); if (d.children.length) g.append(d); }
   const n = $(".nt2", e), split = two && !free && pick[0] >= 0 && pick[1] >= 0 && pick[0] !== pick[1]; if (!n) return; n.textContent = ""; if (split) { const b = el("button", "btn g s", "意見が割れた<small>くじで決める</small>"); tap(b, () => { if (b.done) return; b.done = 1; sfx("lift"); send({ t: "lot" }); }); n.append(b); } else n.append(el("p", "tx dim", !two ? "" : pick[0] >= 0 ? "相棒を待っている" : free ? (pick[1] >= 0 ? "相棒は決めた" : "1人ずつ選ぶ。別々でいい") : "2人が同じものを選んだら決まり"));
 };
@@ -58,10 +58,10 @@ export async function prize(k) {
 }
 
 // 出来事の答えの中身。命の増減に色、はじめて見る札には説明を添える
-const tint = (s) => s.replace(/次の敵の命-\d+%|命(?:の上限)?\+\d+/g, "<i class=gd>$&</i>").replace(/(?<!敵の)命(?:の上限)?-\d+/g, "<i class=bad>$&</i>");
+export const tint = (s) => s.replace(/次の敵の命-\d+%|命(?:の上限)?\+\d+/g, "<i class=gd>$&</i>").replace(/(?<!敵の)命(?:の上限)?-\d+/g, "<i class=bad>$&</i>");
 const flat = (L) => L.flatMap((x) => (x[0] === "odds" ? flat([...x[2], ...x[3]]) : x[0] === "lots" ? [["mix", "fuku"], ["mix", "bin"]] : [x])), aid = (L) => [...new Set(flat(L).map((x) => (x[0] === "mix" ? `${M.KA[x[1]].n} ${M.KA[x[1]].t}` : x[0] === "mark" ? `${MARK[x[1]].n} ${MARK[x[1]].t}` : x[0] === "relic" ? "秘宝 旅の終わりまで効く" : "")).filter(Boolean))].map((s) => `<small class="aid">${s}</small>`).join("");
 // 絵の置き場。縦は板の上まで、横は板の左まで
-const view = (c, p, draw, lo = 0.3) => { const paint = (g, W, H, t) => { const wide = W > H * 1.2, w = wide ? p.offsetLeft + 20 : W, h = wide ? H : Math.max(H * lo, p.offsetTop + 22); g.fillStyle = "#0b0507"; g.fillRect(0, 0, W, H); g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); draw(g, w, h, t); g.restore(); const k = wide ? g.createLinearGradient(w - 60, 0, w, 0) : g.createLinearGradient(0, Math.min(h - 56, p.offsetTop - 16), 0, h); k.addColorStop(0, "rgba(11,5,7,0)"); k.addColorStop(1, "#0b0507"); g.fillStyle = k; g.fillRect(0, 0, w + 1, h + 1); }; V.film(c, paint); return paint; };
+export const view = (c, p, draw, lo = 0.3) => { const paint = (g, W, H, t) => { const wide = W > H * 1.2, w = wide ? p.offsetLeft + 20 : W, h = wide ? H : Math.max(H * lo, p.offsetTop + 22); g.fillStyle = "#0b0507"; g.fillRect(0, 0, W, H); g.save(); g.beginPath(); g.rect(0, 0, w, h); g.clip(); draw(g, w, h, t); g.restore(); const k = wide ? g.createLinearGradient(w - 60, 0, w, 0) : g.createLinearGradient(0, Math.min(h - 56, p.offsetTop - 16), 0, h); k.addColorStop(0, "rgba(11,5,7,0)"); k.addColorStop(1, "#0b0507"); g.fillStyle = k; g.fillRect(0, 0, w + 1, h + 1); }; V.film(c, paint); return paint; };
 function event(q, K, two, bag, send) {
   const E = EVENT[q.ev], ids = K.p.filter((x) => !x.out).map((x) => x.id), free = apart(q.ev, ids), all = two && !free, L = opts(q.ev, ids, q.n), e = V.open("rew st evt"), c = el("canvas", "full"), p = el("div", "pan"), hp = hpOf(K), top = el("div", "top", `<h2>${E.n}</h2>`); e.append(c, p);
   view(c, p, (g, w, h, t) => scene(g, w, h, t, q.ev, ids));
