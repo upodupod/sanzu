@@ -293,6 +293,36 @@ npm test
 
 札を取るたびゲージがたまり、いっぱいになったら好きな時に打てる。リーダーごとに1つ、全13種。鬼札の持ち味の代わり。たまる早さもリーダーと人数で違う。
 
+### 戦いの曲
+
+道連れと山札組で共通。戦いの流れに合わせて曲の場面が変わる。切りかわりは必ず小節の頭。
+
+| 場面 | 曲 |
+|---|---|
+| 平場 | 落ち着いた前半 |
+| こいこい中 | サビ |
+| 主の命が半分を切る | 激昂 |
+| 主の命が残りわずか | サビに合唱とギターが重なる |
+| ふつうの敵の命が残り3分の1ほど | サビ |
+| 大きな一撃 | 曲に合った決めの一打 |
+| 続けて札を取る | 1枚ごとに高くなる音 |
+| 勝ち | 終わりの一打 |
+
+| 相手 | 曲 |
+|---|---|
+| ぬらりひょん | 跳ねる和ジャズロック |
+| 山姥 | 津軽三味線とツインギターのスラッシュメタル |
+| 海坊主 | 低く沈むジェントと大太鼓 |
+| 渡し守 | 8分の6拍子の慟哭ロック |
+| 大百足 | 7拍子のマスロック |
+| 閻魔 | 読経と釣鐘のシンフォニックメタル |
+| 群れの敵 | 祭囃子のパンク |
+| 力自慢の敵 | 落とした弦の重いリフ |
+| 化かす敵 | 止まっては跳ねるファンクロック |
+| 怪談の敵 | 箏とオルゴールのダークロック |
+
+ふつうの敵はタイプ別の曲と場所の曲が交互。強敵は前からある「道の主」と「道中の戦い」の曲。
+
 ### 道連れだけのお守り
 
 鬼札の85種に43種を足して全部で125種（対戦でしか意味のない3種を除く）。一覧は「お守り」ボタンから。
@@ -610,7 +640,8 @@ npm run deploy
 - `public/arena.js` … リーダー選択、VS、勝利画面
 - `public/camp.js` … 2対2の組分けの画面と組の色・旗
 - `public/punk.js` … 筆・墨しぶき・網点・斜めの板など、見た目の部品
-- `public/sound.js` `public/audio/` … 曲と効果音。裏から戻った時の再開もここ。ロビー・リーダー選び・ステージごとに別の曲。効果音は共通とゲームごとの3つにまとめ、場所を `table.js` に書いてある
+- `public/michi-tune.js` … 妖怪との戦いの曲の選び方と、場面の読み方
+- `public/sound.js` `public/audio/` … 曲と効果音。戦いの曲は1ファイルに場面ごとの部分が入り、場所は `table.js` の `BAND`。裏から戻った時の再開もここ。ロビー・リーダー選び・ステージごとに別の曲。効果音は共通とゲームごとの3つにまとめ、場所を `table.js` に書いてある
 - `src/maps.js` … 魂撃ちの場所づくり。どの角から始めても同じ条件になるよう対称に作る
 - `public/tama-art.js` `public/tama-hud.js` `public/tama-demo.js` … 魂撃ちの絵、上の得点の帯、攻撃や力の見本
 - `public/tama-grow.js` … 魂撃ちの力を選ぶ画面
@@ -631,6 +662,7 @@ npm run deploy
 ## 音と書体の出どころ
 
 - 楽器: FluidR3 GM SoundFont（Frank Wen、CC BY 3.0）。[midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts) で変換されたものを並べ、加工して曲にした。低音や風の音などの電子音は自作
+- 妖怪との戦いの曲のギター・ベース・ドラム: Karoryfer Lecolds の [Emilyguitar](https://github.com/sfzinstruments/karoryfer.emilyguitar)、[Growlybass](https://github.com/sfzinstruments/karoryfer.growlybass)、[Big Rusty Drums](https://github.com/sfzinstruments/karoryfer.big-rusty-drums)（CC0）
 - 効果音と実況の声: [Kenney](https://kenney.nl) の Voiceover Pack: Fighter、Impact Sounds、RPG Audio、Foley Sounds、Sci-Fi Sounds、Casino Audio、Interface Sounds（CC0）と[Sonic Pi](https://github.com/sonic-pi-net/sonic-pi) のサンプル（CC0）
 - 打楽器と金物: [VCSL](https://github.com/sgossner/VCSL)（Versilian Community Sample Library、CC0）
 - 書体: Reggae One と Zen Kaku Gothic New（どちらも SIL Open Font License 1.1）。ライセンス文は `public/fonts/` にあります
