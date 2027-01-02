@@ -24,29 +24,29 @@ export const alive = (T) => T.p.map((p, i) => i).filter((i) => !T.p[i].out), sol
 /* ---- 地図 ---- */
 // 層ごとに1枚。毎回ちがう形。道が下から上へ、枝分かれと合流をくり返しながら登る。線どうしは交わらない
 // マス: x 横の位置(0から4)、k 種類、id 敵、ev 出来事、to 上の段の何番目へ行けるか
-export const WIDE = 5, LAST = 8, FLOORS = FLOOR.length; const MID = 4, MOST = 4; // LAST: 主の段、MID: 宝の段、MOST: 1段のマスの数。主の手前は必ず焚き火
+export const WIDE = 5, LAST = 8, FLOORS = FLOOR.length; const MID = 4, MOST = 4; // LAST: 主の段、MID: 宝の段、MOST: 1段のマスの数。主の手前は道が1つに集まる焚き火
 export const far = (T, s = T.step) => T.fl * (LAST + 1) + s, TOTAL = FLOORS * (LAST + 1); // 旅の始めから数えて何段目か
 export const place = (n) => `${FLOOR[Math.min(FLOORS - 1, Math.floor(n / (LAST + 1)))].no}の層 ${(n % (LAST + 1)) + 1}段目`;
 const stage = (s) => Math.min(3, Math.floor(s / 7)), pickOf = (L, r) => L[Math.floor(r() * L.length)];
 function weave(r) {
   const G = Array.from({ length: LAST }, () => new Map()); let first = -1;
   for (let n = 0; n < 5; n++) { let c = Math.floor(r() * WIDE); if (n === 1 && c === first) c = (c + 2) % WIDE; if (!n) first = c; for (let s = 0; ; s++) { if (!G[s].has(c)) G[s].set(c, new Set()); if (s === LAST - 1) break; const q = pickOf([c - 1, c, c + 1].filter((q) => q >= 0 && q < WIDE && !(q !== c && G[s].get(q)?.has(c))), r); G[s].get(c).add(q); c = q; } }
-  const M = G.map((R) => [...R.keys()].sort((a, b) => a - b).map((x) => ({ x, to: [...R.get(x)] }))); M.push([{ x: 2, to: [] }]); for (let s = 0; s < LAST - 1; s++) for (const q of M[s]) q.to = q.to.map((x) => M[s + 1].findIndex((o) => o.x === x)).sort((a, b) => a - b); for (const q of M[LAST - 1]) q.to = [0]; return M;
+  const M = G.map((R) => [...R.keys()].sort((a, b) => a - b).map((x) => ({ x, to: [...R.get(x)] }))); for (let s = 0; s < LAST - 2; s++) for (const q of M[s]) q.to = q.to.map((x) => M[s + 1].findIndex((o) => o.x === x)).sort((a, b) => a - b); for (const q of M[LAST - 2]) q.to = [0]; M[LAST - 1] = [{ x: 2, to: [0] }]; M.push([{ x: 2, to: [] }]); return M; // 主の手前の焚き火は1つ。どの道もここへ集まる
 }
-const LOT = [["foe", 42], ["event", 27], ["hard", 16], ["fire", 11], ["shop", 9]], ONCE = ["hard", "fire", "shop"]; // 重み。ONCE: 続けては置かない
+const LOT = [["foe", 42], ["event", 27], ["hard", 16], ["fire", 11], ["shop", 9]], ONCE = ["hard", "fire", "shop"], BY = [["hard", 3], ["shop", 2], ["event", 1]]; // 重み。ONCE: 続けては置かない、BY: 分かれ道で宝箱の向かいに置くもの
 function kinds(M, r, deep, D, fl, old) {
   const lot = LOT.map(([k, w]) => [k, D.lot?.[k] ?? (k === "hard" && deep ? w * 2 : w)]); if (D.lot?.chest) lot.push(["chest", D.lot.chest]);
   M.forEach((R, s) => { for (const q of R) q.up = s ? M[s - 1].filter((o) => o.to.some((i) => M[s][i] === q)) : []; });
-  M.forEach((R, s) => { for (const q of R) { if (!s) q.k = "foe"; else if (s === LAST) q.k = "boss"; else if (s === LAST - 1) q.k = "fire"; else if (s === MID) q.k = "chest"; else { const mates = new Set(q.up.flatMap((o) => o.to.map((i) => M[s][i].k))), ok = lot.filter(([k]) => (s > 1 || fl || !["hard", "fire"].includes(k)) && !(k === "fire" && s > LAST - 3) && !(ONCE.includes(k) && q.up.some((o) => o.k === k)) && !(k !== "foe" && mates.has(k))); let v = r() * ok.reduce((a, [, w]) => a + w, 0); q.k = ok.find(([, w]) => (v -= w) < 0)?.[0] || "foe"; } } });
+  M.forEach((R, s) => { for (const q of R) { if (!s) q.k = "foe"; else if (s === LAST) q.k = "boss"; else if (s === LAST - 1) q.k = "fire"; else { const mates = new Set(q.up.flatMap((o) => o.to.map((i) => M[s][i].k))); if (s === MID && !mates.has("chest")) { q.k = "chest"; continue; } const ok = (s === MID ? BY.filter(([k]) => D.lot?.[k] !== 0) : lot).filter(([k]) => (s > 1 || fl || !["hard", "fire"].includes(k)) && !(k === "fire" && s > LAST - 3) && !(ONCE.includes(k) && q.up.some((o) => o.k === k)) && !(k !== "foe" && mates.has(k))); let v = r() * ok.reduce((a, [, w]) => a + w, 0); q.k = ok.find(([, w]) => (v -= w) < 0)?.[0] || "foe"; } } });
   if (D.all) M.forEach((R) => R.forEach((q) => q.k === "foe" && (q.k = "hard")));
   // 下の道でなるべく会っていない敵と出来事を置く
   const far = (q, L, f) => { const seen = new Map(L.map((k) => [k, old.includes(k) ? -1 : -2])); q.up.forEach((o) => o.met.forEach((s, k) => seen.has(k) && seen.set(k, Math.max(seen.get(k), s)))); const m = Math.min(...seen.values()); return f(L.filter((k) => seen.get(k) === m)); }, F = FLOOR[fl].foe, chief = pickOf(FLOOR[fl].boss, r), E = Object.keys(EVENT);
-  M.forEach((R, s) => { for (const q of R) { q.met = new Map(); for (const o of q.up) o.met.forEach((v, k) => q.met.set(k, Math.max(v, q.met.get(k) ?? -1))); const L = R.filter((o) => o !== q); if (q.k === "foe" || q.k === "hard") q.id = far(q, F, (A) => pickOf(A.filter((k) => !L.some((o) => o.id === k)).concat(A.length < 3 ? A : []), r) || pickOf(A, r)); if (q.k === "boss") q.id = chief; if (q.k === "event") q.ev = far(q, E, (A) => pickOf(A, r)); if (q.id || q.ev) q.met.set(q.id || q.ev, s); } });
+  M.forEach((R, s) => { for (const q of R) { q.met = new Map(); for (const o of q.up) o.met.forEach((v, k) => q.met.set(k, Math.max(v, q.met.get(k) ?? -1))); const L = R.filter((o) => o !== q); if (q.k === "foe" || q.k === "hard") q.id = far(q, F, (A) => { const no = (B) => B.filter((k) => !L.some((o) => o.id === k)); return pickOf(no(A), r) || pickOf(no(F), r); }); if (q.k === "boss") q.id = chief; if (q.k === "event") q.ev = far(q, E, (A) => pickOf(A, r)); if (q.id || q.ev) q.met.set(q.id || q.ev, s); } });
 }
 // どの道を通っても、主の前の戦いが2回から5回、途中で寄り道に出会えるものだけを使う
 function fair(M, deep, D) {
   const lo = [], hi = []; for (let s = LAST; s >= 0; s--) M[s].forEach((q, i) => { const f = q.id && s < LAST ? 1 : 0, A = q.to.map((j) => [lo[s + 1][j], hi[s + 1][j]]); (lo[s] ||= [])[i] = f + (A.length ? Math.min(...A.map((a) => a[0])) : 0); (hi[s] ||= [])[i] = f + (A.length ? Math.max(...A.map((a) => a[1])) : 0); }); const n = (k) => M.slice(1, LAST - 1).flat().filter((q) => q.k === k).length;
-  return Math.min(...lo[0]) >= 2 && Math.max(...hi[0]) <= 5 && n("fire") >= 1 && n("hard") >= (deep ? 4 : 2) && n("shop") >= (D.lot ? 0 : 1) && n("event") >= 3 && M.slice(0, LAST).every((R) => R.length > 1 && R.length <= MOST);
+  return Math.min(...lo[0]) >= 2 && Math.max(...hi[0]) <= 5 && n("fire") >= 1 && n("hard") >= (deep ? 4 : 2) && n("shop") >= (D.lot ? 0 : 1) && n("event") >= 3 && M.slice(0, LAST - 1).every((R) => R.length > 1 && R.length <= MOST);
 }
 // old: 前の層までに会った出来事。まだ会っていないものを先に出す
 export function chart(r, deep = 0, D = {}, fl = 0, old = []) { let M; for (let t = 0; t < 900; t++) { M = weave(r); kinds(M, r, deep, D, fl, old); if (fair(M, deep, D)) break; } return M.map((R) => R.map(({ x, k, id, ev, to }) => ({ x, k, ...(id && { id }), ...(ev && { ev }), to }))); }
@@ -54,7 +54,7 @@ export function chart(r, deep = 0, D = {}, fl = 0, old = []) { let M; for (let t
 // 次の層へ。地図が新しくなり、命の上限が増えて、減った命も戻る
 export const MORE = 15;
 export function descend(T, r) { const was = T.life; T.max += MORE; T.met = [...new Set([...T.met, ...T.trail.map((v, s) => T.map[s][v].ev).filter(Boolean)])]; T.fl++; T.step = 0; T.trail = []; T.map = chart(r, T.deep, law(T.day), T.fl, T.met); T.life = Math.min(T.max, T.life + Math.round((T.max - T.life) / (T.deep >= 3 ? 2 : 1)) + (T.rel.includes("neko") ? 8 : 0)); return T.life - was; }
-// 中身も先の道も同じマスか。主の手前に並ぶ焚き火など。2人の指が割れても同じとみなす
+// 中身も先の道も同じマスか。通行手形で並んで見える宝箱など。2人の指が割れても同じとみなす
 export const twins = (T, a, b) => { const L = T.map[T.step], [p, q] = [L[a], L[b]]; return !!p && !!q && p.k === q.k && !p.id && !p.ev && !q.ev && p.to.join() === q.to.join(); };
 export const ways = (T) => { const L = T.map[T.step].map((_, i) => i); return !T.step || T.rel.includes("tegata") ? L : T.map[T.step - 1][T.trail.at(-1)].to; };
 // 4丁目からの強敵が連れてくる妖怪。同じマスならいつも同じ

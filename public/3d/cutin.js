@@ -73,10 +73,10 @@ export const able = (id) => !dead && !!gl && sets.has(id);
 export function drop() { cancel(); for (const S of sets.values()) S.free(); sets.clear(); if (gl) { const g = gl; gl = null; g.domElement.remove(); g.dispose(); if (!dead) g.forceContextLoss(); } dead = lost = false; }
 export const onlost = (f) => (told = f); export const gone = () => lost; // 裏に回した間に、端末が絵の置き場を取り上げた
 
-/* ---- 奥義のカットイン。2.5秒。押すと飛ばせる ---- */
+/* ---- 奥義のカットイン。2.5秒。漫画のコマのように画面の一部へ出す。押すと飛ばせる ---- */
 export const LEN = 2.5; // 秒。ここを変えれば全員の長さがそろって変わる
-export function play(id, { host, name, text, tag = "奥義", sfx = () => {}, len = LEN }) {
-  const S = able(id) && sets.get(id); if (!S) return false; S.reset(); const wide = innerWidth > innerHeight * 1.15, e = el("div", "c3" + (wide ? " wide" : ""), `<i class="b1"></i><div class="v"></div><i class="b2"></i><div class="nm"><small>${tag}</small><b>${letters(name)}</b><p>${text}</p></div><em>押すと飛ばす</em>`), box = e.children[1]; e.style.cssText = `--a:${S.F(S.A.c[0])};--b:${S.F(S.A.c[1])};--g:${S.F(S.A.c[2])};--n:${[...name].length};--s:${len / 3}s`; box.append(gl.domElement); host.append(e); const w = box.clientWidth, h = box.clientHeight; size(w, h); if (wide) cam.setViewOffset(w, h, -w * 0.15, 0, w, h); // 横向きでは技名のぶん右へ寄せる
+export function play(id, { host, name, text, tag = "奥義", mate = false, sfx = () => {}, len = LEN }) { // mate: 相棒の奥義。反対側から出る
+  const S = able(id) && sets.get(id); if (!S) return false; S.reset(); const wide = innerWidth > innerHeight * 1.15, e = el("div", "c3" + (wide ? " wide" : "") + (mate ? " mate" : ""), `<i class="b0"></i><i class="b1"></i><i class="b2"></i><div class="v"></div><small>${tag}</small><div class="nm"><b>${letters(name)}</b><p>${text}</p></div>`), box = e.children[3]; e.style.cssText = `--a:${S.F(S.A.c[0])};--b:${S.F(S.A.c[1])};--g:${S.F(S.A.c[2])};--n:${[...name].length};--s:${len / 3}s`; box.append(gl.domElement); host.append(e); const w = box.clientWidth, h = box.clientHeight; size(w, h); cam.setViewOffset(w, h, 0, h * 0.025, w, h); // 下の技名のぶん上へ寄せる
   let t = 0, last = 0, out = 0, end; const H = [[0, "cut_in"], [1.04, "u_" + kin(id)], [1.24, "cut_name"]], T0 = performance.now(), fin = new Promise((r) => (end = r)); let n = 0; e.addEventListener("pointerdown", (v) => { v.stopPropagation(); if (t > 0.2) out ||= t; }); for (const k of ["pointerup", "click"]) e.addEventListener(k, (v) => v.stopPropagation());
   const loop = (now) => {
     const gap = Math.min(0.25, last ? (now - last) / 1000 : 0) * (3 / len), cut = Math.max(1, Math.ceil(gap / 0.06)), dt = gap / cut; last = now; t += gap; if (dead || !e.isConnected) { e.remove(); return end(true); } while (n < H.length && t >= H[n][0]) { if (!out) sfx(H[n][1]); n++; }

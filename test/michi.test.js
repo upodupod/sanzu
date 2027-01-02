@@ -35,9 +35,9 @@ test("道連れ: 3つの層の最後の主まで。途中で相棒が抜けて�
   let boss = 0; for (let s = 0; s < 9; s++) { const { g } = trip(2, s, { easy: 1, part: s % 3 === 1 ? 60 + s * 17 : -1, load: s % 3 === 2 ? 120 : -1 }); assert.ok(g.over, String(s)); assert.equal(g.over.co, 1); if (M.LASTS.includes(g.over.foe)) { boss++; assert.equal(g.over.step, R.TOTAL - 1); assert.equal(g.T.fl, R.FLOORS - 1); } } assert.ok(boss > 4, String(boss));
   for (let s = 0; s < 3; s++) assert.ok(trip(1, s, { easy: 1, load: 150 }).g.over);
 });
-test("道連れ: 地図。どの道も主まで続き、手前は必ず焚き火。線は交差しない", () => {
+test("道連れ: 地図。どの道も主まで続き、手前は1つの焚き火。分かれ道の先は必ず別のもの。線は交差しない", () => {
   const main = new Set(), seen = new Set(); for (let s = 0; s < 180; s++) {
-    const fl = s % 3, T = R.chart(rng(s), 0, {}, fl); assert.ok(T.every((L) => L.length <= 4)); for (const q of T.flat()) if (q.id) assert.ok(M.FLOOR[fl][q.k === "boss" ? "boss" : "foe"].includes(q.id)); assert.equal(T.length, R.LAST + 1); assert.equal(T[R.LAST].length, 1); assert.equal(T[R.LAST][0].k, "boss"); main.add(T[R.LAST][0].id); T.flat().forEach((q) => q.ev && seen.add(q.ev)); assert.ok(T[R.LAST - 1].every((q) => q.k === "fire")); assert.ok(T[0].every((q) => q.k === "foe"));
+    const fl = s % 3, T = R.chart(rng(s), 0, {}, fl); assert.ok(T.every((L) => L.length <= 4)); for (const q of T.flat()) if (q.id) assert.ok(M.FLOOR[fl][q.k === "boss" ? "boss" : "foe"].includes(q.id)); assert.equal(T.length, R.LAST + 1); assert.equal(T[R.LAST].length, 1); assert.equal(T[R.LAST][0].k, "boss"); main.add(T[R.LAST][0].id); T.flat().forEach((q) => q.ev && seen.add(q.ev)); assert.deepEqual(T[R.LAST - 1].map((q) => q.k), ["fire"]); T.slice(0, -1).flat().forEach((q) => { const i = T.findIndex((L) => L.includes(q)), K = q.to.map((j) => T[i + 1][j]).map((o) => o.k === "foe" ? o.id : o.k); assert.equal(new Set(K).size, K.length, `分かれ道の先が同じ ${s} ${i} ${K}`); }); assert.ok(T[0].every((q) => q.k === "foe"));
     T.forEach((L, i) => { if (i) L.forEach((_, j) => assert.ok(T[i - 1].some((q) => q.to.includes(j)))); if (i < R.LAST) L.forEach((q) => assert.ok(q.to.length)); for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) if (i < R.LAST) assert.ok(L[a].x < L[b].x && Math.max(...L[a].to) <= Math.min(...L[b].to), `${s} ${i}`); });
   }
   assert.deepEqual([...main].sort(), [...M.BOSS].sort()); assert.equal(seen.size, Object.keys(R.EVENT).length); // 主も出来事も全部どこかで出る
@@ -235,8 +235,9 @@ test("道連れ: 3つの層。主を討てば命が戻って次の地図。続�
   const L = [0, 1, 2].map((fl) => { const t = R.start(2); t.fl = fl; return R.beast(t, 3, { id: M.FLOOR[fl].foe[0], k: "foe" }); }); const hp = L.map((q) => q.L.reduce((s, o) => s + o.life, 0)); assert.ok(hp[0] < hp[1] && hp[1] < hp[2] && L[0].at < L[1].at && L[1].at < L[2].at);
   for (const s of [1, 2, 3]) { const t = R.start(1); t.fl = 2; for (const k of R.relics(t, rng(s), 3, 1)) assert.ok(M.RELIC[k].r > 1); }
 });
-test("道連れ: 中身も先も同じマス（主の手前の焚き火）なら指が割れても進む", () => {
-  for (let n = 0; n < 30; n++) { const T = R.start(2); T.fl = n % 3; T.map = R.chart(rng(n + 1), 0, {}, T.fl); T.step = R.LAST - 1; const L = T.map[T.step]; for (let i = 1; i < L.length; i++) assert.ok(R.twins(T, 0, i)); T.step = 0; assert.ok(!R.twins(T, 0, 1)); assert.ok(!R.twins(T, 0, undefined)); }
+test("道連れ: 中身も先も同じマス（通行手形で並んで見える宝箱）なら指が割れても進む", () => {
+  let n = 0; for (let s = 0; s < 60; s++) { const T = R.start(2); T.fl = s % 3; T.rel = ["tegata"]; T.map = R.chart(rng(s + 1), 0, {}, T.fl); assert.ok(!R.twins(T, 0, 1)); assert.ok(!R.twins(T, 0, undefined)); T.step = 4; const L = T.map[4]; for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) { const same = L[a].k === "chest" && L[b].k === "chest" && L[a].to.join() === L[b].to.join(); assert.equal(R.twins(T, a, b), same); n += same; } }
+  assert.ok(n > 5);
 });
 test("道連れ: 受けとれない返事にも黙らない。選ぶ画面をもう一度送る", () => {
   const last = (g, i) => g.frame(i).q.at(-1), at = (n, k, seed, ev) => { const T = R.start(n); T.fl = 1; T.map = R.chart(rng(seed), 0, {}, 1); T.p.forEach((p, i) => { p.id = ["kapa", "nue"][i]; p.ch = ["kasa"]; p.lv = { kasa: 1 }; }); T.map[2].forEach((q) => { q.k = k; delete q.id; delete q.ev; if (ev) q.ev = ev; }); T.trail = [0, T.map[0][0].to[0]]; T.step = 2; const g = new Michi({ seats: Array(n).fill({}), seed, load: JSON.parse(JSON.stringify(R.pack(T))) }); for (let i = 0; i < n; i++) g.input(i, { t: "vote", v: R.ways(g.T)[0] }); for (let i = 0; i < n; i++) g.frame(i); return g; };
